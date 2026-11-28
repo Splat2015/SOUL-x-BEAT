@@ -29,14 +29,14 @@ function newDeal(old) {
 const DEAL_REFRESH = 10;   // BC to swap the current deal for a new one
 /* Daniel's stock: [item id, price in BC]. Storage Boxes aren't items: each gives +8 item slots (s.boxes). */
 const SHOP1 = {
-  WEAPONS: [['slap', 30], ['tslinger', 55]],
-  ARMOR: [['bbonnet', 35], ['wcloak', 50]],
+  WEAPONS: [['slap', 30], ['tslinger', 65]],
+  ARMOR: [['bbonnet', 35], ['wcloak', 60]],
   ITEMS: [['smelon', 14], ['jerky', 18]],
   STORAGE: [['box1', 100], ['box2', 200]],
 };
 const SHOP_BOXES = { box1: { name: 'Storage Box I', n: 1 }, box2: { name: 'Storage Box II', n: 2 } };
 /* selling: half of what the item costs to buy (shop or stand price); items nobody sells go for 5 BC */
-const BUY_PRICE = { pcandy: 12, ppie: 15, ndagger: 15, rvisor: 15, tslinger: 55, slap: 30, bbonnet: 35, wcloak: 50, smelon: 14, jerky: 18 };
+const BUY_PRICE = { pcandy: 12, ppie: 15, ndagger: 15, rvisor: 15, tslinger: 65, slap: 30, bbonnet: 35, wcloak: 60, smelon: 14, jerky: 18 };
 const SELL_DEFAULT = 5;
 /* Daniel won't buy potions or Skill Trinkets (he knows someone who would, but won't say who) */
 const noSell = e => ITEMS[e].type == 'potion' || ITEMS[e].type == 'trinket';
