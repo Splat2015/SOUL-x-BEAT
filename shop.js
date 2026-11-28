@@ -63,6 +63,19 @@ const DANIEL = {
     STORAGE: '* Boxes. For your stuff. Groundbreaking, I know.',
     SELL: "* Let's see what junk you've got.",
   },
+  /* Square Village genocide route (all 8 mini bosses killed 3 times): scared, but he still sells to you */
+  genoIntro: [   // first visit
+    '* Oh. A c-customer.',
+    "* ...Name's Daniel. Look, I don't want any trouble.",
+    "* I'll sell you whatever you want. Just... keep that weapon where I can see it.",
+    '* W-welcome to my shop.',
+  ],
+  genoGreet: [   // later visits: one at random
+    "* Oh. It's you again. ...What can I get you?",
+    "* D-don't mind the axe. It's just for show. Really.",
+    '* Make it quick. Please.',
+    "* I'll give you whatever you want. Just don't... you know.",
+  ],
   buy: '* Pleasure doing business. Mostly the business part.',
   broke: '* Nice try. Come back with actual coins.',
   full: '* Your pockets are full. Did you try having fewer things?',
@@ -128,6 +141,8 @@ const DANIEL = {
    m = menu row, cat = open category, li = list row, top = first list row shown, line = Daniel's line, t0 = when it started typing. */
 /* you've fought The Pretender (the fight started at least once, or he was spared / killed): Daniel's VILLAGE RESIDENTS talks about Jack */
 const metPretender = s => !!(s.seen.metpret || s.foes.pretender.k || s.foes.pretender.sp);
+/* Square Village genocide route: every Square Village mini boss killed 3 times (any village you open the shop from) */
+const squareGeno = s => VILLAGES[2].foes.every(f => s.foes[f.id].k >= 3);
 const inShop = () => ST.scr == 'shops' || ST.scr == 'shop1';
 const SHOP_ROWS = 4;   // list rows shown at once in Daniel's shop
 function openShops() { storyGo('shops', 0); }
@@ -137,8 +152,9 @@ function enterShop1() {
   ST.scr = 'shop1';
   ST.shop = { mode: 'menu', menu: 'main', m: 0, cat: null, li: 0, top: 0, line: '', t0: 0, pages: null, pi: 0, after: null };
   AC && sfxGo();
-  if (!s.seen.daniel) shopTalk(DANIEL.intro, () => { s.seen.daniel = 1; storySave(); shopSay(''); });   // the welcome stays in his talk box only (not repeated above the menu)
-  else shopSay(DANIEL.greet[Math.floor(Math.random() * DANIEL.greet.length)]);
+  const geno = squareGeno(s), greet = geno ? DANIEL.genoGreet : DANIEL.greet;   // genocide route: scared greetings
+  if (!s.seen.daniel) shopTalk(geno ? DANIEL.genoIntro : DANIEL.intro, () => { s.seen.daniel = 1; storySave(); shopSay(''); });   // the welcome stays in his talk box only (not repeated above the menu)
+  else shopSay(greet[Math.floor(Math.random() * greet.length)]);
 }
 function shopSay(line) { ST.shop.line = line; ST.shop.t0 = performance.now(); }
 /* pages Daniel says one after another (Enter goes on); after() runs when the last one is closed */
