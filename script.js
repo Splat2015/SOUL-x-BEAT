@@ -508,7 +508,7 @@ const BOSSES=[
    whole: no beat skip). bpm 133.05 (the user's 133, measured; at 133 the loop ended 30 ms after the last sound faded, a tiny gap the user heard).
    The file's last .35 s are silent export padding (skipped).
    HP 150 / 9 ATK / 8 DEF (the DEF lives in story.js), all final. */
-{n:'THE PRETENDER',d:'EASY',dc:'#7dff3d',hp:150,bpm:133.05,mp3:'pretender',off:.02,introBeats:0,loopBeats:192,song:'Electric Children Sucks',artist:'Electric Children',dmg:9,warn:2,bn:10,rs:200,rn:8,act:35,story:1,intro:'* The Pretender shuffles into view.\n* He seems bothered about something.',fl:['* The Pretender adjusts his mask. Twice.','* The Pretender hums along. Off-key. Nervously.','* He looks like he wants to say something\n* But can\'t bring the courage to do so.'],chk:'* THE PRETENDER - 9 ATK 8 DEF\n* DIFFICULTY: EASY\n* Real name Jack.\n* He\'s just trying to blend in.'},
+{n:'THE PRETENDER',d:'EASY',dc:'#7dff3d',hp:150,bpm:133.05,mp3:'pretender',off:.02,introBeats:0,loopBeats:192,song:'Electric Children Sucks',artist:'Electric Children',dmg:9,warn:2,bn:10,rs:200,rn:8,act:35,story:1,intro:'* The Pretender shuffles into view.\n* He seems bothered about something.',fl:['* The Pretender adjusts his mask. Twice.','* The Pretender hums along. Off-key. Nervously.','* He looks like he wants to say something\n* But can\'t bring the courage to do so.'],chk:'* THE PRETENDER - 9 ATK 8 DEF\n* DIFFICULTY: EASY\n* He\'s just trying to blend in.'},
 /* story-only (Square Village boss): SQUARE SOULCERER, a big white square in fancy armor (corner guards with filigree, shoulder plates, crown,
    cape); pink corruption cracks; pure = pale blue + gold. Song generated in code ('march': "Iron Oath", G minor, 120 BPM).
    HP 220; hits 12 on the genocide route, 10 otherwise (storyTaken -2); DEF 9 / 12 genocide (story.js); all final. The CHECK is rebuilt per route. */
@@ -553,10 +553,12 @@ const ACTS=[null,
 [{n:'Polish Speaker',m:35,an:'polish',t:'* You polish the grille of its speaker-eye.\n* Tourette Turret blinks, its eye shining.'},
  {n:'Turn Down',m:25,fx:'quiet',an:'quiet',t:"* You turn Tourette Turret's volume knob down.\n* It hums a little quieter.",t2:"* Tourette Turret's next attack will be quieter."},
  {n:'Crank It Up',m:0,fx:'crank',an:'crank',anx:1,t:'* You crank its volume all the way up!\n* Tourette Turret shakes and screeches!',t2:'* Its next attack will be LOUDER!\n* ...but its armor rattled loose.'}],
-/* The Pretender: Call Him Jack (+35; +50 once you have Scratched the Paint), Play Along (+25; his NEXT attack runs at 75% speed),
-   Scratch the Paint (0; his NEXT attack runs at 125% speed, and Call Him Jack gives +50 for the rest of the fight; a brown scratch stays on his cloak).
+/* The Pretender: Inquiry (+35, he stays silent; once you have Scratched the Cloak he admits it: +50 and his NEXT attack is weaker, adj -2),
+   Play Along (+25; his NEXT attack runs at 75% speed),
+   Scratch the Cloak (0; his NEXT attack runs at 125% speed, and Inquiry gets him to admit it for the rest of the fight; a brown scratch stays on his cloak).
+   His real name is NOT said anywhere in the fight (the user's call, 2026-11-28): players will learn it by talking to Daniel (planned).
    Each plays an ACT animation; Scratch the Paint plays even though it gives no mercy (anx). */
-[{n:'Call Him Jack',m:35,fx:'jack',an:'jack',t:'* You call him by his real name.\n* The Pretender freezes... then gives a tiny nod.'},
+[{n:'Inquiry',m:35,fx:'inquiry',an:'silent',t:"* You ask if he's really just pretending to be corrupted.\n* The Pretender stays silent."},
  {n:'Play Along',m:25,fx:'along',an:'along',t:'* You act corrupted too. "Rrrgh. Corruption."\n* The Pretender relaxes a little.',t2:"* The Pretender's next attack will be slower."},
  {n:'Scratch the Cloak',m:0,fx:'scratch',an:'scratch',anx:1,t:"* You scratch his cloak. It's brown underneath!\n* The Pretender panics!",t2:'* His next attack will be faster...\n* ...but now you know the truth.'}],
 /* Square Soulcerer: Salute (+25), Kneel (+20; its next attack weakens, adj -2), Challenge (0; its next attack strengthens, adj +2,
@@ -1830,9 +1832,9 @@ const prMaskOff=()=>S=='dodge'&&bi==11&&hz.some(h=>h.t=='pmk'&&bt-h.b>=PMK.warn&
 /* Idle: breathing, nervous jitter bursts, glancing mask, head sway, a foot tap now and then. Hurt: paint chips show yellow / brown. Low HP: flaking
    paint, a big chip on the mask, tiny white pupils, slumped, trembling, a dripping sweat drop. Pure (spared): his real yellow mask and brown cloak, calm. */
 function drawPretender(pure,hurt,low,card){const t=performance.now()/1000,RF=SET.reduceFlash,lw=low&&!hurt&&!pure,hu=hurt&&!pure,C=prCol(pure),still=card||RF,off=!card&&prMaskOff();
- /* ACT animations: Call Him Jack (freezes, mask tilts toward you, a tiny nod), Play Along (shoulders drop, calm sway), Scratch the Paint (flinches, shakes hard, a sweat drop flies) */
- const ease=u=>u<0?0:Math.min(1,u/.2)*Math.min(1,(1-u)/.15),uJ=card?-1:actAnU('jack'),uA=card?-1:actAnU('along'),uS=card?-1:actAnU('scratch'),eJ=ease(uJ),eA=ease(uA),eS=ease(uS),
-  nod=uJ>=.55&&uJ<.8?Math.sin((uJ-.55)/.25*Math.PI)*4:0;
+ /* ACT animations: Inquiry (freezes, mask tilts toward you; once found out, a tiny nod), Play Along (shoulders drop, calm sway), Scratch the Paint (flinches, shakes hard, a sweat drop flies) */
+ const ease=u=>u<0?0:Math.min(1,u/.2)*Math.min(1,(1-u)/.15),uJ0=card?-1:actAnU('jack'),uJ=card?-1:Math.max(uJ0,actAnU('silent')),uA=card?-1:actAnU('along'),uS=card?-1:actAnU('scratch'),eJ=ease(uJ),eA=ease(uA),eS=ease(uS),
+  nod=uJ0>=.55&&uJ0<.8?Math.sin((uJ0-.55)/.25*Math.PI)*4:0;   /* Inquiry before the scratch ('silent'): the same freeze and tilt, but no nod */
  const br=still?0:Math.sin(t*(lw?2.6:1.9)),amp=pure||still?0:(lw?1.1:.45)*(off?2.5:1)*(1-eJ)*(1-.8*eA),burst=Math.sin(t*.9)>.6||lw||off?1:.25,
   jx=(Math.sin(t*47)+Math.sin(t*31.7))*.5*amp*burst+(RF?0:Math.sin(t*60)*3*eS+Math.sin(t*3)*2*eA),jy=Math.sin(t*39.3)*.3*amp*burst+3*eA-2*eS,sl=lw?4:0,
   gl=Math.sin(t*.55),look=still||pure||eJ>0?0:Math.abs(gl)>.75?Math.sign(gl)*sm2(Math.min(1,(Math.abs(gl)-.75)/.15))*(lw?2:3):0,
@@ -1849,7 +1851,7 @@ function drawPretender(pure,hurt,low,card){const t=performance.now()/1000,RF=SET
  if(hu)dkF(dp('M56 150 l8 -3 l3 7 l-8 4 Z M100 130 l7 2 l-2 7 l-7 -3 Z'),BRN);
  if(lw)dkF(dp('M48 160 l12 -4 l4 10 l-11 5 Z M94 150 l11 -2 l2 10 l-11 2 Z M64 108 l9 0 l-1 8 l-9 -2 Z M104 112 l7 2 l-3 8 l-6 -3 Z'),BRN);
  if(prKnown&&!pure&&!card){g.lineCap='round';dkS(dp('M58 140 l14 9 M61 135 l14 9 M65 131 l11 7'),BRN,2.5)}   /* Scratch the Paint: the brown scratch stays */
- g.save();g.translate(80,104+nod);g.rotate(tilt);g.translate(-80,-104);   /* hood + mask (Call Him Jack: a tiny nod) */
+ g.save();g.translate(80,104+nod);g.rotate(tilt);g.translate(-80,-104);   /* hood + mask (Inquiry once found out: a tiny nod) */
  dkF(dp('M80 10 C56 12 32 36 29 74 Q31 98 52 106 Q80 114 108 106 Q129 98 131 74 C131 50 123 28 110 14 L118 1 Q98 3 80 10 Z'),C.cl);dkF(dp('M110 14 L118 1 Q106 2 98 6 Z'),C.cd);
  g.lineCap='round';dkS(dp('M40 40 Q34 60 36 86 M122 60 Q126 78 120 96'),C.cd,2);
  g.fillStyle='#0a080a';g.beginPath();g.ellipse(80,66,37,40,0,0,7);g.fill();   /* the shadow where his face would be */
@@ -1983,7 +1985,7 @@ function actAnU(id){if(actAn.id!=id||S!='msg')return -1;const u=(performance.now
 function sfxActAn(id){if(!AC)return;const t=T0();
  if(id=='bump'){tone(140,t+.25,.15,'sine',.3,70);noise(t+.25,.06,.2,1500);tone(1568,t+.3,.12,'square',.07);tone(2093,t+.36,.16,'square',.06);return}   /* Fist Bump: thud + sparkle */
  if(id=='chin'){for(let k=0;k<10;k++)tone(70+k%2*8,t+k*.08,.09,'sawtooth',.06);tone(523,t+.9,.25,'sine',.1);return}   /* Scratch Chin: a rumbly purr */
- if(id=='jack'){tone(523,t+.1,.18,'sine',.1);tone(440,t+.35,.35,'sine',.1);return}   /* Call Him Jack: a soft "oh..." */
+ if(id=='jack'){tone(523,t+.1,.18,'sine',.1);tone(440,t+.35,.35,'sine',.1);return}   /* Inquiry once found out: a soft "oh..." ('silent' plays no sound) */
  if(id=='along'){for(let k=0;k<6;k++)tone(90+k%2*12,t+k*.07,.08,'sawtooth',.07);noise(t+.6,.5,.06,800);return}   /* Play Along: "rrrgh", then a relieved sigh */
  if(id=='scratch'){for(let k=0;k<4;k++)noise(t+k*.06,.05,.18,6000);tone(1200,t+.35,.08,'square',.06,1600);tone(1500,t+.47,.08,'square',.06,2000);return}   /* Scratch the Paint: scratch, then panicked beeps */
  if(id=='polish'){[0,.22,.44].forEach(d=>tone(1300,t+.15+d,.14,'sine',.05,1900));tone(2637,t+1.45,.3,'sine',.08);tone(3520,t+1.53,.25,'sine',.05);return}   /* Polish Speaker: squeak squeak squeak, ding */
@@ -2014,7 +2016,7 @@ function slugAct0(a,d){if(!a.fx)return a;const o={...a};
  else if(a.fx=='duel')sqChal=1;     /* Square Soulcerer: Challenge (respect if no one is hit next turn) */
  else if(a.fx=='along')prSlow=1;       /* The Pretender: next attack slower */
  else if(a.fx=='scratch'){prFast=1;prKnown=1}   /* next attack faster; his secret is out */
- else if(a.fx=='jack'&&prKnown)o.m=50;  /* found out: Call Him Jack lands harder */
+ else if(a.fx=='inquiry'&&prKnown){o.m=50;o.adj=-2;o.an='jack';o.t="* You ask again if he's just pretending.\n* This time, The Pretender gives a tiny nod.";o.t2="* The Pretender's ATTACK decreases!"}  /* found out: he admits it (the freeze-and-nod animation + its "oh..." sound) */
  else if(a.fx=='quiet')trQuiet=1;      /* Tourette Turret: next attack has fewer shots */
  else if(a.fx=='crank'){trLoud=1;trDefDrop=2;BO.chk=BO.chk.replace(/\d+ DEF/,Math.max(0,8-trDefDrop)+' DEF')}   /* more shots next attack; DEF 8 -> 6 until the fight ends */
  /* Racer's Race: lose normally; if THIS Race fills the mercy meter you win; if it was already full it's a tie. d = mercy this ACT adds. */
