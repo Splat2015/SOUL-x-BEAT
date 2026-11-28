@@ -143,6 +143,8 @@ const DANIEL = {
 const metPretender = s => !!(s.seen.metpret || s.foes.pretender.k || s.foes.pretender.sp);
 /* Square Village genocide route: every Square Village mini boss killed 3 times (any village you open the shop from) */
 const squareGeno = s => VILLAGES[2].foes.every(f => s.foes[f.id].k >= 3);
+/* Daniel looks nervous on the Square Village genocide route */
+const shopNervous = () => ST.slot >= 0 && !!cur() && squareGeno(cur());
 const inShop = () => ST.scr == 'shops' || ST.scr == 'shop1';
 const SHOP_ROWS = 4;   // list rows shown at once in Daniel's shop
 function openShops() { storyGo('shops', 0); }
@@ -321,8 +323,9 @@ function drawShop() { if (ST.scr == 'shops') drawShopChoice(); else drawShop1();
 
 
 function rrect(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
-/* Daniel's head (beanie, dot eyes, grin), drawn in the mock-up's coordinates: head box 290..390 x 100..194 */
-function danielHead(talk, blink) {
+/* Daniel's head (beanie, dot eyes, grin), drawn in the mock-up's coordinates: head box 290..390 x 100..194.
+   nerv (Square Village genocide route): the same eyes and grin, plus worried eyebrows and a bead of sweat sliding down. */
+function danielHead(talk, blink, nerv) {
   g.fillStyle = '#2ec4b6'; rrect(290, 100, 100, 94, 10); g.fill();
   g.fillStyle = '#d62839'; g.beginPath(); g.moveTo(286, 108); g.quadraticCurveTo(290, 56, 340, 54); g.quadraticCurveTo(390, 56, 394, 108); g.closePath(); g.fill();
   g.fillStyle = '#a81d2c'; rrect(282, 100, 116, 16, 4); g.fill();
@@ -332,12 +335,19 @@ function danielHead(talk, blink) {
   g.strokeStyle = '#14161c'; g.lineWidth = 4; g.lineCap = 'round';
   if (talk) { g.beginPath(); g.moveTo(314, 164); g.quadraticCurveTo(340, 194, 366, 164); g.closePath(); g.fill(); g.stroke(); }   // open grin while talking
   else { g.beginPath(); g.moveTo(314, 164); g.quadraticCurveTo(340, 186, 366, 164); g.stroke(); }
+  if (nerv) {
+    g.lineWidth = 3.5; g.beginPath(); g.moveTo(311, 134); g.lineTo(330, 127); g.moveTo(369, 134); g.lineTo(350, 127); g.stroke();   // worried eyebrows (inner ends up)
+    const u = (performance.now() / 1000 % 2.4) / 2.4, sy = 118 + u * 30, sa = u < .8 ? 1 : (1 - u) / .2;   // a bead of sweat slides down the side of his head, then a new one forms
+    g.globalAlpha = sa; g.fillStyle = '#bfe8ff'; g.beginPath(); g.moveTo(381, sy - 9); g.quadraticCurveTo(388, sy + 1, 381, sy + 4); g.quadraticCurveTo(374, sy + 1, 381, sy - 9); g.fill();
+    g.fillStyle = '#ffffff'; g.beginPath(); g.arc(379, sy, 1.3, 0, 7); g.fill(); g.globalAlpha = 1;
+  }
   g.lineCap = 'butt';
 }
 /* Daniel behind his counter, with his axe over his shoulder */
 function drawDaniel(talk) {
-  const t = performance.now() / 1000, dy = SET.reduceFlash ? 0 : Math.sin(t * 2) * 1.5, blink = t % 4 < .12;
-  g.save(); g.translate(0, dy);
+  const t = performance.now() / 1000, dy = SET.reduceFlash ? 0 : Math.sin(t * 2) * 1.5, blink = t % 4 < .12, nerv = shopNervous();
+  const dx = nerv && !SET.reduceFlash ? Math.sin(t * 47) * .8 : 0;   // nervous: a slight tremble
+  g.save(); g.translate(dx, dy);
   /* axe over his shoulder: wooden handle (dark cap on top, grip wrap lower down) and a single-blade head */
   g.lineCap = 'round'; g.lineWidth = 8;
   g.strokeStyle = '#8a5a3a'; g.beginPath(); g.moveTo(394, 78); g.lineTo(432, 266); g.stroke();   // handle
@@ -355,7 +365,7 @@ function drawDaniel(talk) {
   g.strokeStyle = '#7a1f2b'; g.lineWidth = 16; g.lineCap = 'round'; g.lineJoin = 'round';
   g.beginPath(); g.moveTo(392, 196); g.lineTo(414, 214); g.lineTo(404, 232); g.stroke(); g.lineCap = 'butt'; g.lineJoin = 'miter';   // arm holding the axe
   g.fillStyle = '#2ec4b6'; g.beginPath(); g.arc(404, 232, 9, 0, 7); g.fill();   // hand
-  danielHead(talk, blink);
+  danielHead(talk, blink, nerv);
   g.restore();
 }
 /* the top of the screen: back wall, shelves of stock, Daniel, the counter */
@@ -443,7 +453,7 @@ function drawShopChoice() {
     g.strokeStyle = on ? '#19e3ff' : '#444'; g.lineWidth = on ? 4 : 2; g.strokeRect(x, y, SHOPC.w, SHOPC.h);
     if (on) soul(x - 18, y + SHOPC.h / 2, '#19e3ff');
     if (open) {   // Daniel's head as the shop's sign
-      g.save(); g.translate(cx, y + 92); g.scale(.75, .75); g.translate(-340, -130); danielHead(false, performance.now() / 1000 % 4 < .12); g.restore();
+      g.save(); g.translate(cx, y + 92); g.scale(.75, .75); g.translate(-340, -130); danielHead(false, performance.now() / 1000 % 4 < .12, shopNervous()); g.restore();
       txt("DANIEL'S", cx, y + 176, 20, on ? '#ff0' : '#fff', 'center', SHOPC.w - 16, true);
       txt('SHOP', cx, y + 200, 20, on ? '#ff0' : '#fff', 'center', SHOPC.w - 16, true);
       txt('OPEN', cx, y + 226, 15, '#7dff3d', 'center', 0, true);
