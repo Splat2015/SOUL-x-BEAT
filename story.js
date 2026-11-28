@@ -222,7 +222,7 @@ const ITEMS_RAW = {
   defpot: { name: 'DEF Potion', type: 'potion', cost: 15, fx: 'def', short: '+1 DEF for one battle', info: 'Costs 15 SP to drink. Raises DEF by 1 for one battle.' },
   /* Skill Trinkets: abilities that go in the box next to equipped weapon / armor (either slot). col = the aura color of an enemy carrying one. */
   poison: { name: 'Poison Trinket', type: 'trinket', col: '#b45bff', info: 'Your hits poison the enemy: 6 damage at the end of each turn, for 3 turns.' },
-  speed: { name: 'Speed Trinket', type: 'trinket', col: '#2a45e0', info: 'The wearer moves 20% faster.' },
+  speed: { name: 'Speed Trinket', type: 'trinket', col: '#2a45e0', info: 'The wearer moves 30% faster.' },
   regen: { name: 'Regen Trinket', type: 'trinket', col: '#1fbf6b', info: 'The wearer heals 2 HP at the end of every turn.' },
   thorns: { name: 'Thorns Trinket', type: 'trinket', col: '#d6203a', info: 'Whenever the wearer gets hit, the enemy takes 2 damage.' },
 };
@@ -230,7 +230,7 @@ const TRINKET_IDS = ['poison', 'speed', 'regen', 'thorns'];
 const POT_HEAL = 10, POT_TURNS = 3, POT_BOOST = 3, POT_DEF = 1;   // HP Potion: +10 HP x 3 turns; ATK Potion: +3 ATK, DEF Potion: +1 DEF, for one battle
 const potBoost = fx => fx == 'def' ? POT_DEF : POT_BOOST;
 const REGEN_HP = 2, FOE_REGEN = 3, THORNS_DMG = 2, FOE_THORNS = 1;   // player Regen / enemy Regen per turn; player Thorns / enemy Thorns damage
-const TRINKET_AURA = .1, POISON_DMG = 6, POISON_TURNS = 3, SPEED_MUL = 1.2;   // 10% of enemies carry a trinket (never a Soulcerer)
+const TRINKET_AURA = .1, POISON_DMG = 6, POISON_TURNS = 3, SPEED_MUL = 1.3;   // 10% of enemies carry a trinket (never a Soulcerer)
 const THEFT_CHANCE = .3;   // each lost story fight: 30% chance one carried item is stolen (see storyLost)
 /* A weapon / armor you own is stored as its id plus its current DUR, e.g. 'ndagger:37' (a plain 'ndagger' = full DUR).
    It travels that way between the slots, the shared items, drops and the fight snapshot, so its wear is never lost.

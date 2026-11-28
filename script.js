@@ -1088,7 +1088,7 @@ if(p.rem){if(p.rdi===dodgeId){p.x=Math.min(BX+BW-12,Math.max(BX+12,p.rx));p.y=Ma
 const rd=performance.now()-(p.rt||0)<400?p.rd:0;if(rd&&!p.rdp)p.inv=Math.max(p.inv,.2);p.rdp=rd;p.dash=rd?.05:0;if(p.dash>0)p.tr.push({x:p.x,y:p.y,a:.6});p.tr.forEach(t=>t.a-=dt*4);p.tr=p.tr.filter(t=>t.a>0);return}
 const[x,y,d]=input(p);if(x||y){p.fx=x;p.fy=y}
 if(d&&!p.dp&&p.dcd<=0){if(p.sp!=null&&p.sp<=0){p.spF=performance.now();sfxNoSp()}/* story: 0 SP = no dash */else{if(p.sp!=null)p.sp--;p.dash=.14;p.dcd=.6;p.inv=Math.max(p.inv,.2);sfxDash()}}p.dp=d;
-const spm=storyFighting()?storySpeed(p.i):1;/* Speed Trinket: +20% walking speed */let vx=x*250*spm,vy=y*250*spm;
+const spm=storyFighting()?storySpeed(p.i):1;/* Speed Trinket: +30% walking speed */let vx=x*250*spm,vy=y*250*spm;
 if(p.dash>0){p.dash-=dt;const l=Math.hypot(p.fx,p.fy)||1;vx=p.fx/l*760;vy=p.fy/l*760;p.tr.push({x:p.x,y:p.y,a:.6})}
 p.x=Math.min(BX+BW-12,Math.max(BX+12,p.x+vx*dt));p.y=Math.min(BY+BH-12,Math.max(BY+12,p.y+vy*dt));
 p.tr.forEach(t=>t.a-=dt*4);p.tr=p.tr.filter(t=>t.a>0)}
