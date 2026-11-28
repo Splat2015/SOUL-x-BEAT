@@ -71,6 +71,30 @@ const DANIEL = {
     '* W-welcome to my shop.',
   ],
   genoBye: "* B-bye. ...Take your time coming back. Really.",   // EXIT on the genocide route
+  genoTalkHi: '* T-talk? ...Sure. Whatever you want.',
+  genoTopics: [   // the same 3 topics on the genocide route: he's scared of you (on this route you've always met The Pretender)
+    { n: 'YOURSELF', pages: [
+      "* M-me? There's nothing to know about me. Honest.",
+      "* I just sell stuff. That's all I do. I'm not a threat to anybody.",
+      "* The axe? It's... it's just for chopping wood. I've never hurt anyone with it.",
+      "* So you don't need to worry about me. Okay?",
+    ] },
+    { n: 'HELP', pages: [
+      "* H-help? You don't need help. Not from me. Not from anybody.",
+      '* ...Fine. Tips. Weapons and armor wear down. Food heals. My deals cost relics.',
+      "* That's everything I know. I swear.",
+    ] },
+    { n: 'VILLAGE RESIDENTS', pages: [
+      '* The residents?',
+      '* ...You know what happened to them. Better than anyone.',
+      "* Every door in the village is locked now. Nobody's coming out. Not while you're around.",
+      '* ...Jack used to come by the shop every day.',
+      "* He hasn't come by in a while.",
+      "* You didn't see a guy in a brown scout cloak and a yellow smiley mask, did you?",
+      "* ...Never mind. I don't want to know.",
+      '* C-can we get back to business now?',
+    ] },
+  ],
   genoGreet: [   // later visits: one at random
     "* Oh. It's you again. ...What can I get you?",
     "* D-don't mind the axe. It's just for show. Really.",
@@ -235,13 +259,13 @@ function shopMenuPick(m) {
   const P = ST.shop, s = cur(), c = shopMenu()[m];
   P.m = m;
   if (P.menu == 'talk' && c != 'BACK') {   // a topic: his pages in the talk box, then back on the same topic
-    const tp = DANIEL.topics[m]; AC && sfxSel();
+    const tp = (squareGeno(cur()) ? DANIEL.genoTopics : DANIEL.topics)[m]; AC && sfxSel();   // genocide route: the scared versions
     shopTalk(typeof tp.pages == 'function' ? tp.pages() : tp.pages, () => { P.menu = 'talk'; P.m = m; shopSay(''); });
     return;
   }
   if (c == 'EXIT') { AC && sfxSel(); shopTalk([squareGeno(s) ? DANIEL.genoBye : DANIEL.bye], () => { ST.shop = null; storyGo('shops', 0); }); return; }
   if (c == 'BUY') { AC && sfxSel(); P.mode = 'menu'; P.menu = 'buy'; P.m = 0; return; }   // the categories
-  if (c == 'TALK') { AC && sfxSel(); P.mode = 'menu'; P.menu = 'talk'; P.m = 0; shopSay(DANIEL.talkHi); return; }   // the topics
+  if (c == 'TALK') { AC && sfxSel(); P.mode = 'menu'; P.menu = 'talk'; P.m = 0; shopSay(squareGeno(s) ? DANIEL.genoTalkHi : DANIEL.talkHi); return; }   // the topics
   if (c == 'BACK') { shopBack(); return; }
   if (c == 'SELL' && !s.items.length) { storyErr('You have no items to sell.'); return; }
   if (c == 'DEALS' && !s.deal) { AC && sfxSel(); P.mode = 'menu'; shopSay(DANIEL.noDeal); return; }
