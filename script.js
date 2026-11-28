@@ -519,12 +519,12 @@ const ACTS=[null,
 [{n:'Headbang',m:35,t:'* You and Maw headbang to the dub.\n* But the intense head movement gives you headaches...\n* Your DEFENSE decreased.',adj:1},
  {n:'Brush Teeth',m:30,t:"* You offer to clean Maw's teeth.\n* His spikes perk up and he seems to be excited!",gr:1}],
 [{n:'Pray',m:25,t:'* You kneel and pray to the Soulcerer.\n* Its light softens for a moment.'},
- {n:'Polish Armor',m:20,t:"* You polish the Soulcerer's armor.\n* It shines a little brighter.",t2:"* The Soulcerer's next attack weakens!",adj:-2},
- {n:'Mock',m:0,t:"* You laugh at the statue.\n* Its visor glows brighter. It didn't like that.",t2:"* The Soulcerer's next attack strengthens!",adj:2}],
+ {n:'Polish Armor',m:20,t:"* You polish the Soulcerer's armor.\n* It shines a little brighter.",t2:"* The Star Soulcerer's ATTACK decreases!",adj:-2},
+ {n:'Mock',m:0,t:"* You laugh at the statue.\n* Its visor glows brighter. It didn't like that.",t2:"* The Star Soulcerer's ATTACK increases!",adj:2}],
 /* Racer */
 [{n:'Race',m:35,fx:'race',an:'race',t:'* You challenge Racer to a race.\n* You lose badly, but Racer seems thrilled to have a rival.'},
- {n:'Pit Stop',m:20,an:'pit',t:'* You give Racer a quick pit stop and fresh tires.\n* He cools down a little.',t2:"* Racer's next attack weakens!",adj:-2},
- {n:'Honk',m:0,t:'* You honk at Racer to hurry up.\n* Racer takes it as a challenge!',t2:"* Racer's next attack strengthens!",adj:2}],
+ {n:'Pit Stop',m:20,an:'pit',t:'* You give Racer a quick pit stop and fresh tires.\n* He cools down a little.',t2:"* Racer's ATTACK decreases!",adj:-2},
+ {n:'Honk',m:0,t:'* You honk at Racer to hurry up.\n* Racer takes it as a challenge!',t2:"* Racer's ATTACK increases!",adj:2}],
 /* Tanga */
 [{n:'Cheer',m:35,an:'cheer',t:'* You cheer for Tanga.\n* Her leaves rustle with joy.'},
  {n:'Water',m:20,fx:'water',an:'water',t:"* You water Tanga's roots.\n* She shakes the water off her leaves onto you."},
@@ -537,7 +537,7 @@ const ACTS=[null,
    they sulk inside the hood for a turn). Each plays an ACT animation (an); Tug Hood plays even though it gives no mercy (anx). */
 [{n:'Comfort',m:35,an:'call',t:"* You kneel down and gently pat Neutlin's hood.",t2:'* Neutlin peeks out from under the hood.\n* They feel a bit relieved...'},
  {n:'Share the Hood',m:20,fx:'share',an:'share',t:'* You crouch under the hood next to Neutlin.\n* They scoot over to make room.'},
- {n:'Tug Hood',m:0,fx:'tug',an:'tug',anx:1,t:"* You yank Neutlin's hood down over their face.\n* They squeak and sink deep into the cloak.",t2:"* Neutlin's defense decreased!"}],
+ {n:'Tug Hood',m:0,fx:'tug',an:'tug',anx:1,t:"* You yank Neutlin's hood down over their face.\n* They squeak and sink deep into the cloak.",t2:"* Neutlin's DEFENSE decreases!"}],
 /* Pancy: Applaud (+35), Straighten Halo (+20; her NEXT attack runs 20% slower), Ruffle Feathers (0; her NEXT attack's warnings are shorter).
    Each plays an ACT animation; Ruffle Feathers plays even though it gives no mercy (anx). */
 [{n:'Applaud',m:35,an:'applaud',t:"* You applaud Pancy's archery.\n* She takes a proud little bow."},
@@ -552,7 +552,7 @@ const ACTS=[null,
    more shots, but its DEF drops by 2 for the rest of the fight, no stacking). Each plays an ACT animation; Crank It Up plays even though it gives no mercy (anx). */
 [{n:'Polish Speaker',m:35,an:'polish',t:'* You polish the grille of its speaker-eye.\n* Tourette Turret blinks, its eye shining.'},
  {n:'Turn Down',m:25,fx:'quiet',an:'quiet',t:"* You turn Tourette Turret's volume knob down.\n* It hums a little quieter.",t2:"* Tourette Turret's next attack will be quieter."},
- {n:'Crank It Up',m:0,fx:'crank',an:'crank',anx:1,t:'* You crank its volume all the way up!\n* Tourette Turret shakes and screeches!',t2:'* Its next attack will be LOUDER!\n* ...but its armor rattled loose.'}],
+ {n:'Crank It Up',m:0,fx:'crank',an:'crank',anx:1,t:'* You crank its volume all the way up!\n* Tourette Turret shakes and screeches!',t2:"* Its next attack will be LOUDER!\n* Tourette Turret's DEFENSE decreases!"}],
 /* The Pretender: Inquiry (+35, he stays silent; once you have Scratched the Cloak he admits it: +50 and his NEXT attack is weaker, adj -2),
    Play Along (+25; his NEXT attack runs at 75% speed),
    Scratch the Cloak (0; his NEXT attack runs at 125% speed, and Inquiry gets him to admit it for the rest of the fight; a brown scratch stays on his cloak).
@@ -564,8 +564,8 @@ const ACTS=[null,
 /* Square Soulcerer: Salute (+25), Kneel (+20; its next attack weakens, adj -2), Challenge (0; its next attack strengthens, adj +2,
    and if NOBODY is hit that turn it gains +35 mercy out of respect: sqChal / sqDuel / sqHit). */
 [{n:'Salute',m:25,t:'* You give the Soulcerer a firm salute.\n* It straightens. Somehow, it seems proud.'},
- {n:'Kneel',m:20,t:'* You kneel before the Soulcerer.\n* Its cape settles around it.',t2:"* The Soulcerer's next attack weakens!",adj:-2},
- {n:'Challenge',m:0,fx:'duel',t:'* You challenge the Soulcerer to a duel!\n* Its crown flares. It accepts.',t2:'* Its next attack strengthens...\n* Take no hits, and it will respect you.',adj:2}]];
+ {n:'Kneel',m:20,t:'* You kneel before the Soulcerer.\n* Its cape settles around it.',t2:"* The Square Soulcerer's ATTACK decreases!",adj:-2},
+ {n:'Challenge',m:0,fx:'duel',t:'* You challenge the Soulcerer to a duel!\n* Its crown flares. It accepts.',t2:"* The Square Soulcerer's ATTACK increases!\n* Take no hits, and it will respect you.",adj:2}]];
 /* ---------- input ---------- */
 const L=['ArrowLeft','KeyA','KeyF','KeyJ','PadL'],R=['ArrowRight','KeyD','KeyH','KeyL','PadR'],U=['ArrowUp','KeyW','KeyT','KeyI','PadU'],Dn=['ArrowDown','KeyS','KeyG','KeyK','PadD'],OK=['Enter','KeyZ','Space','KeyR','KeyU','PadA'],NO=['KeyX','Escape','Backspace','KeyY','KeyO','PadB'];
 addEventListener('keydown',e=>{if(e.target&&e.target.tagName=='INPUT')return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Slash'].includes(e.code))e.preventDefault();initAudio();if(!keys[e.code]&&!(coopTurn()&&keyFreed(e.code)))press(e.code);keys[e.code]=1});
