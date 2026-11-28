@@ -77,7 +77,14 @@ const DANIEL = {
   /* TALK: 3 topics (menu label up to ~16 letters), each a list of pages in his talk box. PLACEHOLDERS: the user will describe what he says. */
   talkHi: '* (PLACEHOLDER) You wanna talk? Fine. Make it quick.',
   topics: [
-    { n: 'TOPIC 1', pages: ['* (PLACEHOLDER) Topic 1, page 1.', '* (PLACEHOLDER) Topic 1, page 2.'] },
+    { n: 'YOURSELF', pages: [   // a few things about himself (his axe), then straight back to business
+      '* Me? Huh. Nobody ever asks about me.',
+      "* Not much to tell. I sell stuff. I like coins. That's about it.",
+      '* The axe? Had it since I was a little cube. My old man handed it down to me.',
+      '* We grew up together, me and this axe. Chopped my first log with it. Still sharp.',
+      "* ...Anyway. That's enough about me.",
+      "* You've still got coins, right? Let's get back to business before you wander off.",
+    ] },
     { n: 'TOPIC 2', pages: ['* (PLACEHOLDER) Topic 2, page 1.'] },
     { n: 'TOPIC 3', pages: ['* (PLACEHOLDER) Topic 3, page 1.'] },
   ],
