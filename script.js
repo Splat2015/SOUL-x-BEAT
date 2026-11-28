@@ -315,9 +315,30 @@ function bgFlow(id,n,make,o,paint){
 let a=bgPart[id];if(!a){a=bgPart[id]=[];for(let i=0;i<n;i++){const p=make();p.x=Math.random()*W;p.y=Math.random()*H;a.push(p)}}
 const d=o.dim*bgMenuDim();
 for(const p of a){p.y+=p.v*o.dt;if(p.v>0&&p.y>H+16){p.y=-16;p.x=Math.random()*W}else if(p.v<0&&p.y<-16){p.y=H+16;p.x=Math.random()*W}paint(p,d,p.x+p.amp*Math.sin(o.now*p.f+p.ph))}}
+/* Spring, Autumn, Winter (reworked 2026-11-28): real shapes that tumble as they fall (scaleX = cos -> a 3D flip), a faint sky tint at the top,
+   and a dim scene along the bottom (drawn once into its own canvas, then reused every frame). Kept dark so bullets and text stay easy to read. */
+const SCN_H=170,bgScene={};
+function bgSceneOf(id,paint){if(!bgScene[id]){const c=document.createElement('canvas');c.width=W;c.height=SCN_H;let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;paint(c.getContext('2d'),rnd);bgScene[id]=c}return bgScene[id]}
+function bgSky(r,gg,b,a,d){const gr=g.createLinearGradient(0,0,0,260);gr.addColorStop(0,bgRgba(r,gg,b,a*d));gr.addColorStop(1,bgRgba(r,gg,b,0));g.fillStyle=gr;g.fillRect(0,0,W,260)}
+function bgHill(x,rnd,col,y0,amp,n){x.fillStyle=col;x.beginPath();x.moveTo(0,SCN_H);let ph=rnd()*6,ph2=rnd()*6;for(let i=0;i<=n;i++){const xx=i*W/n;x.lineTo(xx,y0-amp*(.6*Math.sin(xx/W*Math.PI*2+ph)+.4*Math.sin(xx/W*Math.PI*5+ph2)))}x.lineTo(W,SCN_H);x.closePath();x.fill()}
+function bgBranch(x,rnd,px,py,ang,len,w,depth,tip){const ex=px+Math.cos(ang)*len,ey=py+Math.sin(ang)*len;x.lineWidth=w;x.beginPath();x.moveTo(px,py);x.lineTo(ex,ey);x.stroke();
+ if(depth<=0){if(tip)tip(ex,ey);return}const k=2+(rnd()<.4?1:0);for(let i=0;i<k;i++)bgBranch(x,rnd,ex,ey,ang+(i-(k-1)/2)*.55+(rnd()-.5)*.3,len*(.62+rnd()*.15),w*.62,depth-1,tip)}
+/* petal: a notched cherry-blossom petal, centred, size s */
+function bgPetal(s){g.beginPath();g.moveTo(0,s);g.bezierCurveTo(-s*.95,s*.35,-s*.75,-s*.8,-s*.18,-s);g.lineTo(0,-s*.72);g.lineTo(s*.18,-s);g.bezierCurveTo(s*.75,-s*.8,s*.95,s*.35,0,s);g.closePath();g.fill()}
 function bgSpring(o){
-const d=o.dim*bgMenuDim(),gr=g.createLinearGradient(0,H,0,H-200);gr.addColorStop(0,bgRgba(140,230,130,.1*d));gr.addColorStop(1,bgRgba(140,230,130,0));g.fillStyle=gr;g.fillRect(0,H-200,W,200);
-bgFlow('spring',46,()=>({v:26+Math.random()*34,amp:14+Math.random()*26,f:.5+Math.random()*.7,ph:Math.random()*6.28,s:3.5+Math.random()*3.5,r:Math.random()*6.28,rs:(Math.random()-.5)*1.6}),o,(p,dd,x)=>{p.r+=p.rs*o.dt;g.fillStyle=bgRgba(255,238,244,(.22+.18*p.s/7)*dd);g.beginPath();g.ellipse(x,p.y,p.s,p.s*.55,p.r,0,Math.PI*2);g.fill()})}
+const d=o.dim*bgMenuDim();bgSky(255,170,210,.08,d);
+g.globalAlpha=.5*d;g.drawImage(bgSceneOf('spring',(x,rnd)=>{
+ bgHill(x,rnd,'rgb(44,82,52)',70,22,60);
+ const tree=(tx,sc)=>{x.strokeStyle='rgb(62,40,38)';x.lineCap='round';bgBranch(x,rnd,tx,SCN_H,-Math.PI/2+(rnd()-.5)*.2,46*sc,9*sc,3,(ex,ey)=>{for(let q=0;q<7;q++){const r=(7+rnd()*9)*sc;x.fillStyle=rnd()<.35?'rgb(206,140,170)':'rgb(160,84,120)';x.beginPath();x.arc(ex+(rnd()-.5)*26*sc,ey+(rnd()-.5)*20*sc,r,0,7);x.fill()}})};
+ tree(34,1.2);tree(770,1.15);   // trees only at the edges: the middle stays clear behind the HP bars and buttons
+ bgHill(x,rnd,'rgb(30,62,38)',125,12,60);
+ for(let q=0;q<60;q++){x.fillStyle=rnd()<.5?'rgb(214,140,172)':'rgb(170,96,130)';x.beginPath();x.ellipse(rnd()*W,128+rnd()*40,2.5,1.4,rnd()*3,0,7);x.fill()}   // fallen petals in the grass
+}),0,H-SCN_H);g.globalAlpha=1;
+bgFlow('spring2',44,()=>({v:24+Math.random()*30,amp:16+Math.random()*28,f:.5+Math.random()*.7,ph:Math.random()*6.28,s:4+Math.random()*4,r:Math.random()*6.28,rs:(Math.random()-.5)*1.8,tf:1+Math.random()*2.2,
+ c:[[255,214,228],[255,184,210],[246,160,196]][Math.floor(Math.random()*3)],bl:Math.random()<.14}),o,(p,dd,x)=>{p.r+=p.rs*o.dt;
+ g.save();g.translate(x,p.y);g.rotate(p.r);g.scale(Math.cos(o.now*p.tf+p.ph),1);g.fillStyle=bgRgba(p.c[0],p.c[1],p.c[2],(.42+.2*p.s/8)*dd);
+ if(p.bl){for(let k=0;k<5;k++){g.save();g.rotate(k*Math.PI*2/5);g.translate(0,-p.s*.9);bgPetal(p.s*.7);g.restore()}g.fillStyle=bgRgba(255,220,120,.6*dd);g.beginPath();g.arc(0,0,p.s*.3,0,7);g.fill()}   // a whole blossom
+ else bgPetal(p.s);g.restore()})}
 function bgSummer(o){
 const d=o.dim*bgMenuDim();
 g.globalCompositeOperation='lighter';
@@ -326,12 +347,38 @@ const gr=g.createLinearGradient(-60,-60,x1,y1);gr.addColorStop(0,bgRgba(255,214,
 g.fillStyle=gr;g.beginPath();g.moveTo(-60-nx*.15,-60-ny*.15);g.lineTo(-60+nx*.15,-60+ny*.15);g.lineTo(x1+nx,y1+ny);g.lineTo(x1-nx,y1-ny);g.closePath();g.fill()}
 g.globalCompositeOperation='source-over';
 bgFlow('summer',40,()=>({v:-(8+Math.random()*16),amp:8+Math.random()*14,f:.4+Math.random()*.6,ph:Math.random()*6.28,s:1+Math.random()*1.8}),o,(p,dd,x)=>{const tw=.55+.45*Math.sin(o.now*1.6+p.ph);g.fillStyle=bgRgba(255,226,130,.45*tw*dd);g.beginPath();g.arc(x,p.y,p.s,0,Math.PI*2);g.fill()})}
+/* maple leaf (unit size, stem down), filled; then the stem */
+const MAPLE=[[0,-1],[.13,-.62],[.42,-.82],[.36,-.4],[.84,-.5],[.6,-.14],[.78,.04],[.3,.12],[.36,.42],[.06,.3],[0,.5]];
+function bgMaple(s){g.beginPath();MAPLE.forEach(([a,b],i)=>g[i?'lineTo':'moveTo'](a*s,b*s));for(let i=MAPLE.length-2;i>0;i--)g.lineTo(-MAPLE[i][0]*s,MAPLE[i][1]*s);g.closePath();g.fill();g.lineWidth=Math.max(1,s*.09);g.beginPath();g.moveTo(0,s*.3);g.lineTo(0,s*.95);g.stroke()}
 function bgAutumn(o){
-const pal=[[224,112,30],[196,60,30],[230,170,40],[150,80,30]];
-bgFlow('autumn',34,()=>({v:28+Math.random()*40,amp:28+Math.random()*34,f:.45+Math.random()*.6,ph:Math.random()*6.28,s:5+Math.random()*5,r:Math.random()*6.28,rs:(Math.random()-.5)*2.2,c:pal[Math.floor(Math.random()*pal.length)]}),o,(p,dd,x)=>{p.r+=p.rs*o.dt;g.fillStyle=bgRgba(p.c[0],p.c[1],p.c[2],(.3+.12*p.s/10)*dd);g.beginPath();g.ellipse(x,p.y,p.s,p.s*.5,p.r+Math.sin(o.now*p.f+p.ph)*.6,0,Math.PI*2);g.fill()})}
+const d=o.dim*bgMenuDim();bgSky(255,140,50,.08,d);
+g.globalAlpha=.5*d;g.drawImage(bgSceneOf('autumn',(x,rnd)=>{
+ bgHill(x,rnd,'rgb(84,46,22)',72,20,60);
+ const tree=(tx,sc)=>{x.strokeStyle='rgb(52,32,22)';x.lineCap='round';bgBranch(x,rnd,tx,SCN_H,-Math.PI/2+(rnd()-.5)*.2,48*sc,9*sc,3,(ex,ey)=>{if(rnd()<.55){x.fillStyle=['rgb(196,92,30)','rgb(214,150,40)','rgb(160,50,28)'][Math.floor(rnd()*3)];x.beginPath();x.arc(ex,ey,(4+rnd()*6)*sc,0,7);x.fill()}})};   // nearly bare: a few leaves left
+ tree(36,1.2);tree(768,1.25);
+ bgHill(x,rnd,'rgb(58,32,18)',128,10,60);
+ [[40,1.3],[762,1.4],[300,.7],[520,.6]].forEach(([px,sc])=>{for(let q=0;q<46*sc;q++){x.fillStyle=['rgb(190,86,30)','rgb(206,140,36)','rgb(150,46,26)','rgb(120,66,26)'][Math.floor(rnd()*4)];const a=rnd()*Math.PI,r=rnd()*44*sc;x.beginPath();x.ellipse(px+Math.cos(a)*r,SCN_H-6-Math.sin(a)*r*.32,4,2.4,rnd()*3,0,7);x.fill()}});   // leaf piles
+}),0,H-SCN_H);g.globalAlpha=1;
+const pal=[[224,112,30],[196,60,30],[230,170,40],[160,84,32]];
+bgFlow('autumn2',30,()=>({v:30+Math.random()*40,amp:30+Math.random()*36,f:.45+Math.random()*.6,ph:Math.random()*6.28,s:7+Math.random()*6,r:Math.random()*6.28,rs:(Math.random()-.5)*2.4,tf:.8+Math.random()*1.8,c:pal[Math.floor(Math.random()*pal.length)]}),o,(p,dd,x)=>{p.r+=p.rs*o.dt;
+ g.save();g.translate(x,p.y);g.rotate(p.r+Math.sin(o.now*p.f+p.ph)*.6);g.scale(Math.cos(o.now*p.tf+p.ph),1);const a=(.45+.15*p.s/13)*dd;g.fillStyle=bgRgba(p.c[0],p.c[1],p.c[2],a);g.strokeStyle=bgRgba(p.c[0]*.6|0,p.c[1]*.6|0,p.c[2]*.6|0,a);bgMaple(p.s);g.restore()})}
+/* a 6-armed snowflake, two little branches on each arm */
+function bgFlake(s){g.beginPath();for(let k=0;k<6;k++){const a=k*Math.PI/3,c=Math.cos(a),sn=Math.sin(a);g.moveTo(0,0);g.lineTo(c*s,sn*s);
+ [.45,.72].forEach(t=>{const bx=c*s*t,by=sn*s*t,l=s*(.38-.12*t);[-1,1].forEach(z=>{const b=a+z*.8;g.moveTo(bx,by);g.lineTo(bx+Math.cos(b)*l,by+Math.sin(b)*l)})})}g.stroke()}
 function bgWinter(o){
-const d=o.dim*bgMenuDim(),gr=g.createLinearGradient(0,H,0,H-220);gr.addColorStop(0,bgRgba(120,170,255,.1*d));gr.addColorStop(1,bgRgba(120,170,255,0));g.fillStyle=gr;g.fillRect(0,H-220,W,220);
-bgFlow('winter',110,()=>{const s=1+Math.random()*2.2;return{v:16+s*16+Math.random()*14,amp:6+Math.random()*16,f:.4+Math.random()*.8,ph:Math.random()*6.28,s}},o,(p,dd,x)=>{g.fillStyle=bgRgba(225,240,255,(.22+.14*p.s/3.2)*dd);g.beginPath();g.arc(x,p.y,p.s,0,Math.PI*2);g.fill()})}
+const d=o.dim*bgMenuDim();bgSky(90,130,220,.09,d);
+g.globalAlpha=.5*d;g.drawImage(bgSceneOf('winter',(x,rnd)=>{
+ bgHill(x,rnd,'rgb(70,84,108)',66,22,60);
+ const pine=(tx,ty,sc)=>{x.fillStyle='rgb(40,46,40)';x.fillRect(tx-3*sc,ty-12*sc,6*sc,12*sc);
+  for(let k=0;k<4;k++){const w=(30-k*6)*sc,y=ty-10*sc-k*16*sc,h=24*sc;x.fillStyle='rgb(24,52,60)';x.beginPath();x.moveTo(tx-w,y);x.lineTo(tx,y-h);x.lineTo(tx+w,y);x.closePath();x.fill();
+   x.fillStyle='rgb(128,146,170)';x.beginPath();x.moveTo(tx-w*.45,y-h*.55);x.lineTo(tx,y-h);x.lineTo(tx+w*.45,y-h*.55);x.quadraticCurveTo(tx,y-h*.42,tx-w*.45,y-h*.55);x.fill()}};   // snow on each tier
+ [[84,98,.55],[722,96,.55]].forEach(([a,b,c])=>pine(a,b,c));
+ bgHill(x,rnd,'rgb(98,112,136)',122,12,60);
+ [[40,SCN_H,1.15],[762,SCN_H,1.2]].forEach(([a,b,c])=>pine(a,b,c));
+}),0,H-SCN_H);g.globalAlpha=1;
+bgFlow('winter2',120,()=>{const s=1+Math.random()*2.2,fl=Math.random()<.16;return{v:fl?18+Math.random()*16:16+s*16+Math.random()*14,amp:6+Math.random()*16,f:.4+Math.random()*.8,ph:Math.random()*6.28,s:fl?5+Math.random()*4:s,fl,r:Math.random()*6.28,rs:(Math.random()-.5)*.8}},o,(p,dd,x)=>{
+ if(p.fl){p.r+=p.rs*o.dt;g.save();g.translate(x,p.y);g.rotate(p.r);g.strokeStyle=bgRgba(225,240,255,.5*dd);g.lineWidth=1.3;g.lineCap='round';bgFlake(p.s);g.restore()}
+ else{g.fillStyle=bgRgba(225,240,255,(.22+.14*p.s/3.2)*dd);g.beginPath();g.arc(x,p.y,p.s,0,Math.PI*2);g.fill()}})}
 BGS.push({id:'spring',name:'Spring',pulse:0,draw:bgSpring},{id:'summer',name:'Summer',pulse:0,draw:bgSummer},{id:'autumn',name:'Autumn',pulse:0,draw:bgAutumn},{id:'winter',name:'Winter',pulse:0,draw:bgWinter});
 /* ---------- translations: season names [es, fr, ja, zh-TW, zh-CN, it, de, ru, tr] ---------- */
 addTR({
