@@ -70,6 +70,7 @@ const DANIEL = {
     "* I'll sell you whatever you want. Just... keep that weapon where I can see it.",
     '* W-welcome to my shop.',
   ],
+  genoBye: "* B-bye. ...Take your time coming back. Really.",   // EXIT on the genocide route
   genoGreet: [   // later visits: one at random
     "* Oh. It's you again. ...What can I get you?",
     "* D-don't mind the axe. It's just for show. Really.",
@@ -238,7 +239,7 @@ function shopMenuPick(m) {
     shopTalk(typeof tp.pages == 'function' ? tp.pages() : tp.pages, () => { P.menu = 'talk'; P.m = m; shopSay(''); });
     return;
   }
-  if (c == 'EXIT') { AC && sfxSel(); shopTalk([DANIEL.bye], () => { ST.shop = null; storyGo('shops', 0); }); return; }
+  if (c == 'EXIT') { AC && sfxSel(); shopTalk([squareGeno(s) ? DANIEL.genoBye : DANIEL.bye], () => { ST.shop = null; storyGo('shops', 0); }); return; }
   if (c == 'BUY') { AC && sfxSel(); P.mode = 'menu'; P.menu = 'buy'; P.m = 0; return; }   // the categories
   if (c == 'TALK') { AC && sfxSel(); P.mode = 'menu'; P.menu = 'talk'; P.m = 0; shopSay(DANIEL.talkHi); return; }   // the topics
   if (c == 'BACK') { shopBack(); return; }
