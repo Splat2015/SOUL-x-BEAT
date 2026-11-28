@@ -85,7 +85,17 @@ const DANIEL = {
       "* ...Anyway. That's enough about me.",
       "* You've still got coins, right? Let's get back to business before you wander off.",
     ] },
-    { n: 'TOPIC 2', pages: ['* (PLACEHOLDER) Topic 2, page 1.'] },
+    { n: 'HELP', pages: [   // he thinks you want a bodyguard, then gives tips on items and his deals
+      '* Help? What, you want me to fight your battles for you?',
+      "* Look, pal, I sell stuff. I don't do bodyguard work. My axe is for... other things.",
+      "* ...Oh. You just want tips. Why didn't you say so?",
+      "* Fine. Weapons and armor wear down every time you use 'em. Keep a spare.",
+      '* Food heals you. Squaremelons are good for SP. Beat Jerky heals the most.',
+      '* Win some fights and sometimes I dig up a special deal. Gear with a Skill Trinket stuck on it.',
+      "* Costs coins plus a few Soul Relics. Don't like it? Pay me " + DEAL_REFRESH + " BC and I'll swap it.",
+      "* Deals don't stick around, either. When a new one shows up, the old one's gone.",
+      '* There. Now buy something.',
+    ] },
     { n: 'TOPIC 3', pages: ['* (PLACEHOLDER) Topic 3, page 1.'] },
   ],
   noSell: [   // SELL on a potion / Skill Trinket: his talk box, one page each, then back to the SELL list
