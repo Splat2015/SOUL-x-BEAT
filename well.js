@@ -55,6 +55,23 @@ const WELL = {
     '* "But... All I saw was a note taking the stand\'s place"', '* "The note mocked me.."\n* "Said how foolish I was to trust someone as shady as him..."',
     '* "..."', '* "What a strange vendor."', '* "Don\'t you agree?"'],
   bye: ['* "Safe travels, alright?"'],
+  /* Square Village genocide route (every mini boss killed 3 times, squareGeno in shop.js): he's scared of you; TALK is one whole speech, no topics */
+  genoGreet: ['* "O-oh. It\'s you."', '* "...W-what do you want?"'],
+  genoBye: ['* "...Just go. Please."'],
+  genoTalk: [
+    '* "Talk? You want to TALK?"', '* "..."', '* "Have you lost your mind?"',
+    '* "I can hear it from down here, you know.\n  The fighting. The screaming."',
+    '* "And then nothing.\n  Not a single beat left in this whole village."',
+    '* "You think you\'re saving them?\n  By cutting them down, one by one?"',
+    '* "Corrupted or not,\n  they were still the people of this village."',
+    '* "You\'re not saving anyone.\n  You\'re just... erasing them."',
+    '* "Keep this up, and by the time\n  the corruption is finally put to an end..."',
+    '* "...there won\'t be anyone left\n  in these villages to save."',
+    '* "Every village. Practically empty."', '* "..."',
+    '* "Listen. I\'m only going to say this once."',
+    '* "You still have the chance to stop."',
+    '~* "Before you become something\n  you might not choose to be."',
+  ],
   poor: ['* "Sorry, you don\'t have enough..."'],
   pockets: ['* "Hey, buddy..."\n* "Have you ever considered freeing up space?"'],
   soldOut: ['* "I have nothing more for you..."\n* "But if you\'d like, chit-chatting is still an option."'],
@@ -105,9 +122,9 @@ function openWell() {
   }
   else if (w.bucket && !itemsFull(s)) {   // the HP Potion left in the bucket
     w.bucket = 0; s.items.push('hppot'); storySave(); wellGotSfx();
-    wellSay(WELL.got, () => wellSay(WELL.greet, wellMenu));
+    wellSay(WELL.got, () => wellSay(squareGeno(s) ? WELL.genoGreet : WELL.greet, wellMenu));
   }
-  else wellSay(WELL.greet, wellMenu);
+  else wellSay(squareGeno(s) ? WELL.genoGreet : WELL.greet, wellMenu);
 }
 function wellGotSfx() { if (AC) { tone(1046, T0(), .08, 'square', .1); tone(1568, T0() + .07, .12, 'square', .1); } }
 
@@ -121,8 +138,8 @@ function wellMenu() {
     pick(i) { ST.lst = null; ST.panel = null; AC && sfxSel(); [wellTalk, wellBuy, wellLeave][i](); },
   };
 }
-function wellLeave() { wellSay(WELL.bye); }
-function wellTalk() { wellSay(WELL.talk, wellTopics); }
+function wellLeave() { wellSay(squareGeno(cur()) ? WELL.genoBye : WELL.bye); }
+function wellTalk() { if (squareGeno(cur())) wellSay(WELL.genoTalk, wellMenu); else wellSay(WELL.talk, wellTopics); }   // genocide route: one whole speech, then back to TALK / BUY / LEAVE
 function wellTopics() {
   ST.panel = 'lst';
   ST.lst = {
