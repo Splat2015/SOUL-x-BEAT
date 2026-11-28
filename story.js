@@ -773,6 +773,7 @@ function startStoryFight(f) {
   const sc = f === VILLAGES[s.village].soulcerer, st = s.foes[f.id].st, stolen = !sc && st.length > 0;
   ST.fight = { id: f.id, stolen: stolen ? 1 : 0, tr: stolen ? st[0] : !sc && Math.random() < TRINKET_AURA ? TRINKET_IDS[Math.floor(Math.random() * TRINKET_IDS.length)] : null };
   ST.fightItems = null;
+  if (f.id == 'pretender' && !s.seen.metpret) { s.seen.metpret = 1; storySave(); }   // met him: Daniel's VILLAGE RESIDENTS talk mentions Jack (shop.js)
   bi = f.bi; mode = s.np;
   if (f === VILLAGES[s.village].soulcerer)   // CHECK shows the route's ATK
     BOSSES[f.bi].chk = '* ' + f.name + ' - ' + (BOSSES[f.bi].dmg - (genoRoute(s) ? 0 : 2)) + ' ATK ' + foeDef(s, f) + ' DEF\n* DIFFICULTY: SOULCERER\n' + f.chkTail;

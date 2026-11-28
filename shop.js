@@ -74,8 +74,8 @@ const DANIEL = {
   dealBuy: "* Enjoy. No, I won't tell you where I got it.",
   noSR: '* No relics, no deal. Those are the rules.',
   refresh: '* Picky, huh? Fine. Let me dig around in the back.',
-  /* TALK: 3 topics (menu label up to ~16 letters), each a list of pages in his talk box. PLACEHOLDERS: the user will describe what he says. */
-  talkHi: '* (PLACEHOLDER) You wanna talk? Fine. Make it quick.',
+  /* TALK: 3 topics (menu label up to ~17 letters), each a list of pages in his talk box (or a function returning them). The user describes what he says. */
+  talkHi: '* You wanna talk? Fine. Make it quick.',
   topics: [
     { n: 'YOURSELF', pages: [   // a few things about himself (his axe), then straight back to business
       '* Me? Huh. Nobody ever asks about me.',
@@ -96,7 +96,24 @@ const DANIEL = {
       "* Deals don't stick around, either. When a new one shows up, the old one's gone.",
       '* There. Now buy something.',
     ] },
-    { n: 'TOPIC 3', pages: ['* (PLACEHOLDER) Topic 3, page 1.'] },
+    /* what happened to everyone; once you've fought The Pretender (metPretender), he goes on about his old friend Jack.
+       He never calls him The Pretender: he describes Jack's old brown scout cloak and yellow smiley mask (the colors under the pink paint). */
+    { n: 'VILLAGE RESIDENTS', pages: () => [
+      "* The residents? ...Yeah. Things haven't been great around here.",
+      '* Ever since that big corrupted thing showed up, folks started changing. Turning pink. Turning mean.',
+      "* Some of 'em locked themselves in their houses. Others... well, you've probably met a few of 'em.",
+      "* Even the statue in the middle of town's been acting off. Glowing all wrong.",
+      "* Me? I'm still here. Somebody's gotta keep the shop open.",
+      ...(metPretender(cur()) ? [
+        "* ...There's one guy I keep thinking about, though. Jack.",
+        '* We used to be good friends. He hung around the shop every day, back before all this.',
+        "* Haven't seen him since the corruption hit. Not as himself, anyway.",
+        '* You can\'t miss him. Always wore that old brown scout cloak.',
+        '* And a yellow smiley mask he made himself. Never took the thing off.',
+        "* If you ever run into him... tell him Daniel says hi.",
+      ] : []),
+      '* ...Anyway. You buying or what?',
+    ] },
   ],
   noSell: [   // SELL on a potion / Skill Trinket: his talk box, one page each, then back to the SELL list
     "* Sorry, pal. I don't take potions or trinkets.",
@@ -109,6 +126,8 @@ const DANIEL = {
 /* ST.i = highlighted shop on the 'shops' screen (0-2, 3 = BACK).
    ST.shop (in 'shop1'): mode 'talk' (pages Enter goes through) | 'menu' | 'list',
    m = menu row, cat = open category, li = list row, top = first list row shown, line = Daniel's line, t0 = when it started typing. */
+/* you've fought The Pretender (the fight started at least once, or he was spared / killed): Daniel's VILLAGE RESIDENTS talks about Jack */
+const metPretender = s => !!(s.seen.metpret || s.foes.pretender.k || s.foes.pretender.sp);
 const inShop = () => ST.scr == 'shops' || ST.scr == 'shop1';
 const SHOP_ROWS = 4;   // list rows shown at once in Daniel's shop
 function openShops() { storyGo('shops', 0); }
@@ -198,7 +217,7 @@ function shopMenuPick(m) {
   P.m = m;
   if (P.menu == 'talk' && c != 'BACK') {   // a topic: his pages in the talk box, then back on the same topic
     const tp = DANIEL.topics[m]; AC && sfxSel();
-    shopTalk(tp.pages, () => { P.menu = 'talk'; P.m = m; shopSay(''); });
+    shopTalk(typeof tp.pages == 'function' ? tp.pages() : tp.pages, () => { P.menu = 'talk'; P.m = m; shopSay(''); });
     return;
   }
   if (c == 'EXIT') { AC && sfxSel(); shopTalk([DANIEL.bye], () => { ST.shop = null; storyGo('shops', 0); }); return; }
