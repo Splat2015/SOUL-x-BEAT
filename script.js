@@ -400,6 +400,67 @@ addTR({
 "Autumn":["Otoño","Automne","秋","秋天","秋天","Autunno","Herbst","Осень","Sonbahar"],
 "Winter":["Invierno","Hiver","冬","冬天","冬天","Inverno","Winter","Зима","Kış"]
 });
+/* ---------- Soulcerer backgrounds (2026-11-28) ----------
+   'Default' (between None and Party): the Star / Square Soulcerer fights show their own background; everything else stays black (like None).
+   'Star Soulcerer' / 'Square Soulcerer' (end of the list): that background everywhere, like any other style.
+   Both have pink corruption cracks that grow as the boss loses HP (a few even at full HP), and turn pure (no cracks, brighter) on the spared win screen. */
+const SOUL_BG={3:'star',12:'square'};
+/* corruption 0..1 for the Soulcerer being fought (bi 3 / 12), or a fixed amount when the style is just picked; -1 = pure (spared) */
+function soulCorr(id){const fight=BO&&SOUL_BG[bi]==id&&!(S=='mode'||S=='boss'||S=='lobby'||S=='story');if(!fight)return .45;if(S=='win'&&wsp)return -1;return .25+.75*(1-Math.max(0,bhp)/BO.hp)}
+/* jagged crack lines, made once per background (seeded), each a list of points; draw the first n of them */
+function soulCracks(id,n,area){if(!bgScene['cr_'+id]){let sd=id=='star'?11:23;const rnd=()=>(sd=sd*16807%2147483647)/2147483647,L=[];
+ for(let i=0;i<n;i++){let x=area[0]+rnd()*area[2],y=area[1]+rnd()*area[3],a=rnd()*6.28;const pts=[[x,y]];for(let k=0;k<6+rnd()*6;k++){a+=(rnd()-.5)*1.4;const l=10+rnd()*22;x+=Math.cos(a)*l;y+=Math.sin(a)*l;pts.push([x,y])}
+  const br=[];if(rnd()<.6){const q=pts[2+Math.floor(rnd()*3)];let bx=q[0],by=q[1],ba=a+(rnd()<.5?1:-1)*1.1;br.push([bx,by]);for(let k=0;k<3;k++){ba+=(rnd()-.5);bx+=Math.cos(ba)*12;by+=Math.sin(ba)*12;br.push([bx,by])}}
+  L.push({pts,br,t:rnd()})}bgScene['cr_'+id]=L}return bgScene['cr_'+id]}
+function drawCracks(id,corr,d,area,n){if(corr<=0)return;const L=soulCracks(id,n,area),show=Math.round(L.length*corr),fl=.75+.25*Math.sin(performance.now()/300);
+ g.save();g.lineCap='round';g.lineJoin='round';for(let i=0;i<show;i++){const c=L[i];[[5,.12],[2,.5]].forEach(([w,a])=>{g.strokeStyle=bgRgba(255,45,117,a*fl*d);g.lineWidth=w;g.beginPath();c.pts.forEach((q,k)=>g[k?'lineTo':'moveTo'](q[0],q[1]));if(c.br.length){c.br.forEach((q,k)=>g[k?'lineTo':'moveTo'](q[0],q[1]))}g.stroke()})}g.restore()}
+/* Star Soulcerer: a deep night sky full of twinkling stars; gold constellation lines slowly draw a big star (pulsing to the beat), fade, and draw again */
+function bgSoulStar(o){const d=o.dim*bgMenuDim(),corr=soulCorr('star'),pure=corr<0,t=o.now;
+ const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,bgRgba(14,16,52,.95*d));gr.addColorStop(1,bgRgba(26,10,38,.95*d));g.fillStyle=gr;g.fillRect(0,0,W,H);
+ if(!bgScene.starsky){let sd=5;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;bgScene.starsky=[...Array(150)].map(()=>({x:rnd()*W,y:rnd()*H,r:.6+rnd()*1.6,f:.6+rnd()*1.8,ph:rnd()*6.28,big:rnd()<.08}))}
+ for(const st of bgScene.starsky){const tw=.45+.55*Math.abs(Math.sin(t*st.f+st.ph)),a=(pure?.9:.7)*tw*d;g.fillStyle=bgRgba(255,248,220,a);g.beginPath();g.arc(st.x,st.y,st.r,0,7);g.fill();
+  if(st.big){g.strokeStyle=bgRgba(255,248,220,a*.6);g.lineWidth=1;const l=st.r*4*tw;g.beginPath();g.moveTo(st.x-l,st.y);g.lineTo(st.x+l,st.y);g.moveTo(st.x,st.y-l);g.lineTo(st.x,st.y+l);g.stroke()}}
+ /* the constellation: 10 points (5 tips, 5 inner corners) around the middle of the screen, joined in order */
+ const cx=W/2,cy=H/2+10,R=250,r=105,P=[...Array(10)].map((_,k)=>{const a=-Math.PI/2+k*Math.PI/5,q=k%2?r:R;return[cx+Math.cos(a)*q,cy+Math.sin(a)*q]});
+ const cyc=14,u=(t%cyc)/cyc,draw=pure?1:Math.min(1,u/.55),fade=pure?1:u<.85?1:1-(u-.85)/.15,segs=draw*10,glow=.3+.35*o.pu+(pure?.25:0);
+ g.save();g.lineCap='round';
+ [[7,.12],[2.2,.6]].forEach(([w,a])=>{g.strokeStyle=bgRgba(255,210,63,a*glow*fade*d);g.lineWidth=w;g.beginPath();g.moveTo(P[0][0],P[0][1]);
+  for(let k=1;k<=Math.ceil(segs);k++){const A=P[k-1],B=P[k%10],f=Math.min(1,segs-(k-1));g.lineTo(A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f)}g.stroke()});
+ P.forEach((q,k)=>{if(k>segs+.01)return;const a=(.55+.4*o.pu)*fade*d,rr=(k%2?3:5)*(1+.3*o.pu);g.fillStyle=bgRgba(255,224,120,a);g.beginPath();g.arc(q[0],q[1],rr,0,7);g.fill();g.fillStyle=bgRgba(255,210,63,a*.25);g.beginPath();g.arc(q[0],q[1],rr*3,0,7);g.fill()});
+ g.restore();
+ drawCracks('star',corr,d,[0,0,W,H],26)}
+/* Square Soulcerer: a dim stone throne hall in one-point perspective: pillars, hanging banners, a checkered floor, flickering torches (all static parts drawn once) */
+const HALL={vx:W/2,vy:250};
+function bgSoulSquare(o){const d=o.dim*bgMenuDim(),corr=soulCorr('square'),pure=corr<0,t=o.now,V=HALL;
+ const hall=bgScene.hall||(bgScene.hall=(()=>{const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  /* back wall + ceiling + side walls */
+  x.fillStyle='rgb(20,18,28)';x.fillRect(0,0,W,H);
+  x.fillStyle='rgb(30,28,40)';x.fillRect(V.vx-110,V.vy-150,220,150);   // the far wall
+  x.fillStyle='rgb(46,40,30)';x.fillRect(V.vx-34,V.vy-96,68,96);x.fillStyle='rgb(70,58,34)';x.fillRect(V.vx-26,V.vy-88,52,88);   // a throne alcove
+  /* checkered floor: rows toward the vanishing point */
+  const rows=14,cols=12;for(let i=0;i<rows;i++){const z0=i/rows,z1=(i+1)/rows,y0=V.vy+(H-V.vy)*z0*z0,y1=V.vy+(H-V.vy)*z1*z1;
+   for(let j=-cols;j<cols;j++){const xa0=V.vx+j*(110/cols*2)*(1+z0*7),xb0=V.vx+(j+1)*(110/cols*2)*(1+z0*7),xa1=V.vx+j*(110/cols*2)*(1+z1*7),xb1=V.vx+(j+1)*(110/cols*2)*(1+z1*7);
+    x.fillStyle=(i+j)%2?'rgb(40,38,50)':'rgb(26,24,34)';x.beginPath();x.moveTo(xa0,y0);x.lineTo(xb0,y0);x.lineTo(xb1,y1);x.lineTo(xa1,y1);x.closePath();x.fill()}}
+  /* pillars + banners, near to far on both sides */
+  [.95,.62,.4,.25].forEach((z,k)=>{const s=z,w=60*s,h=(H-V.vy+150)*s*1.05;[-1,1].forEach(side=>{const px=V.vx+side*(150+520*s),top=V.vy-150*s*1.6,bot=V.vy+(H-V.vy)*s*.95;
+    x.fillStyle='rgb(52,48,62)';x.fillRect(px-w/2,top,w,bot-top);x.fillStyle='rgb(70,66,82)';x.fillRect(px-w/2,top,w*.22,bot-top);x.fillStyle='rgb(36,34,44)';x.fillRect(px+w*.3,top,w*.2,bot-top);
+    x.fillStyle='rgb(62,58,74)';x.fillRect(px-w*.65,top,w*1.3,10*s);x.fillRect(px-w*.65,bot-10*s,w*1.3,10*s);   // capital and base
+    if(k<3){const bx=px-side*(w*.5+46*s),bw=58*s,bt=top+20*s,bh=170*s;x.fillStyle='rgb(36,52,104)';x.beginPath();x.moveTo(bx-bw/2,bt);x.lineTo(bx+bw/2,bt);x.lineTo(bx+bw/2,bt+bh);x.lineTo(bx,bt+bh-22*s);x.lineTo(bx-bw/2,bt+bh);x.closePath();x.fill();
+     x.strokeStyle='rgb(150,124,52)';x.lineWidth=3*s;x.strokeRect(bx-14*s,bt+40*s,28*s,28*s);x.fillStyle='rgb(70,58,34)';x.fillRect(bx-bw/2-4*s,bt-6*s,bw+8*s,6*s)}})});   // banners with a gold square
+  return c})());
+ g.globalAlpha=(pure?.85:.7)*d;g.drawImage(hall,0,0);g.globalAlpha=1;
+ /* torches on the nearer pillars: a flickering warm glow (cool and calm once spared) */
+ g.save();g.globalCompositeOperation='lighter';
+ [.95,.62,.4].forEach((s,k)=>[-1,1].forEach(side=>{const px=V.vx+side*(150+520*s)-side*(30*s+8),py=V.vy-60*s,fl=.75+.25*Math.sin(t*9+k*2+side)*Math.sin(t*5.3+k),R=70*s*(pure?1:fl);
+  const gg=g.createRadialGradient(px,py,0,px,py,R);gg.addColorStop(0,pure?bgRgba(190,220,255,.35*d):bgRgba(255,170,70,.4*fl*d));gg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gg;g.fillRect(px-R,py-R,R*2,R*2);
+  g.fillStyle=pure?bgRgba(220,240,255,.7*d):bgRgba(255,210,120,.8*fl*d);g.beginPath();g.ellipse(px,py,4*s+2,9*s+3,0,0,7);g.fill()}));
+ g.restore();
+ drawCracks('square',corr,d,[0,V.vy,W,H-V.vy],28)}
+/* 'Default': only the Soulcerer fights get a background */
+function bgDefault(o){const id=SOUL_BG[bi];if(!BO||!id||S=='mode'||S=='boss'||S=='lobby'||S=='story')return;(id=='star'?bgSoulStar:bgSoulSquare)(o)}
+BGS.splice(1,0,{id:'default',name:'Default',pulse:1,draw:bgDefault});
+BGS.push({id:'soulstar',name:'Star Soulcerer',pulse:1,draw:bgSoulStar},{id:'soulsquare',name:'Square Soulcerer',pulse:0,draw:bgSoulSquare});
+addTR({"Default":["Predeterminado","Par défaut","デフォルト","預設","默认","Predefinito","Standard","По умолчанию","Varsayılan"]});
 /* ---------- step 4: screen shake + reduce flashing (paste directly ABOVE the "bosses" comment) ---------- */
 Object.assign(SET,{touch:true,vjoy:false});
 try{const s=JSON.parse(localStorage.getItem('soulxbeat-settings'));if(s){if(typeof s.touch=='boolean')SET.touch=s.touch;if(typeof s.vjoy=='boolean')SET.vjoy=s.vjoy}}catch(e){}
