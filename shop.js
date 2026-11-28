@@ -10,9 +10,10 @@
 /* ---------- data ---------- */
 const SHOP_NAMES = ["DANIEL'S SHOP", '???', '???'];
 const shopOpen = (s, k) => k == 0 && !!s.seen.been2;   // Daniel's shop: once you've been to Square Village
-/* his menu: BUY (opens the categories), DEALS, SELL, EXIT */
-const MAIN_MENU = ['BUY', 'DEALS', 'SELL', 'EXIT'], BUY_MENU = ['WEAPONS', 'ARMOR', 'ITEMS', 'STORAGE', 'BACK'];
-const shopMenu = () => ST.shop && ST.shop.menu == 'buy' ? BUY_MENU : MAIN_MENU;
+/* his menu: BUY (opens the categories), DEALS, TALK (opens the topics), SELL, EXIT */
+const MAIN_MENU = ['BUY', 'DEALS', 'TALK', 'SELL', 'EXIT'], BUY_MENU = ['WEAPONS', 'ARMOR', 'ITEMS', 'STORAGE', 'BACK'];
+const talkMenu = () => [...DANIEL.topics.map(t => t.n), 'BACK'];
+const shopMenu = () => !ST.shop ? MAIN_MENU : ST.shop.menu == 'buy' ? BUY_MENU : ST.shop.menu == 'talk' ? talkMenu() : MAIN_MENU;
 /* special deals: after each won fight there's a DEAL_CHANCE chance he gets one of his weapons / armor with a random Skill Trinket on it.
    One at a time (a new one replaces it), kept until bought; it costs the gear's BC price + DEAL_SR Soul Relics. */
 const DEAL_CHANCE = .25, DEAL_SR = 5, DEAL_GEAR = ['tslinger', 'slap', 'bbonnet', 'wcloak'];
@@ -73,6 +74,13 @@ const DANIEL = {
   dealBuy: "* Enjoy. No, I won't tell you where I got it.",
   noSR: '* No relics, no deal. Those are the rules.',
   refresh: '* Picky, huh? Fine. Let me dig around in the back.',
+  /* TALK: 3 topics (menu label up to ~16 letters), each a list of pages in his talk box. PLACEHOLDERS: the user will describe what he says. */
+  talkHi: '* (PLACEHOLDER) You wanna talk? Fine. Make it quick.',
+  topics: [
+    { n: 'TOPIC 1', pages: ['* (PLACEHOLDER) Topic 1, page 1.', '* (PLACEHOLDER) Topic 1, page 2.'] },
+    { n: 'TOPIC 2', pages: ['* (PLACEHOLDER) Topic 2, page 1.'] },
+    { n: 'TOPIC 3', pages: ['* (PLACEHOLDER) Topic 3, page 1.'] },
+  ],
   noSell: [   // SELL on a potion / Skill Trinket: his talk box, one page each, then back to the SELL list
     "* Sorry, pal. I don't take potions or trinkets.",
     "* I know a gal who'd gladly take 'em off your hands, though.",
@@ -171,8 +179,14 @@ function shopPick() {
 function shopMenuPick(m) {
   const P = ST.shop, s = cur(), c = shopMenu()[m];
   P.m = m;
+  if (P.menu == 'talk' && c != 'BACK') {   // a topic: his pages in the talk box, then back on the same topic
+    const tp = DANIEL.topics[m]; AC && sfxSel();
+    shopTalk(tp.pages, () => { P.menu = 'talk'; P.m = m; shopSay(''); });
+    return;
+  }
   if (c == 'EXIT') { AC && sfxSel(); shopTalk([DANIEL.bye], () => { ST.shop = null; storyGo('shops', 0); }); return; }
   if (c == 'BUY') { AC && sfxSel(); P.mode = 'menu'; P.menu = 'buy'; P.m = 0; return; }   // the categories
+  if (c == 'TALK') { AC && sfxSel(); P.mode = 'menu'; P.menu = 'talk'; P.m = 0; shopSay(DANIEL.talkHi); return; }   // the topics
   if (c == 'BACK') { shopBack(); return; }
   if (c == 'SELL' && !s.items.length) { storyErr('You have no items to sell.'); return; }
   if (c == 'DEALS' && !s.deal) { AC && sfxSel(); P.mode = 'menu'; shopSay(DANIEL.noDeal); return; }
@@ -180,8 +194,8 @@ function shopMenuPick(m) {
   P.mode = 'list'; P.cat = c; P.li = 0; P.top = 0;
   shopSay(c == 'DEALS' ? DANIEL.deals : c == 'STORAGE' && (s.boxes || 0) >= MAX_BOXES ? DANIEL.hoard : DANIEL.cat[c]);
 }
-/* X / B in the BUY menu: back to the main menu, on BUY */
-function shopBack() { const P = ST.shop; AC && sfxSel(); P.mode = 'menu'; P.menu = 'main'; P.m = MAIN_MENU.indexOf('BUY'); }
+/* X / B (or BACK) in the BUY / TALK menu: back to the main menu, on BUY / TALK */
+function shopBack() { const P = ST.shop; AC && sfxSel(); const from = P.menu == 'talk' ? 'TALK' : 'BUY'; P.mode = 'menu'; P.menu = 'main'; P.m = MAIN_MENU.indexOf(from); if (from == 'TALK') shopSay(''); }
 
 /* ---------- input ---------- */
 function shopPress(c, is) {
@@ -207,7 +221,7 @@ function shopPress(c, is) {
     const n = shopMenu().length;
     if (is(U) || is(Dn)) { P.m = (P.m + (is(U) ? n - 1 : 1)) % n; AC && sfxSel(); }
     else if (is(OK)) shopMenuPick(P.m);
-    else if (is(NO)) { if (P.menu == 'buy') shopBack(); else shopMenuPick(MAIN_MENU.indexOf('EXIT')); }
+    else if (is(NO)) { if (P.menu == 'buy' || P.menu == 'talk') shopBack(); else shopMenuPick(MAIN_MENU.indexOf('EXIT')); }
     return;
   }
   const n = shopRows(P.cat).length;   // list
@@ -366,7 +380,7 @@ function drawShop1() {
       txt('!', bx, by + 6, 15, '#ff0', 'center', 0, true);
     }
   });
-  if (!big) txt(P.mode == 'list' || P.menu == 'buy' ? 'X / B: back' : 'X / B: leave', SHOPR.x + SHOPR.w / 2, SHOPR.y + SHOPR.h - 16, 13, '#777', 'center', 0, true);
+  if (!big) txt(P.mode == 'list' || P.menu == 'buy' || P.menu == 'talk' ? 'X / B: back' : 'X / B: leave', SHOPR.x + SHOPR.w / 2, SHOPR.y + SHOPR.h - 16, 13, '#777', 'center', 0, true);
 }
 
 function drawShopChoice() {
