@@ -60,7 +60,7 @@ const SROWS=[['MUSIC','music','slider'],['SFX','sfx','slider'],['LANGUAGE','lang
 function prevMus(){if(!AC)return;master=mG;try{[0,4,7].forEach((m,i)=>tone(mtof(64+m),T0()+i*.08,.22,'triangle',.25))}finally{master=sG}}
 function setVol(k,v){v=Math.max(0,Math.min(10,v));if(v==SET[k])return;SET[k]=v;saveSet();initAudio();applyVol();if(k=='music')prevMus();else sfxDash()}
 function cycleLang(d){const i=LANGS.findIndex(l=>l[0]==SET.lang);SET.lang=LANGS[(i+d+LANGS.length)%LANGS.length][0];saveSet();applyLang();AC&&sfxSel()}
-function cycleBG(d){const i=Math.max(0,BGS.findIndex(b=>b.id==SET.bgStyle));SET.bgStyle=BGS[(i+d+BGS.length)%BGS.length].id;saveSet();AC&&sfxSel()}
+function cycleBG(d){const i=Math.max(0,BGS.findIndex(b=>b.id==SET.bgStyle)),n=BGS.length;let j=i;do j=(j+d+n)%n;while(j!=i&&typeof bgUnlocked=='function'&&!bgUnlocked(BGS[j].id));SET.bgStyle=BGS[j].id;saveSet();AC&&sfxSel()}   /* locked styles (Soulcerer backgrounds not earned yet) are skipped */
 function flipSet(k){if((k=='touch'&&SET.touch&&!SET.vjoy)||(k=='vjoy'&&SET.vjoy&&!SET.touch)){warnOpen=k=='touch'?1:2;warnI=0;AC&&sfxSel();return}SET[k]=!SET[k];saveSet();AC&&sfxSel()}
 function warnPress(is){if(is(L)||is(R)){const j=is(L)?0:1;if(j!=warnI){warnI=j;AC&&sfxSel()}}else if(is(OK)){if(warnI==1){SET[warnOpen==1?'touch':'vjoy']=false;saveSet()}warnOpen=0;AC&&sfxSel()}else if(is(NO)){warnOpen=0;AC&&sfxSel()}}
 function warnTap(x,y,inR){for(let j=0;j<2;j++)if(inR(W/2+(j?90:-90)-80,355,160,50)){if(warnI==j)warnPress(a=>a===OK);else{warnI=j;AC&&sfxSel()}return}}
@@ -460,6 +460,14 @@ function bgSoulSquare(o){const d=o.dim*bgMenuDim(),corr=soulCorr('square'),pure=
 function bgDefault(o){const id=SOUL_BG[bi];if(!BO||!id||S=='mode'||S=='boss'||S=='lobby'||S=='story')return;(id=='star'?bgSoulStar:bgSoulSquare)(o)}
 BGS.splice(1,0,{id:'default',name:'Default',pulse:1,draw:bgDefault});
 BGS.push({id:'soulstar',name:'Star Soulcerer',pulse:1,draw:bgSoulStar},{id:'soulsquare',name:'Square Soulcerer',pulse:0,draw:bgSoulSquare});
+/* The two Soulcerer styles unlock once that Soulcerer is beaten (spared or killed) in Story Mode, in any save file. Kept in their own
+   localStorage key so erasing / overwriting a file never locks them again; saves that already beat one count too (seen.done1 / done2). */
+const BG_LOCK={soulstar:['star','done1'],soulsquare:['square','done2']},BG_UNLOCK_KEY='soulxbeat-unlocks';
+function bgUnlocks(){let u={};try{u=JSON.parse(localStorage.getItem(BG_UNLOCK_KEY))||{}}catch(e){}return u}
+function bgUnlocked(id){const L=BG_LOCK[id];if(!L)return true;if(bgUnlocks()[L[0]])return true;
+ try{const d=JSON.parse(localStorage.getItem('soulxbeat-story'));if(Array.isArray(d)&&d.some(f=>f&&f.seen&&f.seen[L[1]])){unlockSoulBg(L[0]);return true}}catch(e){}return false}
+function unlockSoulBg(foeId){try{const u=bgUnlocks();if(!u[foeId]){u[foeId]=1;localStorage.setItem(BG_UNLOCK_KEY,JSON.stringify(u))}}catch(e){}}
+if(!bgUnlocked(SET.bgStyle))SET.bgStyle='default';   // picked before it was locked: fall back to Default
 addTR({"Default":["Predeterminado","Par défaut","デフォルト","預設","默认","Predefinito","Standard","По умолчанию","Varsayılan"]});
 /* ---------- step 4: screen shake + reduce flashing (paste directly ABOVE the "bosses" comment) ---------- */
 Object.assign(SET,{touch:true,vjoy:false});

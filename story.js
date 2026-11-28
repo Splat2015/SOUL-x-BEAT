@@ -662,6 +662,7 @@ function storyWin(sp) {
     /* Soulcerer beaten (one fight only): its ending scene, and the village is complete */
     ST.cut = sp ? foe.spared : (foe.genoKilled && genoRoute(s) ? foe.genoKilled : foe.killed);
     s.seen['done' + s.village] = 1;
+    if (typeof unlockSoulBg == 'function') unlockSoulBg(foe.id);   // its background style unlocks in Settings (script.js)
   } else if (!sp && v.genoCut && !s.seen[key] && villageGone(s) && v.foes.every(x => !s.foes[x.id].sp)) {
     /* Genocide cutscene: the last mini boss killed for the 3rd time, and none ever spared */
     s.seen[key] = 1;
