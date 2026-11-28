@@ -315,7 +315,7 @@ function bgFlow(id,n,make,o,paint){
 let a=bgPart[id];if(!a){a=bgPart[id]=[];for(let i=0;i<n;i++){const p=make();p.x=Math.random()*W;p.y=Math.random()*H;a.push(p)}}
 const d=o.dim*bgMenuDim();
 for(const p of a){p.y+=p.v*o.dt;if(p.v>0&&p.y>H+16){p.y=-16;p.x=Math.random()*W}else if(p.v<0&&p.y<-16){p.y=H+16;p.x=Math.random()*W}paint(p,d,p.x+p.amp*Math.sin(o.now*p.f+p.ph))}}
-/* Spring, Autumn, Winter (reworked 2026-11-28): real shapes that tumble as they fall (scaleX = cos -> a 3D flip), a faint sky tint at the top,
+/* Spring, Autumn, Winter (reworked 2026-11-28; Summer got its scene too): real shapes that tumble as they fall (scaleX = cos -> a 3D flip), a faint sky tint at the top,
    and a dim scene along the bottom (drawn once into its own canvas, then reused every frame). Kept dark so bullets and text stay easy to read. */
 const SCN_H=170,bgScene={};
 function bgSceneOf(id,paint){if(!bgScene[id]){const c=document.createElement('canvas');c.width=W;c.height=SCN_H;let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;paint(c.getContext('2d'),rnd);bgScene[id]=c}return bgScene[id]}
@@ -340,7 +340,20 @@ bgFlow('spring2',44,()=>({v:24+Math.random()*30,amp:16+Math.random()*28,f:.5+Mat
  if(p.bl){for(let k=0;k<5;k++){g.save();g.rotate(k*Math.PI*2/5);g.translate(0,-p.s*.9);bgPetal(p.s*.7);g.restore()}g.fillStyle=bgRgba(255,220,120,.6*dd);g.beginPath();g.arc(0,0,p.s*.3,0,7);g.fill()}   // a whole blossom
  else bgPetal(p.s);g.restore()})}
 function bgSummer(o){
-const d=o.dim*bgMenuDim();
+const d=o.dim*bgMenuDim();bgSky(255,200,90,.07,d);
+g.globalAlpha=.5*d;g.drawImage(bgSceneOf('summer',(x,rnd)=>{   /* leafy trees at the edges, sunflowers beside them, a meadow with tall grass and little flowers */
+ bgHill(x,rnd,'rgb(46,92,40)',70,20,60);
+ const tree=(tx,sc)=>{x.strokeStyle='rgb(60,42,28)';x.lineCap='round';bgBranch(x,rnd,tx,SCN_H,-Math.PI/2+(rnd()-.5)*.15,50*sc,10*sc,2,(ex,ey)=>{for(let q=0;q<9;q++){const r=(10+rnd()*11)*sc;x.fillStyle=rnd()<.3?'rgb(92,150,62)':'rgb(52,106,44)';x.beginPath();x.arc(ex+(rnd()-.5)*30*sc,ey+(rnd()-.5)*22*sc,r,0,7);x.fill()}})};
+ tree(34,1.25);tree(770,1.2);
+ bgHill(x,rnd,'rgb(34,74,32)',126,10,60);
+ const sunflower=(sx,h)=>{x.strokeStyle='rgb(40,90,36)';x.lineWidth=3;x.beginPath();x.moveTo(sx,SCN_H);x.quadraticCurveTo(sx+4,SCN_H-h/2,sx,SCN_H-h);x.stroke();
+  x.fillStyle='rgb(46,100,40)';x.beginPath();x.ellipse(sx+7,SCN_H-h*.45,7,3,-.5,0,7);x.fill();
+  x.fillStyle='rgb(220,170,40)';for(let k=0;k<12;k++){const an=k*Math.PI/6;x.beginPath();x.ellipse(sx+Math.cos(an)*8,SCN_H-h+Math.sin(an)*8,5,2.4,an,0,7);x.fill()}
+  x.fillStyle='rgb(92,56,26)';x.beginPath();x.arc(sx,SCN_H-h,5.5,0,7);x.fill()};
+ [[66,64],[84,50],[716,58],[736,70]].forEach(([a,b])=>sunflower(a,b));
+ for(let q=0;q<260;q++){const gx=rnd()*W,gh=5+rnd()*10;x.strokeStyle=rnd()<.5?'rgb(56,116,46)':'rgb(40,92,36)';x.lineWidth=1.5;x.beginPath();x.moveTo(gx,SCN_H);x.lineTo(gx+(rnd()-.5)*5,SCN_H-gh);x.stroke()}   // tall grass along the bottom
+ for(let q=0;q<46;q++){x.fillStyle=['rgb(230,200,70)','rgb(230,230,220)','rgb(210,80,70)'][Math.floor(rnd()*3)];x.beginPath();x.arc(rnd()*W,138+rnd()*30,1.8,0,7);x.fill()}   // little meadow flowers
+}),0,H-SCN_H);g.globalAlpha=1;
 g.globalCompositeOperation='lighter';
 for(let i=0;i<4;i++){const a=.55+i*.17+.05*Math.sin(o.now*.25+i*1.9),L=H*1.25,x1=-60+Math.cos(a)*L,y1=-60+Math.sin(a)*L,w=34+i*10,nx=-Math.sin(a)*w,ny=Math.cos(a)*w;
 const gr=g.createLinearGradient(-60,-60,x1,y1);gr.addColorStop(0,bgRgba(255,214,110,(.14-.02*i)*d));gr.addColorStop(1,bgRgba(255,214,110,0));
