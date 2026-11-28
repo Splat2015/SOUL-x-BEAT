@@ -56,6 +56,16 @@ const WELL = {
     '* "..."', '* "What a strange vendor."', '* "Don\'t you agree?"'],
   bye: ['* "Safe travels, alright?"'],
   /* Square Village genocide route (every mini boss killed 3 times, squareGeno in shop.js): he's scared of you; TALK is one whole speech, no topics */
+  genoMeet: [   // the first meeting (same first two lines): he recognizes you, and gives you the potion out of fear
+    "* Ok, it's really not becoming a joke anymore.\n* Whatever's down there shouting sounds desperate.",
+    "* Slowly, you begin leaning your ear closer.\n* And that's when you hear it.",
+    '* "Help! Somebody help me out of this pit!"', '* They then look up and notice you.', '* "..."',
+    '* "O-oh. It\'s... you."', '* "I heard what happened up there.\n  Everyone did."',
+    '* "P-please, I don\'t want any trouble."',
+    '* "Here. T-take this.\n  It\'s one of the potions I\'ve made. Just... take it."',
+  ],
+  genoFull: ['* "N-no room? That\'s fine. That\'s fine."', '* "I\'ll... I\'ll just leave it in the bucket."'],
+  genoAfter: ['* "If you want more, I... I have 5 left."', '* "5 Soul Relics each.\n  That\'s... that\'s fair, right?"', '* "J-just pick something. Please."'],
   genoGreet: ['* "O-oh. It\'s you."', '* "...W-what do you want?"'],
   genoBye: ['* "...Just go. Please."'],
   genoTalk: [
@@ -113,10 +123,11 @@ function openWell() {
   }
   else if (w.st == 1) wellSay(WELL.pleas);   // no fight finished since the wish
   else if (w.st == 2) {   // Lucaster, the first time
-    wellSay(WELL.meet, () => {
+    const geno = squareGeno(s);   // genocide route: he's scared of you
+    wellSay(geno ? WELL.genoMeet : WELL.meet, () => {
       w.st = 3; w.stock = 5;
-      const next = () => wellSay(WELL.after, wellMenu);
-      if (itemsFull(s)) { w.bucket = 1; storySave(); wellSay(WELL.full, next); }   // the potion waits in the bucket
+      const next = () => wellSay(geno ? WELL.genoAfter : WELL.after, wellMenu);
+      if (itemsFull(s)) { w.bucket = 1; storySave(); wellSay(geno ? WELL.genoFull : WELL.full, next); }   // the potion waits in the bucket
       else { s.items.push('hppot'); storySave(); wellGotSfx(); wellSay(WELL.got, next); }
     });
   }
