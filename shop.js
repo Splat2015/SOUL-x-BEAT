@@ -72,6 +72,10 @@ const DANIEL = {
   ],
   genoBye: "* B-bye. ...Take your time coming back. Really.",   // EXIT on the genocide route
   genoTalkHi: '* T-talk? ...Sure. Whatever you want.',
+  genoBuy: '* Pleasure doing business... with you of course.',
+  genoCat: '* ...',   // opening WEAPONS / ARMOR / ITEMS / STORAGE
+  genoSellCat: "* S-selling? Sure. I'll take whatever you've got.",
+  genoSold: "* H-here's your coins. All of them. Count 'em if you want.",
   genoTopics: [   // the same 3 topics on the genocide route: he's scared of you (on this route you've always met The Pretender)
     { n: 'YOURSELF', pages: [
       "* M-me? There's nothing to know about me. Honest.",
@@ -212,12 +216,12 @@ function shopPick() {
   const P = ST.shop, s = cur(), r = shopRows(P.cat)[P.li];
   if (!r) return;
   if (P.cat == 'SELL') {
-    if (r.no) { AC && tone(160, T0(), .18, 'square', .12, 90); shopTalk(DANIEL.noSell, () => { P.mode = 'list'; shopSay(DANIEL.cat.SELL); }); return; }   // kindly refused, then back in the list on the same item
+    if (r.no) { AC && tone(160, T0(), .18, 'square', .12, 90); shopTalk(DANIEL.noSell, () => { P.mode = 'list'; shopSay(squareGeno(s) ? DANIEL.genoSellCat : DANIEL.cat.SELL); }); return; }   // kindly refused, then back in the list on the same item
     askYesNo('', ['Sell the ' + r.name, 'for ' + r.price + ' BC?'], () => {
       const k = P.li, e = s.items[k], tr = trinketOf(e);
       s.items.splice(k, 1);
       if (tr) s.items.push(tr);   // a Skill Trinket on the gear stays yours
-      s.coins += r.price; storySave(); shopCoin(); shopSay(DANIEL.sold);
+      s.coins += r.price; storySave(); shopCoin(); shopSay(squareGeno(s) ? DANIEL.genoSold : DANIEL.sold);
       if (tr) storyMsg('The ' + ITEMS[tr].name + ' went back to your items.', '#fff');
       if (!s.items.length) { P.mode = 'menu'; return; }
       P.li = Math.min(P.li, s.items.length - 1);
@@ -252,7 +256,7 @@ function shopPick() {
     s.coins -= r.price;
     if (r.box) { s.boxes = SHOP_BOXES[r.box].n; storyMsg('You can open ' + BOX_NAMES[s.boxes - 1] + ' from ITEM.', '#7dff3d'); }
     else s.items.push(r.id);
-    storySave(); shopChime(); shopSay(DANIEL.buy);
+    storySave(); shopChime(); shopSay(squareGeno(s) ? DANIEL.genoBuy : DANIEL.buy);
   });
 }
 function shopMenuPick(m) {
@@ -271,6 +275,7 @@ function shopMenuPick(m) {
   if (c == 'DEALS' && !s.deal) { AC && sfxSel(); P.mode = 'menu'; shopSay(DANIEL.noDeal); return; }
   AC && sfxSel();
   P.mode = 'list'; P.cat = c; P.li = 0; P.top = 0;
+  if (squareGeno(s) && c != 'DEALS') { shopSay(c == 'SELL' ? DANIEL.genoSellCat : DANIEL.genoCat); return; }   // genocide route: scared silence in the categories
   shopSay(c == 'DEALS' ? DANIEL.deals : c == 'STORAGE' && (s.boxes || 0) >= MAX_BOXES ? DANIEL.hoard : DANIEL.cat[c]);
 }
 /* X / B (or BACK) in the BUY / TALK menu: back to the main menu, on BUY / TALK */
