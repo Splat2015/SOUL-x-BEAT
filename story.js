@@ -1873,8 +1873,12 @@ function drawList() {
     if (k < top || k >= top + LST_VIS) return;
     const on = L.i == k, ry = y + LST_ROW_Y + (k - top) * 30;
     if (on) soul(L0 - 2, ry - 6, '#19e3ff');
-    const pc = L.cols && L.cols[k];   // optional row color (the well's pink lines on the genocide route)
-    txt('* ' + r, L0 + 20, ry, 18, pc ? (on ? '#ff6aa8' : pc) : on ? '#ff0' : '#fff', 'left', PAN.w - 90, true);
+    const pc = L.cols && L.cols[k];   // optional row color: the well's pink lines on the genocide route, which also shake (like corrupted text)
+    if (pc) {
+      g.font = 'bold 18px monospace'; g.fillStyle = on ? '#ff6aa8' : pc; g.textAlign = 'left';
+      let cx = L0 + 20; const j = SET.reduceFlash ? 0 : 1.8;
+      for (const ch of '* ' + r) { g.fillText(ch, cx + (Math.random() - .5) * j, ry + (Math.random() - .5) * j); cx += g.measureText(ch).width; }
+    } else txt('* ' + r, L0 + 20, ry, 18, on ? '#ff0' : '#fff', 'left', PAN.w - 90, true);
   });
   txt(L.cancel ? 'Enter: choose    X / B: back' : 'Enter: choose', W / 2, y + PAN.h - 16, 13, '#777', 'center', 0, true);
   drawMsg(PAN.y + PAN.h + 30);

@@ -71,11 +71,11 @@ const WELL = {
   /* genocide route, once you've met him: he refuses you outright, then the pink lines (what YOU say), each answered by him; after "Goodbye", the splat */
   darkRefuse: ['* "...No."', '* "No more talking. No more potions.\n  Not for you."', '* "I\'m not selling a single drop to someone like you."', '* "So just... go away."'],
   dark: [
-    { q: "I'll erase you too", a: ['* "W-what?"', '* "Erase...? What are you talking about?"', '* "I\'m stuck in a well!\n  I\'m not a threat to anybody!"'] },
-    { q: "You can't escape your fate", a: ['* "M-my fate?"', '* "Hey, hey. This isn\'t funny anymore."', '* "...You\'re not joking, are you?"'] },
-    { q: "It's already too late", a: ['* "Too late for what?!"', '* "I-I can\'t run. There\'s nowhere to run!"', '* "It\'s a WELL!\n  Where am I supposed to go?!"'] },
-    { q: 'Nobody can save you now', a: ['* "Somebody! Anybody! Help!"', '* "..."', '* "...There\'s nobody left to hear me.\n  Is there."'] },
-    { q: 'Goodbye', a: ['* "W-wait, please, I-"'] },
+    { q: "I'LL ERASE YOU TOO", a: ['* "W-what?"', '* "Erase...? What are you talking about?"', '* "I\'m stuck in a well!\n  I\'m not a threat to anybody!"'] },
+    { q: "YOU CAN'T ESCAPE YOUR FATE", a: ['* "M-my fate?"', '* "Hey, hey. This isn\'t funny anymore."', '* "...You\'re not joking, are you?"'] },
+    { q: "IT'S ALREADY TOO LATE", a: ['* "Too late for what?!"', '* "I-I can\'t run. There\'s nowhere to run!"', '* "It\'s a WELL!\n  Where am I supposed to go?!"'] },
+    { q: 'NOBODY CAN SAVE YOU NOW', a: ['* "Somebody! Anybody! Help!"', '* "..."', '* "...There\'s nobody left to hear me.\n  Is there."'] },
+    { q: 'GOODBYE', a: ['* "W-wait, please, I-"'] },
   ],
   darkLeave: ['* "...Just go. Please."'],
   gone: ['* ...', '* Lucaster is no more.'],
