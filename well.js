@@ -5,6 +5,7 @@
    s.well.st: 0 = make a wish (toss 1 SR) -> 1 = you heard shouting -> (win a fight) 2 = he talks to you,
    gives an HP Potion (or leaves it in the raised bucket if your items are full) -> 3 = TALK / BUY / LEAVE.
    BUY: 5 SR for a random potion (SP / HP / ATK / DEF), 5 in stock. The potions themselves are in story.js.
+   Genocide route, after meeting him: he refuses you, then the pink lines; after "Goodbye" the splat (st 4 = he's gone, take his potions).
    All of his text is the user's script; a page starting with "~" shows in corrupted pink (hubSay).
    ========================================================================== */
 
@@ -67,6 +68,20 @@ const WELL = {
   genoFull: ['* "N-no room? That\'s fine. That\'s fine."', '* "I\'ll... I\'ll just leave it in the bucket."'],
   genoAfter: ['* "If you want more, I... I have 5 left."', '* "5 Soul Relics each.\n  That\'s... that\'s fair, right?"', '* "J-just pick something. Please."'],
   genoGreet: ['* "O-oh. It\'s you."', '* "...W-what do you want?"'],
+  /* genocide route, once you've met him: he refuses you outright, then the pink lines (what YOU say), each answered by him; after "Goodbye", the splat */
+  darkRefuse: ['* "...No."', '* "No more talking. No more potions.\n  Not for you."', '* "I\'m not selling a single drop to someone like you."', '* "So just... go away."'],
+  dark: [
+    { q: "I'll erase you too", a: ['* "W-what?"', '* "Erase...? What are you talking about?"', '* "I\'m stuck in a well!\n  I\'m not a threat to anybody!"'] },
+    { q: "You can't escape your fate", a: ['* "M-my fate?"', '* "Hey, hey. This isn\'t funny anymore."', '* "...You\'re not joking, are you?"'] },
+    { q: "It's already too late", a: ['* "Too late for what?!"', '* "I-I can\'t run. There\'s nowhere to run!"', '* "It\'s a WELL!\n  Where am I supposed to go?!"'] },
+    { q: 'Nobody can save you now', a: ['* "Somebody! Anybody! Help!"', '* "..."', '* "...There\'s nobody left to hear me.\n  Is there."'] },
+    { q: 'Goodbye', a: ['* "W-wait, please, I-"'] },
+  ],
+  darkLeave: ['* "...Just go. Please."'],
+  gone: ['* ...', '* Lucaster is no more.'],
+  silent: ['* The well is silent.'],
+  took: id => ['* You took the ' + ITEMS[id].name + '.'],
+  nothing: ["* There's nothing left to take."],
   genoBye: ['* "...Just go. Please."'],
   genoTalk: [
     '* "Talk? You want to TALK?"', '* "..."', '* "Have you lost your mind?"',
@@ -121,6 +136,8 @@ function openWell() {
       wellSay(WELL.wish);
     }, () => wellSay(WELL.no)));
   }
+  else if (w.st == 4) wellGone();   // Lucaster is gone: take what's left
+  else if (w.st == 3 && squareGeno(s)) wellSay(WELL.darkRefuse, () => lucDark(0));   // genocide route, after meeting him
   else if (w.st == 1) wellSay(WELL.pleas);   // no fight finished since the wish
   else if (w.st == 2) {   // Lucaster, the first time
     const geno = squareGeno(s);   // genocide route: he's scared of you
@@ -163,6 +180,55 @@ function wellTopics() {
     },
   };
 }
+/* ---------- genocide route: Lucaster's end ----------
+   Each step: the pink line (what you say) above LEAVE. LEAVE ends it (next visit starts again from his refusal).
+   After the last line ("Goodbye") the splat hits the well; he's gone for good (st 4) and his potions can be taken. */
+function lucDark(i) {
+  const D = WELL.dark[i];
+  ST.panel = 'lst';
+  ST.lst = {
+    title: 'THE WELL', i: 0, cancel: true, onBack: () => wellSay(WELL.darkLeave),
+    rows: [D.q, 'LEAVE'], cols: ['#ff2e88', null],
+    pick(k) {
+      ST.lst = null; ST.panel = null; AC && sfxSel();
+      if (k == 1) { wellSay(WELL.darkLeave); return; }
+      wellSay(D.a, () => i + 1 < WELL.dark.length ? lucDark(i + 1) : lucSplat());
+    },
+  };
+}
+const SPLAT_T = 1.3;   // seconds of the splat before the text
+function lucSplat() {
+  const s = cur();
+  s.well.st = 4; storySave();   // saved before the scene, so leaving mid-splat can't undo it
+  ST.splat = { t0: performance.now(), seed: Math.random() * 1000 }; ST.lock = 1;
+  if (AC) { noise(T0(), .3, .6, 250); noise(T0() + .02, .12, .45, 1800); tone(90, T0(), .35, 'sine', .4, 35); tone(60, T0() + .05, .5, 'square', .12, 30); }
+  setTimeout(() => { ST.lock = 0; wellSay(WELL.gone); }, SPLAT_T * 1000);
+}
+/* the well after: silent; take his potions one at a time (the bucket's HP Potion first, if it was still waiting) */
+function wellGone() {
+  const w = cur().well;
+  wellSay(WELL.silent, () => { if (w.stock > 0 || w.bucket) wellTakeMenu(); else wellSay(WELL.nothing); });
+}
+function wellTakeMenu() {
+  const s = cur(), w = s.well, n = w.stock + (w.bucket ? 1 : 0);
+  if (!n) { wellSay(WELL.nothing); return; }
+  ST.panel = 'lst';
+  ST.lst = {
+    title: 'THE WELL', i: 0, cancel: true, onBack: () => {},
+    rows: ['TAKE A POTION  (' + n + ' left)', 'LEAVE'],
+    pick(k) {
+      ST.lst = null; ST.panel = null; AC && sfxSel();
+      if (k == 1) return;
+      if (itemsFull(s)) { wellSay(['* Your items are full.'], wellTakeMenu); return; }
+      let id;
+      if (w.bucket) { w.bucket = 0; id = 'hppot'; }
+      else { w.stock--; id = WELL_POTIONS[Math.floor(Math.random() * WELL_POTIONS.length)]; }
+      s.items.push(id); storySave(); wellGotSfx();
+      wellSay(WELL.took(id), wellTakeMenu);
+    },
+  };
+}
+
 /* BUY: 5 SR for a random potion */
 function wellBuy() {
   const s = cur(), w = s.well;
@@ -194,7 +260,30 @@ function drawWell(x, y, on) {
   [[24, 46, 53], [38, 48, 56], [52, 48, 56], [64, 46, 53], [30, 55, 61], [46, 56, 62], [60, 54, 60]].forEach(([a, b, c]) => { g.moveTo(a, b); g.lineTo(a, c); });
   g.stroke();
   g.strokeStyle = '#b3b3bd'; g.lineWidth = 2; g.beginPath(); g.ellipse(43, 44, 29, 6, 0, 0, 7); g.stroke();
+  if (w.st == 4) {   // the pink stain left after the splat
+    g.fillStyle = 'rgba(255,46,136,.75)';
+    [[43, 46, 20, 6], [24, 52, 6, 4], [62, 50, 7, 4], [36, 58, 4, 3], [55, 60, 3, 2]].forEach(([a, b, rx, ry]) => { g.beginPath(); g.ellipse(a, b, rx, ry, 0, 0, 7); g.fill(); });
+    g.fillRect(30, 52, 2.5, 9); g.fillRect(57, 53, 2.5, 7);   // drips down the stones
+  }
   g.restore();
+  if (ST.splat) drawSplat(x + 43, y + 44);
   if (on) { g.strokeStyle = '#ff0'; g.lineWidth = 3; g.strokeRect(x - 2, y + 2, 90, 62); soul(x - 14, y + 34, '#19e3ff'); }
   txt('WELL', x + 43, y + 82, 13, on ? '#ff0' : '#aaa', 'center', 0, true);
+}
+/* the splat: a burst of pink over the well (big blob + flying droplets), then it settles into the stain */
+function drawSplat(cx, cy) {
+  const e = (performance.now() - ST.splat.t0) / 1000;
+  if (e > SPLAT_T + .3) { ST.splat = null; return; }
+  const sd = ST.splat.seed, k = Math.min(1, e / .15), fade = e < SPLAT_T - .4 ? 1 : Math.max(0, (SPLAT_T + .3 - e) / .7);
+  g.save();
+  if (e < .12) { g.fillStyle = 'rgba(255,255,255,' + (SET.reduceFlash ? .15 : .5) * (1 - e / .12) + ')'; g.fillRect(0, 0, W, H); }   // impact flash
+  g.globalAlpha = fade; g.fillStyle = '#ff2e88';
+  g.beginPath();
+  for (let i = 0; i <= 16; i++) { const a = i / 16 * Math.PI * 2, r = (34 + 16 * Math.sin(i * 2.7 + sd)) * k; g[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r * .8); }
+  g.closePath(); g.fill();
+  for (let j = 0; j < 12; j++) {   // droplets fly out and fall
+    const a = j / 12 * Math.PI * 2 + sd, sp = 90 + 60 * Math.abs(Math.sin(j * 1.9 + sd)), dx = Math.cos(a) * sp * e, dy = Math.sin(a) * sp * e * .8 + 160 * e * e;
+    g.beginPath(); g.arc(cx + dx, cy + dy, Math.max(1, 7 - e * 4), 0, 7); g.fill();
+  }
+  g.restore();
 }

@@ -361,11 +361,12 @@ function cleanLeft(o, max, maxS) {
   if (o && typeof o == 'object') for (let k = 1; k < 4; k++) { const e = o[k]; if (e && nInt(e.hp, 1, max) && nInt(e.sp, 0, maxS)) r[k] = { hp: e.hp, sp: e.sp }; }
   return r;
 }
-/* the well: st 0 = no wish yet, 1 = relic tossed (shouting heard), 2 = won a fight since (Lucaster talks next), 3 = met him;
+/* the well: st 0 = no wish yet, 1 = relic tossed (shouting heard), 2 = won a fight since (Lucaster talks next), 3 = met him,
+   4 = he's gone (genocide route, well.js lucDark): his potions can be taken;
    stock = potions he still sells; bucket = 1 while his HP Potion waits in the raised bucket (items were full) */
 function cleanWell(o) {
   o = o && typeof o == 'object' ? o : {};
-  return { st: nInt(o.st, 0, 3) ? o.st : 0, stock: nInt(o.stock, 0, 5) ? o.stock : 5, bucket: o.bucket ? 1 : 0 };
+  return { st: nInt(o.st, 0, 4) ? o.st : 0, stock: nInt(o.stock, 0, 5) ? o.stock : 5, bucket: o.bucket ? 1 : 0 };
 }
 function cleanStock(o) {
   const r = {};
@@ -1360,6 +1361,7 @@ function storyBack() {
 
 /* ---------- input ---------- */
 function storyPress(c, is) {
+  if (ST.lock) return;   // a short scene is playing (the well's splat)
   if (ST.ask) {
     if (is(L) || is(R)) { const j = is(L) ? 0 : 1; if (j != ST.askI) { ST.askI = j; AC && sfxSel(); } }
     else if (is(OK)) askAnswer(ST.askI == 1);
@@ -1871,7 +1873,8 @@ function drawList() {
     if (k < top || k >= top + LST_VIS) return;
     const on = L.i == k, ry = y + LST_ROW_Y + (k - top) * 30;
     if (on) soul(L0 - 2, ry - 6, '#19e3ff');
-    txt('* ' + r, L0 + 20, ry, 18, on ? '#ff0' : '#fff', 'left', PAN.w - 90, true);
+    const pc = L.cols && L.cols[k];   // optional row color (the well's pink lines on the genocide route)
+    txt('* ' + r, L0 + 20, ry, 18, pc ? (on ? '#ff6aa8' : pc) : on ? '#ff0' : '#fff', 'left', PAN.w - 90, true);
   });
   txt(L.cancel ? 'Enter: choose    X / B: back' : 'Enter: choose', W / 2, y + PAN.h - 16, 13, '#777', 'center', 0, true);
   drawMsg(PAN.y + PAN.h + 30);
