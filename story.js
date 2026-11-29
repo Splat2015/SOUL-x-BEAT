@@ -1428,7 +1428,7 @@ function storyTap(x, y, inR) {
     const stands = standsHere();
     if (stands) {
       for (let k = 0; k < stands.length; k++) if (inR(STAND_X(k) - 2, STAND_Y, 90, 90)) { pick2(2, k); return; }
-      if (inR(BACK2_X - 100, BACK_Y - 22, 200, 44)) pick2(2, backCol());
+      if (inR(BACK2_X - 80, BACK_Y - 22, 160, 44)) pick2(2, backCol());   // 160 wide: clear of the third stand (Star Village's POTIONS)
     } else if (inR(W / 2 - 100, BACK_Y - 22, 200, 44)) pick2(2, 0);
     return;
   }
@@ -1538,7 +1538,7 @@ const WHO = { x: PAN.x + 30, y: PAN.y + 110, w: PAN.w - 60, h: 200 };
 const whoX = (k, np) => W / 2 + (k - (np - 1) / 2) * 90;
 const OPT_Y = PAN.y + PAN.h - 48, optX = (j, n) => W / 2 + (j - ((n || 3) - 1) / 2) * (n > 3 ? 100 : 120);   // INFO / USE / DROP (/ STORE) row
 const tabX = (k, n) => W / 2 + (k - (n - 1) / 2) * 130;   // ITEM panel tabs: ITEM / BOX I / BOX II
-const STAND_X = k => 28 + k * 100, STAND_Y = 446, BACK2_X = W / 2 + 40;  // hub stands (bottom left) and BACK beside them
+const STAND_X = k => 28 + k * 100, STAND_Y = 446, BACK2_X = W / 2;  // hub stands (bottom left) and BACK, centred
 const STAND_ROW_Y = 130;                                                  // first row in a stand's menu
 const TRAVEL_ROW_Y = 110, TRAVEL_GAP = 52;                                // TRAVEL list rows
 /* a little market stall: striped awning in the stand's color, a counter, and what it sells */
