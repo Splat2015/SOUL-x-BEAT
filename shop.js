@@ -63,7 +63,8 @@ const DANIEL = {
     STORAGE: '* Boxes. For your stuff. Groundbreaking, I know.',
     SELL: "* Let's see what junk you've got.",
   },
-  /* Square Village genocide route (all 8 mini bosses killed 3 times): scared, but he still sells to you */
+  /* Square Village genocide route (all 8 mini bosses killed 3 times): scared, but he still sells to you.
+     danLine(k) = the genocide version of line k when there is one (genoX for X) */
   genoIntro: [   // first visit
     '* Oh. A c-customer.',
     "* ...Name's Daniel. Look, I don't want any trouble.",
@@ -76,6 +77,16 @@ const DANIEL = {
   genoCat: '* ...',   // opening WEAPONS / ARMOR / ITEMS / STORAGE
   genoSellCat: "* S-selling? Sure. I'll take whatever you've got.",
   genoSold: "* H-here's your coins. All of them. Count 'em if you want.",
+  genoDeals: "* D-deals? Yeah. I found something. It's yours if you want it.",
+  genoNoDeal: "* N-no deals right now. Sorry. I'll find something, I promise.",
+  genoDealBuy: "* It's yours. Don't ask where I got it. ...P-please.",
+  genoNoSR: '* I... I need the relics for that one. Sorry. Really.',
+  genoRefresh: '* R-right away. Let me look in the back.',
+  genoNoSell: [   // SELL on a potion / Skill Trinket on the genocide route: he protects the gal
+    "* S-sorry. I can't take potions or trinkets.",
+    '* There\'s a gal who might, but... I\'m not telling you where she is.',
+    '* Not after what you did.',
+  ],
   genoTopics: [   // the same 3 topics on the genocide route: he's scared of you (on this route you've always met The Pretender)
     { n: 'YOURSELF', pages: [
       "* M-me? There's nothing to know about me. Honest.",
@@ -174,6 +185,7 @@ const metPretender = s => !!(s.seen.metpret || s.foes.pretender.k || s.foes.pret
 const squareGeno = s => VILLAGES[2].foes.every(f => s.foes[f.id].k >= 3);
 /* Daniel looks nervous on the Square Village genocide route */
 const shopNervous = () => ST.slot >= 0 && !!cur() && squareGeno(cur());
+const danLine = k => { const gk = 'geno' + k[0].toUpperCase() + k.slice(1); return ST.slot >= 0 && cur() && squareGeno(cur()) && DANIEL[gk] ? DANIEL[gk] : DANIEL[k]; };
 const inShop = () => ST.scr == 'shops' || ST.scr == 'shop1';
 const SHOP_ROWS = 4;   // list rows shown at once in Daniel's shop
 function openShops() { storyGo('shops', 0); }
@@ -216,7 +228,7 @@ function shopPick() {
   const P = ST.shop, s = cur(), r = shopRows(P.cat)[P.li];
   if (!r) return;
   if (P.cat == 'SELL') {
-    if (r.no) { AC && tone(160, T0(), .18, 'square', .12, 90); shopTalk(DANIEL.noSell, () => { P.mode = 'list'; shopSay(squareGeno(s) ? DANIEL.genoSellCat : DANIEL.cat.SELL); }); return; }   // kindly refused, then back in the list on the same item
+    if (r.no) { AC && tone(160, T0(), .18, 'square', .12, 90); shopTalk(danLine('noSell'), () => { P.mode = 'list'; shopSay(squareGeno(s) ? DANIEL.genoSellCat : DANIEL.cat.SELL); }); return; }   // kindly refused, then back in the list on the same item
     askYesNo('', ['Sell the ' + r.name, 'for ' + r.price + ' BC?'], () => {
       const k = P.li, e = s.items[k], tr = trinketOf(e);
       s.items.splice(k, 1);
@@ -232,17 +244,17 @@ function shopPick() {
     if (s.coins < r.price) { shopSay(DANIEL.broke); AC && tone(160, T0(), .18, 'square', .12, 90); return; }
     askYesNo('', ['Refresh the deal', 'for ' + r.price + ' BC?'], () => {
       s.coins -= r.price; s.deal = newDeal(s.deal); P.li = 0;
-      storySave(); shopCoin(); shopSay(DANIEL.refresh);
+      storySave(); shopCoin(); shopSay(danLine('refresh'));
     });
     return;
   }
   if (r.deal) {
     if (s.coins < r.price) { shopSay(DANIEL.broke); AC && tone(160, T0(), .18, 'square', .12, 90); return; }
-    if (s.relics < r.sr) { shopSay(DANIEL.noSR); AC && tone(160, T0(), .18, 'square', .12, 90); return; }
+    if (s.relics < r.sr) { shopSay(danLine('noSR')); AC && tone(160, T0(), .18, 'square', .12, 90); return; }
     if (itemsFull(s)) { shopSay(DANIEL.full); AC && tone(160, T0(), .18, 'square', .12, 90); return; }
     askYesNo('', ['Buy the ' + r.name + ' (' + ITEMS[trinketOf(r.id)].name + ')', 'for ' + r.price + ' BC + ' + r.sr + ' SR?'], () => {
       s.coins -= r.price; s.relics -= r.sr; s.items.push(r.id); s.deal = null;
-      storySave(); shopChime(); shopSay(DANIEL.dealBuy); P.mode = 'menu';
+      storySave(); shopChime(); shopSay(danLine('dealBuy')); P.mode = 'menu';
     });
     return;
   }
@@ -272,10 +284,10 @@ function shopMenuPick(m) {
   if (c == 'TALK') { AC && sfxSel(); P.mode = 'menu'; P.menu = 'talk'; P.m = 0; shopSay(squareGeno(s) ? DANIEL.genoTalkHi : DANIEL.talkHi); return; }   // the topics
   if (c == 'BACK') { shopBack(); return; }
   if (c == 'SELL' && !s.items.length) { storyErr('You have no items to sell.'); return; }
-  if (c == 'DEALS' && !s.deal) { AC && sfxSel(); P.mode = 'menu'; shopSay(DANIEL.noDeal); return; }
+  if (c == 'DEALS' && !s.deal) { AC && sfxSel(); P.mode = 'menu'; shopSay(danLine('noDeal')); return; }
   AC && sfxSel();
   P.mode = 'list'; P.cat = c; P.li = 0; P.top = 0;
-  if (squareGeno(s) && c != 'DEALS') { shopSay(c == 'SELL' ? DANIEL.genoSellCat : DANIEL.genoCat); return; }   // genocide route: scared silence in the categories
+  if (squareGeno(s)) { shopSay(c == 'DEALS' ? DANIEL.genoDeals : c == 'SELL' ? DANIEL.genoSellCat : DANIEL.genoCat); return; }   // genocide route: scared silence in the categories
   shopSay(c == 'DEALS' ? DANIEL.deals : c == 'STORAGE' && (s.boxes || 0) >= MAX_BOXES ? DANIEL.hoard : DANIEL.cat[c]);
 }
 /* X / B (or BACK) in the BUY / TALK menu: back to the main menu, on BUY / TALK */
