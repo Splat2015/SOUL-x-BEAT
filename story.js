@@ -43,7 +43,7 @@ const SHAPE_NAMES = ['SQUARE', 'TRIANGLE', 'PENTAGON', 'CIRCLE'];
 const VILLAGES = {
   1: {
     name: 'STAR VILLAGE', tname: 'Star Village',
-    shop: false,
+    shop: false, dummy: true,   // the Training Dummy (the tutorial) stands right of BACK
     foes: [
       { id: 'prism', bi: 0, def: 2, bc: 10, exp: 10, sr: 0 },
       { id: 'pulsar', bi: 1, def: 3, bc: 20, exp: 25, sr: 0 },
@@ -482,7 +482,7 @@ const fightFoe = () => ST.fight && villageFoes(VILLAGES[cur().village]).find(f =
 /* Genocide route for a village: every mini boss killed 3 times */
 const genoRoute = s => villageGone(s);
 /* a foe's DEF for this file's route (the Soulcerer is tougher on the genocide route) */
-const foeDef = (s, f) => Math.max(0, (f.genoDef != null && genoRoute(s) ? f.genoDef : f.def) - (f.id == 'neutlin' ? neutDefDrop : f.id == 'turret' ? trDefDrop : 0));   // Neutlin's Tug Hood / the Turret's Crank It Up lower its DEF for the rest of the fight
+const foeDef = (s, f) => !f ? 0 : Math.max(0, (f.genoDef != null && genoRoute(s) ? f.genoDef : f.def) - (f.id == 'neutlin' ? neutDefDrop : f.id == 'turret' ? trDefDrop : 0));   // Neutlin's Tug Hood / the Turret's Crank It Up lower its DEF for the rest of the fight
 const soulcererDone = s => { const f = s.foes[VILLAGES[s.village].soulcerer.id]; return f.k > 0 || f.sp; };
 function restoreFightSnap() {
   const s = cur(), f = ST.fightItems;
@@ -507,7 +507,8 @@ function storySetup(ps) {
 function storyHit(k, d) {
   if (!ST.fight || d <= 0) return d;
   const s = cur(), pl = s.players[k] || s.players[0];
-  if (ST.fight.tr == 'speed' && Math.random() < FOE_DODGE) return 0;   // a Speed enemy dodges: 0 damage, and the weapon doesn't hit anything so it costs no DUR (and no poison)
+  if (ST.fight.tr == 'speed' && Math.random() < FOE_DODGE) return 0;
+  if (ST.fight.id == 'dummy') { const dm = Math.max(1, d + baseAtk(s.lv) + itemAtk(pl.weapon) + potOf(k, 'atk')); storyWear(k, 'weapon'); return Math.min(dm, bhp - 1); }   // the Training Dummy can't be destroyed (stops at 1 HP)   // a Speed enemy dodges: 0 damage, and the weapon doesn't hit anything so it costs no DUR (and no poison)
   if (ST.fight.tr == 'thorns' && players[k] && players[k].hp > 1) { players[k].hp -= FOE_THORNS; ST.thornsTaken[k] = (ST.thornsTaken[k] || 0) + FOE_THORNS; }   // a Thorns enemy pricks whoever lands a hit (never knocks them out)
   const dmg = Math.max(1, d + baseAtk(s.lv) + itemAtk(pl.weapon) + potOf(k, 'atk') - foeDef(s, fightFoe()));   // + ATK Potion
   if (hasTrinket(pl, 'poison')) ST.poison = POISON_TURNS;   // a Poison Trinket in either slot: every hit (re)poisons for 3 turns
@@ -517,8 +518,8 @@ function storyHit(k, d) {
 /* Enemies carrying a trinket get its ability: Poison = its hits poison the player (3 damage at the end of each of 3 turns, never below 1 HP);
    Speed = each attack you press has a 15% chance to be dodged. */
 const FOE_POISON_DMG = 3, FOE_DODGE = .15;
-const FOE_NAMES = { prism: 'Prism', pulsar: 'Pulsar', maw: 'Maw', star: 'The Star Soulcerer', racer: 'Racer', tanga: 'Tanga', slug: '$lug Thug', neutlin: 'Neutlin', pancy: 'Pancy', darius: 'Darius & Kipto', turret: 'Tourette Turret', pretender: 'The Pretender', square: 'The Square Soulcerer' };
-const storyDodgeMsg = () => '* ' + (ST.fight && FOE_NAMES[ST.fight.id] || 'It') + ' dodged!';
+const FOE_NAMES = { dummy: 'The Training Dummy', prism: 'Prism', pulsar: 'Pulsar', maw: 'Maw', star: 'The Star Soulcerer', racer: 'Racer', tanga: 'Tanga', slug: '$lug Thug', neutlin: 'Neutlin', pancy: 'Pancy', darius: 'Darius & Kipto', turret: 'Tourette Turret', pretender: 'The Pretender', square: 'The Square Soulcerer' };
+const storyDodgeMsg = () => ST.fight && ST.fight.id == 'dummy' ? '* The Training Dummy can\'t take any more!\n* "Easy there! I\'m for practice, not for keeps!"' : '* ' + (ST.fight && FOE_NAMES[ST.fight.id] || 'It') + ' dodged!';
 function storyFoePoison(p) { if (ST.fight && ST.fight.tr == 'poison') p.pois = POISON_TURNS; }   // called when a hit lands on player p
 /* Thorns Trinket: when a hit lands on a wearer, the enemy takes 2 damage right away (the text comes at the end of the turn) */
 function storyThorns(p) {
@@ -608,6 +609,7 @@ const potOf = (k, f) => (ST.fight && ST.pot && ST.pot[k] && ST.pot[k][f]) || 0;
    The Soulcerer hits for 7 on the genocide route and 5 on pacifist / neutral (2 less). */
 function storyTaken(k, d) {
   if (!ST.fight) return d;
+  if (ST.fight.id == 'dummy') return players[k] && players[k].hp > 1 ? 1 : 0;   // the Training Dummy: 1 damage, never knocks anyone out
   const s = cur(), pl = s.players[k] || s.players[0];
   const sc = VILLAGES[s.village].soulcerer;
   if (sc && ST.fight.id == sc.id && !genoRoute(s)) d -= 2;
@@ -652,6 +654,7 @@ const anySpared = s => FOE_IDS.some(id => s.foes[id] && s.foes[id].sp);
 const killExp = (s, foe) => anySpared(s) ? Math.round(foe.exp * (1 - SPARE_EXP_CUT)) : foe.exp;
 /* Battle won: sp = spared. Records the result, gives rewards, returns the win text. */
 function storyWin(sp) {
+  if (ST.fight && ST.fight.id == 'dummy') return sp ? '* TRAINING COMPLETE!\n* "Great job, recruit! You\'re ready for the real thing."' : '* TRAINING COMPLETE!';   // no rewards, nothing recorded
   const s = cur(), foe = fightFoe(), f = foe && s.foes[foe.id];
   if (!f) return '* YOU WON!';
   if (sp) f.sp = 1; else f.k = Math.min(3, f.k + 1);
@@ -757,6 +760,12 @@ function storyReturn() {
     return true;
   }
   if (!ST.fight) return false;
+  if (ST.fight.id == 'dummy') {   // training: HP, gear DUR and items go back to how they were, back at the dummy
+    if (ST.fightItems) restoreFightSnap();
+    ST.fightItems = null; ST.fight = null;
+    S = 'story'; ST.scr = 'hub'; ST.i = 2; ST.j = dummyCol(); ST.panel = null; ST.tb = null;
+    storySave(); return true;
+  }
   if (S == 'flee') keepHp(0);
   else if (S == 'lexit' && ST.fightItems) restoreFightSnap();   // game over: items and equipment back to what they were
   ST.fightItems = null;
@@ -772,8 +781,8 @@ function startStoryFight(f) {
   const s = cur();
   /* tr = the Skill Trinket this enemy carries (a rare aura in battle, its color = the trinket); dropped when it is spared or killed. Soulcerers never carry one. */
   /* stolen: it carries a Skill Trinket it took from you (always shown, with an intro line), until you spare or kill it */
-  const sc = f === VILLAGES[s.village].soulcerer, st = s.foes[f.id].st, stolen = !sc && st.length > 0;
-  ST.fight = { id: f.id, stolen: stolen ? 1 : 0, tr: stolen ? st[0] : !sc && Math.random() < TRINKET_AURA ? TRINKET_IDS[Math.floor(Math.random() * TRINKET_IDS.length)] : null };
+  const sc = f === VILLAGES[s.village].soulcerer, st = s.foes[f.id] ? s.foes[f.id].st : [], stolen = !sc && st.length > 0;
+  ST.fight = { id: f.id, stolen: stolen ? 1 : 0, tr: stolen ? st[0] : !sc && f.id != 'dummy' && Math.random() < TRINKET_AURA ? TRINKET_IDS[Math.floor(Math.random() * TRINKET_IDS.length)] : null };
   ST.fightItems = null;
   if (f.id == 'pretender' && !s.seen.metpret) { s.seen.metpret = 1; storySave(); }   // met him: Daniel's VILLAGE RESIDENTS talk mentions Jack (shop.js)
   bi = f.bi; mode = s.np;
@@ -781,6 +790,24 @@ function startStoryFight(f) {
     BOSSES[f.bi].chk = '* ' + f.name + ' - ' + (BOSSES[f.bi].dmg - (genoRoute(s) ? 0 : 2)) + ' ATK ' + foeDef(s, f) + ' DEF\n* DIFFICULTY: SOULCERER\n' + f.chkTail;
   AC && sfxGo();
   startBattle();
+}
+
+/* ---------- the Training Dummy's tutorial (Star Village) ----------
+   Lessons in order: FIGHT, ACT, ITEM, MERCY. Each turn's text box praises what you just did (ST.tut.last) and teaches the next lesson
+   you haven't done yet (ST.tut.did). The MERCY lesson fills the mercy bar so you can SPARE it, which ends the training. */
+const TUT_DUMMY = { id: 'dummy', bi: 13 };
+function startTutorial() { ST.tut = { did: {}, last: -1 }; startStoryFight(TUT_DUMMY); }
+function storyTutDid(m) { if (ST.tut) { ST.tut.last = m; ST.tut.did[m] = 1; } }   // m = the menu choice: 0 FIGHT, 1 ACT, 2 ITEM, 3 MERCY
+function storyTutFl() {
+  const T = ST.tut || (ST.tut = { did: {}, last: -1 }), d = T.did;
+  const praise = ['* "Ow! ...Kidding. I\'m stuffed with straw."\n', spare > 0 ? '* "See the yellow MERCY bar at the top fill up?"\n' : '* "CHECK tells you about an enemy. The other ACTs fill the MERCY bar!"\n', '* "Nice! That\'s how ITEM works."\n', '* "Not yet! My MERCY bar isn\'t full."\n'][T.last] || '';
+  T.last = -1;
+  if (!d[2] && d[0] && d[1] && !battleIdx().length) d[2] = 1;   // no items to try: skip that lesson (explained below)
+  if (!d[0]) return praise + '* "Pick FIGHT, then press Confirm when the moving bar is near the middle. The closer, the harder you hit!"';
+  if (!d[1]) return praise + '* "Now try ACT! CHECK shows an enemy\'s stats, and the other ACTs fill the MERCY bar."';
+  if (!d[2]) return praise + '* "Next, ITEM: eat food to heal, or swap weapons and armor. It takes your turn. Nothing gets used up in training!"';
+  spare = 100;   // the last lesson: ready to be spared
+  return praise + (battleIdx().length ? '' : '* "ITEM eats food or swaps gear, when you have some."\n') + '* "I\'m convinced! When the MERCY bar is full, pick MERCY, then SPARE. No EXP, but no harm done."';
 }
 
 /* ---------- navigation ---------- */
@@ -850,8 +877,11 @@ const hubBtns = () => ['STATS', 'ITEM', 'SHOP', 'TRAVEL'];
 const hubBtnX = (j, n) => j < 2 ? 20 + j * 120 : W - 130 - (n - 1 - j) * 120;
 /* bottom row: the village's stands (while its shop is closed), then BACK */
 const standsHere = () => { const s = cur(); if (VILLAGES[s.village].shop) return null; const st = STANDS[s.village]; return st ? st.filter(x => !x.seen || !s.seen[x.seen]) : null; };   // a taken pickup (Slap Strap) is no longer there
-const hubCols = i => i == 0 ? hubBtns().length : i == 1 ? Math.max(4, cardCount(VILLAGES[cur().village])) : standsHere() ? standsHere().length + 1 : 1;
-const backCol = () => hubCols(2) - 1;
+const hubCols = i => i == 0 ? hubBtns().length : i == 1 ? Math.max(4, cardCount(VILLAGES[cur().village])) : standsHere() ? standsHere().length + 1 + (hasDummy() ? 1 : 0) : 1;
+const backCol = () => standsHere() ? standsHere().length : 0;
+/* the Training Dummy: the last spot of the bottom row (right of BACK), only in a village with dummy: true */
+const hasDummy = () => !!VILLAGES[cur().village].dummy && !!standsHere();
+const dummyCol = () => backCol() + 1;
 /* Undertale-style text box at the bottom of the hub (SHOP messages, cutscenes, travel) */
 /* t = one page of text, or an array of pages (each page up to 3 lines); Enter goes to the next page */
 /* after (optional) runs once the last page is closed */
@@ -921,6 +951,7 @@ function hubActivate() {
   }
   else if (ST.i == 1) pickCard(ST.j);
   else if (ST.j < backCol()) openStand(ST.j);
+  else if (hasDummy() && ST.j == dummyCol()) startTutorial();
   else { AC && sfxSel(); storyGo('slots', ST.slot); }
 }
 function hubMove(dr, dc) {
@@ -1429,6 +1460,7 @@ function storyTap(x, y, inR) {
     if (stands) {
       for (let k = 0; k < stands.length; k++) if (inR(STAND_X(k) - 2, STAND_Y, 90, 90)) { pick2(2, k); return; }
       if (inR(BACK2_X - 80, BACK_Y - 22, 160, 44)) pick2(2, backCol());   // 160 wide: clear of the third stand (Star Village's POTIONS)
+      else if (hasDummy() && inR(DUMMY_X - 45, STAND_Y, 90, 90)) pick2(2, dummyCol());
     } else if (inR(W / 2 - 100, BACK_Y - 22, 200, 44)) pick2(2, 0);
     return;
   }
@@ -1538,7 +1570,7 @@ const WHO = { x: PAN.x + 30, y: PAN.y + 110, w: PAN.w - 60, h: 200 };
 const whoX = (k, np) => W / 2 + (k - (np - 1) / 2) * 90;
 const OPT_Y = PAN.y + PAN.h - 48, optX = (j, n) => W / 2 + (j - ((n || 3) - 1) / 2) * (n > 3 ? 100 : 120);   // INFO / USE / DROP (/ STORE) row
 const tabX = (k, n) => W / 2 + (k - (n - 1) / 2) * 130;   // ITEM panel tabs: ITEM / BOX I / BOX II
-const STAND_X = k => 28 + k * 100, STAND_Y = 446, BACK2_X = W / 2;  // hub stands (bottom left) and BACK, centred
+const STAND_X = k => 28 + k * 100, STAND_Y = 446, BACK2_X = W / 2, DUMMY_X = 560;  // hub stands (bottom left), BACK (centred), the Training Dummy (between BACK and the party)
 const STAND_ROW_Y = 130;                                                  // first row in a stand's menu
 const TRAVEL_ROW_Y = 110, TRAVEL_GAP = 52;                                // TRAVEL list rows
 /* a little market stall: striped awning in the stand's color, a counter, and what it sells */
@@ -1759,6 +1791,12 @@ function drawHub() {
   }  const stands = standsHere();
   if (stands) {
     stands.forEach((st, k) => drawStand(STAND_X(k), STAND_Y, st, ST.i == 2 && ST.j == k));
+    if (hasDummy()) {   // the Training Dummy, between BACK and the party
+      const on = ST.i == 2 && ST.j == dummyCol();
+      drawBoss(13, DUMMY_X, STAND_Y + 30, 0, .45, false, false, false, on);
+      if (on) { g.strokeStyle = '#ff0'; g.lineWidth = 3; g.strokeRect(DUMMY_X - 45, STAND_Y + 2, 90, 62); soul(DUMMY_X - 57, STAND_Y + 34, '#19e3ff'); }
+      txt('DUMMY', DUMMY_X, STAND_Y + 82, 13, on ? '#ff0' : '#aaa', 'center', 0, true);
+    }
     drawParty(W - 110, 500, s.np, 11, 36);
     const on = ST.i == 2 && ST.j == backCol();
     if (on) soul(BACK2_X - 62, BACK_Y - 7, '#19e3ff');
