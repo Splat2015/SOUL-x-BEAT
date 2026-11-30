@@ -1340,8 +1340,8 @@ const MERCYFL=["* Prism is glowing softly.\n* It doesn't want to fight anymore."
    Harmless: its hits do 1 damage and never knock anyone out, it can't be destroyed, and story.js puts HP, gear DUR and items back afterwards.
    Song generated in code: chiptune, 140 BPM. Its attacks are only pellets travelling to the left (genA). */
 BOSSES.push({n:'TRAINING DUMMY',d:'TUTORIAL',dc:'#c9a640',hp:200,bpm:140,key:62,gen:'chip',song:'Practice Makes Perfect',genre:'Chiptune',dmg:1,warn:2.5,bn:6,rs:120,rn:3,act:20,story:1,
- intro:'* The Training Dummy creaks to life.\n* "Oh! A new recruit! Let\'s start with FIGHT. Pick it, then press Confirm when the moving bar is near the middle!"',fl:['* The Training Dummy sways in the breeze.'],
- chk:"* TRAINING DUMMY - 1 ATK 0 DEF\n* DIFFICULTY: TUTORIAL\n* It's here to help. It's used to getting hit."});
+ intro:'* "Let\'s start with FIGHT! Pick it, then press Confirm when the moving bar is near the middle."',fl:['* The Training Dummy sways in the breeze.'],
+ chk:"* TRAINING DUMMY - 1 ATK 0 DEF\n* DIFFICULTY: TUTORIAL\n* It's here to help.\n* It's used to getting hit."});
 ACTS.push([{n:'Talk',m:20,t:'* You chat with the Training Dummy.\n* "Nice to meet you too!"'},{n:'Cheer',m:20,t:'* You cheer the Training Dummy on.\n* Its straw stands on end with pride.'}]);
 PUREC.push('#c9a36b');
 LOWFL.push(['* Straw pokes out of the Training Dummy.','* The Training Dummy is a little lopsided now.','* "I\'ve had worse. Much worse."']);
@@ -1365,8 +1365,10 @@ function drawDummy(pu,pure,hurt,low,hy){const sk='#c9a36b',   /* keeps its color
  g.restore();g.lineCap='butt'}
 /* first dodge of the tutorial: explain moving and dashing before it starts */
 let tutDodged=0;
+/* show text boxes one after another, then fn */
+const showChain=(l,fn)=>l.length?showMsg(l[0],()=>showChain(l.slice(1),fn)):fn();
 function toMenu(){S='menu';mi=0;if(typeof storyTutLesson=='function'&&storyTutLesson()>=0)mi=storyTutLesson();TXT=curFl;tc=0;if(players.length>1){picks=players.map(()=>null);pk=Math.max(0,players.findIndex(p=>!p.down&&!p.gone))}}
-function startDodge(){if(bi==13&&storyFighting()){if(typeof storyTutDid=='function')storyTutDid(mi);if(!tutDodged){tutDodged=1;showMsg('* "My turn! Move with the arrows or WASD and dodge my attacks."\n* "Space or Shift dashes. You can\'t be hit mid-dash, but each dash costs 1 SP!"',startDodge);return}}   /* the tutorial: explain dodging before the first attack */
+function startDodge(){if(bi==13&&storyFighting()){if(typeof storyTutDid=='function')storyTutDid(mi);if(!tutDodged){tutDodged=1;showChain(TUT_DODGE,startDodge);return}}   /* the tutorial: explain dodging before the first attack */
 dodgeId++;if(neutSulk==2)neutSulk=0;if(bi==8){pancySpd=pancySlow?.8:1;pancyWarn=pancyRush?.6:1;pancySlow=0;pancyRush=0}if(bi==12){sqDuel=sqChal;sqChal=0;sqHit=0}   /* Square Soulcerer: this turn is the duel */if(bi==11){prSpd=prFast&&!prSlow?1.25:prSlow&&!prFast?.75:1;prSlow=0;prFast=0}   /* The Pretender: Play Along / Scratch the Paint, this turn only */if(bi==10){trX=null;trLook=null;trQ=trLoud&&!trQuiet?2:trQuiet&&!trLoud?1:0;trQuiet=0;trLoud=0}   /* Tourette Turret: Turn Down / Crank It Up, this turn only (both at once cancel out) */if(bi==9){dkSpd=kiptoSlow?.75:1;dkMad=dariusMad;kiptoSlow=0;dariusMad=0}   /* Darius & Kipto: Scratch Chin / Mess Up Hair, this turn only */   /* Pancy: this turn only, after Straighten Halo / Ruffle Feathers */slugCaught=0;S='dodge';hz=[];dmgNow=dmgAdj;dmgAdj=0;ev=genA(bi,Math.random()<.5);ei=0;tb=(Math.floor(bt/4)+2)*4;players.forEach((p,i)=>{if(!(p.down&&!p.gone)){p.x=spx(i,players.length);p.y=BY+BH/2}p.inv=0;p.dash=0;p.dp=1;p.tr=[];p.rd=0;p.rdp=0})}/* dp=1: the confirm key (often also Dash) may still be held, so a fresh press is needed to dash */
 function startBattle(){BO=BOSSES[bi];tutDodged=0;slugLuck=0;saltKill=0;slugMad=0;tangaNoPom=0;tangaAngry=0;tangaPomDrop=null;neutSulk=0;neutDefDrop=0;trQuiet=0;trLoud=0;trQ=0;trDefDrop=0;prSlow=0;prFast=0;prSpd=1;prKnown=0;sqChal=0;sqDuel=0;sqHit=0;BOSSES[10].chk=BOSSES[10].chk.replace(/\d+ DEF/,'8 DEF');pancySlow=0;pancyRush=0;pancySpd=1;pancyWarn=1;BOSSES[7].chk=BOSSES[7].chk.replace(/\d+ DEF/,'7 DEF');if(net.role=='host')netAssign();players=[...Array(mode)].map((_,i)=>mkP(i));if(storyFighting())storySetup(players);if(net.role=='host')players.forEach(p=>{if(p.i)p.rem=1});bhp=BO.hp;spare=0;items=storyFighting()?0:2;turn=0;dmgAdj=0;dmgNow=0;greenTooth=0;stopMusic();curFl=BO.intro+(storyFighting()?storyIntroExtra():'')/* a thief holding your trinket */;flLast=-1;flRep=0;S='intro';introT=performance.now();introSn=0}
 function win(sp){stopMusic();jingle();S='win';tc=0;winInit(sp);if(storyFighting()){winTxt=storyWin(sp);return}const bk='  (Enter: back to boss select)';winTxt=sp?'* YOU WON!\n* You spared '+BO.n+'.\n\n'+bk:'* YOU WON!\n* '+BO.n+' fades away...\n\n'+bk}
@@ -1409,7 +1411,7 @@ else if(is(L)){if(loseI)sfxNav();loseI=0}else if(is(R)){if(!loseI)sfxNav();loseI
 else if(S=='win'){if((c=='KeyR'||is(OK))&&!wxT){if(tc<winTxt.length)tc=winTxt.length;else wxT=performance.now()}}}
 function update(dt){shake=Math.max(0,shake-dt*30);flash=Math.max(0,flash-dt);bhurt=Math.max(0,bhurt-dt);pollPads();
 if(net.role=='guest'){gUpdate(dt);return}
-if(S=='intro'&&(performance.now()-introT)/1000>=2){startMusic(BO);toMenu()}
+if(S=='intro'&&(performance.now()-introT)/1000>=2){startMusic(BO);if(bi==13&&storyFighting()&&typeof TUT_INTRO!='undefined')showChain(TUT_INTRO,toMenu);else toMenu()}
 if(S=='slash')slashStep();if(S=='win'&&wxT&&net.role!='guest'&&performance.now()-wxT>=600){wxT=0;if(!storyReturn())S='boss';fiT=performance.now()}
 if(net.role!='host')players.forEach(p=>{p.rem=0});
 if(mus){if(AC&&AC.state=='running')bt=musBt((AC.currentTime-mus.t0)/mus.spb);else{bt+=dt/mus.spb;if(AC)mus.t0=AC.currentTime-musRaw(bt)*mus.spb}}else bt=0;tc+=dt*36;if(S=='win')wanim+=dt;

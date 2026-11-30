@@ -568,7 +568,7 @@ function storyTurnEnd() {
     const g3 = Math.min(FOE_REGEN, BO.hp - bhp); bhp += g3;
     out.push('* ' + (FOE_NAMES[ST.fight.id] || 'It') + ' recovered ' + g3 + ' HP.');
   }
-  return out.concat(storyBreaks());
+  return out.concat(storyBreaks(), ST.fight.id == 'dummy' ? storyTutPages() : []);   // the tutorial: the dummy's pages about what you just did
 }
 /* DUR: take 1 off player k's weapon / armor. At 0 it breaks: the slot becomes none and the text waits in ST.breaks
    (shown at the end of the turn, before the boss's line; a win shows it under the win text). Only in story fights. */
@@ -804,17 +804,57 @@ function startTutorial() {
 }
 /* the lesson being taught (0 FIGHT, 1 ACT, 2 ITEM, 3 MERCY): only that menu button can be picked; -1 = not the tutorial */
 function storyTutLesson() { if (!ST.fight || ST.fight.id != 'dummy' || !ST.tut) return -1; const d = ST.tut.did; return !d[0] ? 0 : !d[1] ? 1 : !d[2] ? 2 : 3; }
-function storyTutDid(m) { if (ST.tut) { ST.tut.last = m; ST.tut.did[m] = 1; } }   // m = the menu choice: 0 FIGHT, 1 ACT, 2 ITEM, 3 MERCY
+function storyTutDid(m) { if (ST.tut) { ST.tut.last = m; ST.tut.lastSub = m == 1 ? subI : -1; ST.tut.did[m] = 1; } }   // m = the menu choice: 0 FIGHT, 1 ACT, 2 ITEM, 3 MERCY
+/* the short instruction in the text box on the lesson's turn */
 function storyTutFl() {
   const T = ST.tut || (ST.tut = { did: {}, last: -1 }), d = T.did;
-  const praise = ['* "Ow! ...Kidding. I\'m stuffed with straw."\n', spare > 0 ? '* "See the yellow MERCY bar at the top fill up?"\n' : '* "CHECK tells you about an enemy. The other ACTs fill the MERCY bar!"\n', '* "Nice! That\'s how ITEM works."\n', '* "Not yet! My MERCY bar isn\'t full."\n'][T.last] || '';
-  T.last = -1;
-  if (!d[2] && d[0] && d[1] && !battleIdx().length) d[2] = 1;   // no items to try: skip that lesson (explained below)
-  if (!d[0]) return praise + '* "Pick FIGHT, then press Confirm when the moving bar is near the middle. The closer, the harder you hit!"';
-  if (!d[1]) return praise + '* "Now try ACT! CHECK shows an enemy\'s stats, and the other ACTs fill the MERCY bar."';
-  if (!d[2]) return praise + '* "Next, ITEM: eat food to heal, or swap weapons and armor. It takes your turn. I slipped a Pure Candy in your items, try it!"';
+  if (!d[2] && d[0] && d[1] && !battleIdx().length) d[2] = 1;   // no items to try (items were full, so no candy): skip that lesson
+  if (!d[0]) return '* "Let\'s start with FIGHT! Pick it, then press Confirm when the moving bar is near the middle."';
+  if (!d[1]) return '* "Your turn again! Now try ACT. Pick CHECK first, or one of my other ACTs."';
+  if (!d[2]) return '* "Next up: ITEM! I slipped a Pure Candy into your items. Go ahead, eat it!"';
   spare = 100;   // the last lesson: ready to be spared
-  return praise + (battleIdx().length ? '' : '* "ITEM eats food or swaps gear, when you have some."\n') + '* "I\'m convinced! When the MERCY bar is full, pick MERCY, then SPARE. No EXP, but no harm done."';
+  return '* "Last one: MERCY! My MERCY bar is full, so pick MERCY, then SPARE."';
+}
+/* pages before the first turn */
+const TUT_INTRO = [
+  '* The Training Dummy creaks to life.\n* "Oh! A new recruit! Welcome, welcome!"',
+  '* "I\'m the Training Dummy. My job? Getting hit, so you can learn how fights work."',
+  '* "Fights go in turns. On your turn, you pick one of the four buttons at the bottom: FIGHT, ACT, ITEM or MERCY."',
+  '* "Then it\'s my turn. I attack, and you dodge inside the box."',
+  '* "We\'ll go through the buttons one at a time. Don\'t worry, I go easy on recruits, and nothing you do here counts!"',
+];
+/* pages before its first attack (the dodge lesson) */
+const TUT_DODGE = [
+  '* "My turn! See the little square in the box? That\'s your SOUL. Move it with the arrows or WASD."',
+  '* "Don\'t touch my pellets! Every hit takes away some of your HP."',
+  '* "Space or Shift makes you dash. You can\'t be hit mid-dash, but each dash costs 1 SP."',
+  '* "SP comes back a little after every fight you win, and from most food. Ready? Here I come!"',
+];
+/* pages after each turn, about what you just did (then the next lesson's instruction shows) */
+function storyTutPages() {
+  const T = ST.tut; if (!T) return [];
+  const m = T.last, sub = T.lastSub; T.last = -1;
+  if (m == 0) return [
+    '* "Ow! ...Kidding. I\'m stuffed with straw."',
+    '* "The closer to the middle you stop the bar, the more damage you do. Right in the middle is a perfect hit!"',
+    '* "Your damage also grows with your LV and your weapon\'s ATK. Some weapons even attack differently, like the Slap Strap or the Twinkle Slinger."',
+    '* "Careful, though: weapons wear down a little with every attack, and armor with every hit you take. When they break, they\'re gone!"',
+    '* "Nice dodging, by the way! Keep an eye on your HP at the bottom. If it drops to 0, it\'s game over."',
+    '* "After a game over, you can RETRY or head back to the village. But sometimes an enemy steals one of your items..."',
+  ];
+  if (m == 1) return [
+    sub == 0 ? '* "CHECK shows an enemy\'s ATK and DEF, and a little bit about them. It\'s always worth a look!"' : '* "See the yellow MERCY bar at the top? It just went up!"',
+    '* "The other ACTs are different for every enemy. Some calm them down, some make them weaker, and some make them angrier!"',
+    '* "Calming ACTs fill the yellow MERCY bar at the top. When it\'s full, you can SPARE them."',
+  ];
+  if (m == 2) return [
+    '* "Nice! Food heals your HP, and most of it gives you some SP too."',
+    '* "You can also swap weapons and armor in the middle of a fight. Either way, it uses up your turn."',
+    '* "Back in the village, you can buy more food and gear. You can carry 8 items at most, so choose wisely!"',
+    '* "...Alright, I\'m convinced you\'ve got this. Watch my MERCY bar!"',
+  ];
+  if (m == 3) return ['* "Not yet! My MERCY bar isn\'t full."'];
+  return [];
 }
 
 /* ---------- navigation ---------- */
