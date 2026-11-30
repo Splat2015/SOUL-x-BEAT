@@ -1339,7 +1339,7 @@ const MERCYFL=["* Prism is glowing softly.\n* It doesn't want to fight anymore."
    It talks the player through FIGHT, dodging, ACT, ITEM and MERCY (the lines come from story.js storyTutFl / the first-dodge box below).
    Harmless: its hits do 1 damage and never knock anyone out, it can't be destroyed, and story.js puts HP, gear DUR and items back afterwards.
    Song generated in code: chiptune, 140 BPM. Its attacks are only pellets travelling to the left (genA). */
-BOSSES.push({n:'TRAINING DUMMY',d:'TUTORIAL',dc:'#c9a640',hp:200,bpm:140,key:62,gen:'chip',song:'Practice Makes Perfect',genre:'Chiptune',dmg:1,warn:2.5,bn:6,rs:120,rn:3,act:20,story:1,
+BOSSES.push({n:'TRAINING DUMMY',d:'TUTORIAL',dc:'#b07a45',hp:200,bpm:140,key:62,gen:'chip',song:'Practice Makes Perfect',genre:'Chiptune',dmg:1,warn:2.5,bn:6,rs:120,rn:3,act:20,story:1,
  intro:'* "Let\'s start with FIGHT! Pick it, then press Confirm when the moving bar is near the middle."',fl:['* The Training Dummy sways in the breeze.'],
  chk:"* TRAINING DUMMY - 1 ATK 0 DEF\n* DIFFICULTY: TUTORIAL\n* It's here to help.\n* It's used to getting hit."});
 ACTS.push([{n:'Talk',m:20,t:'* You chat with the Training Dummy.\n* "Nice to meet you too!"'},{n:'Cheer',m:20,t:'* You cheer the Training Dummy on.\n* Its straw stands on end with pride.'}]);
@@ -1598,9 +1598,9 @@ if(bt>=tb+TL){hz=[];turn++;curFl=pickFl();if(slugCaught>0)curFl='* You caught '+
 /* ---------- drawing ---------- */
 function txt(s,x,y,sz,col,al,mx,raw){s=raw?String(s):lx(s);al=al||'left';const f=n=>'bold '+n+'px monospace'+(FONTS[SET.lang]?','+FONTS[SET.lang]:'')+',sans-serif';g.font=f(sz);g.fillStyle=col||'#fff';g.textAlign=al;const mw=mx||(al=='center'?2*Math.min(x,W-x)-24:al=='right'?x-12:W-x-12),w=g.measureText(s).width;if(w>mw&&mw>40)g.font=f(sz*mw/w);g.fillText(s,x,y)}
 function lines(t,x,y,sz,col){t.split('\n').forEach((l,i)=>txt(l,x,y+i*34,sz,col))}
-const DIFFC={EASY:'#7dff3d',NORMAL:'#ff0',HARD:'#ff3030'};
+const DIFFC={EASY:'#7dff3d',NORMAL:'#ff0',HARD:'#ff3030',TUTORIAL:'#b07a45'};   /* TUTORIAL (the Training Dummy): brown */
 function msgLines(vis,full,x,y,sz){
-  const fl=full.split('\n'),DK=['EASY','NORMAL','HARD'],dw=DK.map(lx);
+  const fl=full.split('\n'),DK=['EASY','NORMAL','HARD','TUTORIAL'],dw=DK.map(lx);
   vis.split('\n').forEach((l,i)=>{
     const m=/^(\* [^:\uff1a]+[:\uff1a] ?)(.+)$/.exec(fl[i]||''),k=m?dw.indexOf(m[2]):-1,p=k>=0?m[1].length:0;
     if(k>=0&&l.length>p){

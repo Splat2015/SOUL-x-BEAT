@@ -837,7 +837,7 @@ function storyTutPages() {
   if (m == 0) return [
     '* "Ow! ...Kidding. I\'m stuffed with straw."',
     '* "The closer to the middle you stop the bar, the more damage you do. Right in the middle is a perfect hit!"',
-    '* "Your damage also grows with your LV and your weapon\'s ATK. Some weapons even attack differently, like the Slap Strap or the Twinkle Slinger."',
+    '* "Your damage also grows with your LV and your weapon\'s ATK. Some weapons even attack in their own special way!"',
     '* "Careful, though: weapons wear down a little with every attack, and armor with every hit you take. When they break, they\'re gone!"',
     '* "Nice dodging, by the way! Keep an eye on your HP at the bottom. If it drops to 0, it\'s game over."',
     '* "After a game over, you can RETRY or head back to the village. But sometimes an enemy steals one of your items..."',
