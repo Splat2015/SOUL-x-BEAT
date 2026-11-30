@@ -32,6 +32,7 @@ This is a non-commercial fan project. It is not affiliated with Undertale or Jus
 - “Counter Format” by Shirobon.
 - “1985” by Sabrepulse.
 - “Electric Children Sucks” by Electric Children.
+- “Training Stage” by Electric Children.
 - All other music is generated in the game's code.
 
 This game was made with code by Claude, and ideas by me.

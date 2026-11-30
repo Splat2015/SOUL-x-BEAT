@@ -1338,8 +1338,8 @@ const MERCYFL=["* Prism is glowing softly.\n* It doesn't want to fight anymore."
 /* ---------- TRAINING DUMMY (Star Village, story only, bi 13): the tutorial (2026-11-29) ----------
    It talks the player through FIGHT, dodging, ACT, ITEM and MERCY (the lines come from story.js storyTutFl / the first-dodge box below).
    Harmless: its hits do 1 damage and never knock anyone out, it can't be destroyed, and story.js puts HP, gear DUR and items back afterwards.
-   Song generated in code: chiptune, 140 BPM. Its attacks are only pellets travelling to the left (genA). */
-BOSSES.push({n:'TRAINING DUMMY',d:'TUTORIAL',dc:'#b07a45',hp:200,bpm:140,key:62,gen:'chip',song:'Practice Makes Perfect',genre:'Chiptune',dmg:1,warn:2.5,bn:6,rs:120,rn:3,act:20,story:1,
+   Song: an mp3 (music.js 'training'): "Training Stage" by Electric Children, 128 BPM, beat 0 at .15 s; 0:00-0:45 plays once (introBeats 96), then 0:45-2:30 loops (loopBeats 224). Its attacks are only pellets travelling to the left (genA). */
+BOSSES.push({n:'TRAINING DUMMY',d:'TUTORIAL',dc:'#b07a45',hp:200,bpm:128,mp3:'training',off:.15,introBeats:96,loopBeats:224,song:'Training Stage',artist:'Electric Children',dmg:1,warn:2.5,bn:6,rs:120,rn:3,act:20,story:1,
  intro:'* "Let\'s start with FIGHT! Pick it, then press Confirm when the moving bar is near the middle."',fl:['* The Training Dummy sways in the breeze.'],
  chk:"* TRAINING DUMMY - 1 ATK 0 DEF\n* DIFFICULTY: TUTORIAL\n* It's here to help.\n* It's used to getting hit."});
 ACTS.push([{n:'Talk',m:20,t:'* You chat with the Training Dummy.\n* "Nice to meet you too!"'},{n:'Cheer',m:20,t:'* You cheer the Training Dummy on.\n* Its straw stands on end with pride.'}]);
