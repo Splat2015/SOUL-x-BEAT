@@ -23,6 +23,7 @@ An Undertale / Just Shapes & Beats inspired fan mashup: bullet-dodging boss figh
 
 This is a non-commercial fan project. It is not affiliated with Undertale or Just Shapes & Beats.
 
+- “Training Stage” by Electric Children.
 - Music: "Agrobacter (Corrupted Mix)" from *Just Shapes & Beats*.
 - “RALLY-X A GO GO” by Hiroyuki Kawada and Nobuyuki Ohnogi.
 - “TILA EN STEREO” by Rainbowdragoneyes.
@@ -32,7 +33,6 @@ This is a non-commercial fan project. It is not affiliated with Undertale or Jus
 - “Counter Format” by Shirobon.
 - “1985” by Sabrepulse.
 - “Electric Children Sucks” by Electric Children.
-- “Training Stage” by Electric Children.
 - All other music is generated in the game's code.
 
 This game was made with code by Claude, and ideas by me.
