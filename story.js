@@ -793,10 +793,17 @@ function startStoryFight(f) {
 }
 
 /* ---------- the Training Dummy's tutorial (Star Village) ----------
-   Lessons in order: FIGHT, ACT, ITEM, MERCY. Each turn's text box praises what you just did (ST.tut.last) and teaches the next lesson
+   Lessons in order: FIGHT, ACT, ITEM, MERCY, one button per turn (the others are greyed out, storyTutLesson).
+   A free Pure Candy is added for the ITEM lesson (only for the tutorial). Each turn's text box praises what you just did (ST.tut.last) and teaches the next lesson
    you haven't done yet (ST.tut.did). The MERCY lesson fills the mercy bar so you can SPARE it, which ends the training. */
 const TUT_DUMMY = { id: 'dummy', bi: 13 };
-function startTutorial() { ST.tut = { did: {}, last: -1 }; startStoryFight(TUT_DUMMY); }
+function startTutorial() {
+  ST.tut = { did: {}, last: -1 };
+  startStoryFight(TUT_DUMMY);
+  const s = cur(); if (!itemsFull(s)) s.items.push('pcandy');   // a free Pure Candy for the ITEM lesson: added after the fight's item snapshot, so it's gone again afterwards
+}
+/* the lesson being taught (0 FIGHT, 1 ACT, 2 ITEM, 3 MERCY): only that menu button can be picked; -1 = not the tutorial */
+function storyTutLesson() { if (!ST.fight || ST.fight.id != 'dummy' || !ST.tut) return -1; const d = ST.tut.did; return !d[0] ? 0 : !d[1] ? 1 : !d[2] ? 2 : 3; }
 function storyTutDid(m) { if (ST.tut) { ST.tut.last = m; ST.tut.did[m] = 1; } }   // m = the menu choice: 0 FIGHT, 1 ACT, 2 ITEM, 3 MERCY
 function storyTutFl() {
   const T = ST.tut || (ST.tut = { did: {}, last: -1 }), d = T.did;
@@ -805,7 +812,7 @@ function storyTutFl() {
   if (!d[2] && d[0] && d[1] && !battleIdx().length) d[2] = 1;   // no items to try: skip that lesson (explained below)
   if (!d[0]) return praise + '* "Pick FIGHT, then press Confirm when the moving bar is near the middle. The closer, the harder you hit!"';
   if (!d[1]) return praise + '* "Now try ACT! CHECK shows an enemy\'s stats, and the other ACTs fill the MERCY bar."';
-  if (!d[2]) return praise + '* "Next, ITEM: eat food to heal, or swap weapons and armor. It takes your turn. Nothing gets used up in training!"';
+  if (!d[2]) return praise + '* "Next, ITEM: eat food to heal, or swap weapons and armor. It takes your turn. I slipped a Pure Candy in your items, try it!"';
   spare = 100;   // the last lesson: ready to be spared
   return praise + (battleIdx().length ? '' : '* "ITEM eats food or swaps gear, when you have some."\n') + '* "I\'m convinced! When the MERCY bar is full, pick MERCY, then SPARE. No EXP, but no harm done."';
 }
