@@ -127,7 +127,7 @@ const VILLAGES = {
     /* Genocide: the shops stay open (the user's call). */
     genoCut: [
       '* ...',
-      '* Square Village has gone silent.\n* Not a single track left playing.',
+      '* Square Village has gone silent.\n* Not a single chip or tune left playing.',
       '* Every door in the village is locked.\n* Only the shopkeepers still dare to look at you.',
       "* At the heart of the village, the Square\n  statue's crown flickers.\n* It knows what you've done.",
     ],
