@@ -1158,8 +1158,9 @@ function standBuy() {
   if (st.potions) {   /* nobody can buy here: the vendor just laughs at your empty pockets */
     const sr = st.potions[ST.pr][1];
     AC && sfxSel();
-    if (potionsSoldOut()) { hubSay('* "Sorry, pal. Sold out.\n* All of it. Every last drop."'); return; }   // after Square Village: nothing left
-    hubSay(s.relics >= sr ? '* "...You actually have some?\n* ...Sorry, all sold out."' : potionRoast(sr));
+    const soldOut = '* "...You actually have some?\n* ...Sorry, all sold out."';   // the vendor's sold-out line
+    if (potionsSoldOut()) { hubSay(s.relics >= sr ? soldOut : '* "...Sorry, all sold out."'); return; }   // after Square Village: everything's sold out (just the 2nd part if you couldn't pay anyway)
+    hubSay(s.relics >= sr ? soldOut : potionRoast(sr));
     return;
   }
   const id = st.sell[ST.pr][0], price = standPrice(st.sell[ST.pr][1]), it = ITEMS[id];
