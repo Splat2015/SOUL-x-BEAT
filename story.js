@@ -908,7 +908,20 @@ const JACK_LATER = ['* "Oh, hey! It\'s you again."\n* "I\'m still getting used t
 function openJackDoor() {
   const s = cur(), f = s.foes.pretender;
   AC && sfxSel();
-  if (squareGeno(s)) { hubSay(['* The door hangs wide open.', "* Nobody's home.", '* A yellow smiley mask lies on the floor,\n  cracked in half.']); return; }
+  if (squareGeno(s)) {   // genocide route: the first visit, you look around (seen.jackgeno); later, just the silence
+    if (s.seen.jackgeno) { hubSay(['* The door still hangs open.\n* The house is silent.']); return; }
+    s.seen.jackgeno = 1; storySave();
+    hubSay(['* The door hangs wide open.', "* Nobody's home.", '* You step inside.',
+      '* A scout cloak hangs on a hook by the door.\n* Brown, with streaks of pink paint.',
+      '* On the table: a half-empty can of pink paint\n  and a brush, still wet.',
+      '* A yellow smiley mask lies on the floor,\n  cracked in half.',
+      '* Next to it, a note in shaky handwriting:',
+      '* "Daniel, if you find this,\n  I\'m sorry I stopped coming by the shop."',
+      '* "I\'ll come back once things are normal again.\n  Promise."',
+      '* ...',
+      "* Nobody is coming back to this house."]);
+    return;
+  }
   if (!f.sp) {
     hubSay(f.k > 0 || s.seen.metpret ? ['* You knock on the door.', '* Footsteps inside... then nothing.', '* Nobody comes to the door.'] : ['* You knock on the door.', '* ...', '* Nobody answers.']);
     return;
