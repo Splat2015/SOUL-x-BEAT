@@ -387,7 +387,16 @@ function storyLoad() {
 }
 function storySave() {
   ST.sinceSave = 0;
-  try { localStorage.setItem(STORY_KEY, JSON.stringify(ST.saves)); } catch (e) {}
+  let saves = ST.saves;
+  /* during the tutorial, the file is saved as it was when the tutorial started (its items, gear and held items), so closing or
+     reloading the game mid-tutorial can't keep the free Pure Candy (or anything eaten / worn down there) */
+  if (ST.fight && ST.fight.id == 'dummy' && ST.fightItems && ST.saves[ST.slot]) {
+    const f = ST.fightItems, c = JSON.parse(JSON.stringify(ST.saves[ST.slot]));
+    c.items = f.items.slice(); c.held = (f.held || []).slice();
+    c.players.forEach((p, k) => { if (f.gear[k]) [p.weapon, p.armor] = f.gear[k]; p.next = (f.pot && f.pot[k]) || null; });   // a potion drunk for the next fight stays waiting too
+    saves = ST.saves.map((x, k) => k == ST.slot ? c : x);
+  }
+  try { localStorage.setItem(STORY_KEY, JSON.stringify(saves)); } catch (e) {}
 }
 function newSave(np) { return cleanSave({ np }); }
 const cur = () => ST.saves[ST.slot];
@@ -761,7 +770,7 @@ function storyReturn() {
   }
   if (!ST.fight) return false;
   if (ST.fight.id == 'dummy') {   // training: HP, gear DUR and items go back to how they were, back at the dummy
-    if (ST.fightItems) restoreFightSnap();
+    if (ST.fightItems) { restoreFightSnap(); cur().players.forEach((p, k) => { p.next = (ST.fightItems.pot && ST.fightItems.pot[k]) || null; }); }   // and a potion drunk for the next fight still waits for a real one
     ST.fightItems = null; ST.fight = null;
     S = 'story'; ST.scr = 'hub'; ST.i = 2; ST.j = dummyCol(); ST.panel = null; ST.tb = null;
     storySave(); return true;
