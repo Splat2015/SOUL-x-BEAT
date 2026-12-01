@@ -88,7 +88,7 @@ const VILLAGES = {
      Soul Relics start here. */
   2: {
     name: 'SQUARE VILLAGE', tname: 'Square Village',
-    shop: false, slots: 9, extras: [{ id: 'door', x: 515, label: 'HOUSE' }, { id: 'plaque', x: 610, label: 'PLAQUE' }],   // right of BACK: Jack's house, the Square Soulcerer's plaque
+    shop: false, slots: 9, extras: [{ id: 'door', x: 500, label: 'HOUSE' }, { id: 'plaque', x: 590, label: 'PLAQUE' }],   // right of BACK: Jack's house, the Square Soulcerer's plaque
       // 8 mini bosses + the Soulcerer: small cards, 5 on top and 4 (centred) below
     foes: [
       { id: 'racer', bi: 4, def: 6, bc: 25, exp: 60, sr: 2 },
@@ -1677,7 +1677,7 @@ function storyTap(x, y, inR) {
     const stands = standsHere();
     if (stands) {
       for (let k = 0; k < stands.length; k++) if (inR(STAND_X(k) - 2, STAND_Y, 90, 90)) { pick2(2, k); return; }
-      if (inR(BACK2_X - 80, BACK_Y - 22, 160, 44)) pick2(2, backCol());   // 160 wide: clear of the third stand (Star Village's POTIONS)
+      if (inR(BACK2_X - 65, BACK_Y - 22, 130, 44)) pick2(2, backCol());   // 130 wide: clear of the third stand (Star Village's POTIONS) and Square Village's house
       else hubExtras().forEach((e, k) => { if (inR(e.x - 45, STAND_Y, 90, 90)) pick2(2, backCol() + 1 + k); });
     } else if (inR(W / 2 - 100, BACK_Y - 22, 200, 44)) pick2(2, 0);
     return;
@@ -2024,12 +2024,12 @@ function drawHub() {
       if (on) { g.strokeStyle = '#ff0'; g.lineWidth = 3; g.strokeRect(x - 45, STAND_Y + 2, 90, 62); soul(x - 57, STAND_Y + 34, '#19e3ff'); }
       txt(e.label, x, STAND_Y + 82, 13, on ? '#ff0' : '#aaa', 'center', 0, true);
     });
-    drawParty(W - 110, 500, s.np, 11, 36);
+    drawParty(W - 90, 500, s.np, 11, 36);   // the party: always bottom right
     const on = ST.i == 2 && ST.j == backCol();
     if (on) soul(BACK2_X - 62, BACK_Y - 7, '#19e3ff');
     txt('BACK', BACK2_X, BACK_Y, 22, on ? '#ff0' : '#888', 'center');
   } else {
-    drawParty(78, 520, s.np, 11, 36);
+    drawParty(W - 90, 500, s.np, 11, 36);   // the party: always bottom right
     backButton(ST.i == 2);
   }
   drawMsg(470);
