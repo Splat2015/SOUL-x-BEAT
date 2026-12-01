@@ -2678,7 +2678,7 @@ g.strokeStyle=!RF&&dodge&&pu>.7?'#9ff':'#fff';g.lineWidth=4+(RF?.8:3)*pu;g.strok
 if(S=='msg'||S=='menu'){const FT=wrapTxt(lx(TXT));msgLines(FT.slice(0,Math.floor(Math.min(1,tc/Math.max(1,TXT.length))*FT.length)),FT,BX+24,BY+50,22)}
 if(S=='msg'&&msgWho>=0&&players[msgWho])txt('P'+(msgWho+1),BX+BW-16,BY+26,18,players[msgWho].col,'right');
 if(S=='msg'&&tc>=TXT.length&&Math.floor(Date.now()/400)%2)txt('Enter / Z / Space / A',BX+BW-16,BY+BH-14,14,'#888','right');
-if(S=='win'){const FW=lx(winTxt);lines(FW.slice(0,Math.floor(Math.min(1,tc/Math.max(1,winTxt.length))*FW.length)),BX+24,BY+50,22)}
+if(S=='win'){const FW=wrapTxt(lx(winTxt));/* wrapped like the battle text box, so long lines (the Training Dummy's, trinket drops, broken gear) stay inside the board */lines(FW.slice(0,Math.floor(Math.min(1,tc/Math.max(1,winTxt.length))*FW.length)),BX+24,BY+50,22)}
 {const grid=subGrid(),fs=24;
 if(S=='sub')sub.forEach((s,i)=>{const[sx,sy]=grid?subXY(i):[BX+70,BY+60+i*36];txt('* '+s,sx,sy,fs,mi==3&&i==0&&(spare>=100||lowHp())?'#ff0':'#fff');if(mi==2&&storyFighting()){const c=storyItemCol(i);if(c){/* gear with a Skill Trinket: a square in the trinket's color after the name */g.font='bold '+fs+'px monospace';g.fillStyle=g.shadowColor=c;g.shadowBlur=9;g.fillRect(sx+Math.min(grid?240:BW-90,g.measureText('* '+s).width)+10,sy-fs*.6,fs*.6,fs*.6);g.shadowBlur=0;g.shadowColor='transparent'/* slight glow */}}if(i==subI)mSoul(sx-30,sy-8)});if(S=='sub'&&grid){const d=storyItemInfo(subI);if(d)txt(d,BX+24,BY+BH-16,15,'#aaa','left',0,true)/* the highlighted item's info, bottom left */}}
 if(S=='tgt'){txt('* '+BO.n,BX+70,BY+60,24,(spare>=100||lowHp())?'#ff0':'#fff');mSoul(BX+40,BY+52)}
