@@ -830,6 +830,13 @@ const TUT_DODGE = [
   '* "Space or Shift makes you dash. You can\'t be hit mid-dash, but each dash costs 1 SP."',
   '* "SP comes back a little after every fight you win, and from most food. Ready? Here I come!"',
 ];
+/* MERCY -> FLEE in the tutorial: shocked, then laughs it off (running is for cowards), then lets you go */
+const TUT_FLEE = [
+  '* "W-wait, you\'re LEAVING?!"',
+  '* "...Hah! Ha ha! Oh, you got me for a second there."',
+  '* "Running away? That\'s for cowards, recruit! Real fighters stay and face the music."',
+  '* "...Well, go on then. I\'ll be right here when you\'re brave enough to come back."',
+];
 /* pages after each turn, about what you just did (then the next lesson's instruction shows) */
 function storyTutPages() {
   const T = ST.tut; if (!T) return [];

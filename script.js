@@ -1264,7 +1264,7 @@ const l3=was?nm+' gets back up!':self?(rc?'You recovered 12 HP.':'Your HP was ma
 P((self?'* You ate the Pink Pie.':'* P'+(i+1)+' fed the Pink Pie to '+nm+'.')+'\n* It tastes a little... Corrupted?\n* '+l3,nx)}}
 else{if(k.s==0){if(spare>=100||lowHp())win(1);else{mbT=performance.now();nx()}}
 else{const liv=players.filter(p=>!p.down&&!p.gone).length,vt=players.filter((p,x)=>picks[x]&&picks[x].k=='m'&&picks[x].s==1).length,need=net.role?Math.floor(liv/2)+1:1;
-if(vt>=need){stopMusic();S='flee';exT=performance.now();exSn=0}else if(!fleeMsg){fleeMsg=1;P('* Not enough players want to flee!\n* ('+vt+' out of '+liv+')',nx)}else nx()}}}
+if(vt>=need)doFlee();else if(!fleeMsg){fleeMsg=1;P('* Not enough players want to flee!\n* ('+vt+' out of '+liv+')',nx)}else nx()}}}
 function rndStarts(n){const R=100,gap=26,L=R-(n-1)*gap,o=[];for(let i=0;i<n;i++)o.push(Math.random()*L);o.sort((a,b)=>a-b);return o.map((v,i)=>v+i*gap).sort(()=>Math.random()-.5)}
 /* Slap Strap (story weapon): LINE_N white lines come in a row, each press stops the front one. A bar object with .ls = [{x,done,miss,q}]. */
 const LINE_GAP=120;
@@ -1365,6 +1365,9 @@ function drawDummy(pu,pure,hurt,low,hy){const sk='#c9a36b',   /* keeps its color
  g.restore();g.lineCap='butt'}
 /* first dodge of the tutorial: explain moving and dashing before it starts */
 let tutDodged=0;
+/* fleeing: the run-away scene; in the tutorial the Training Dummy has its say first (TUT_FLEE in story.js), then lets you go */
+function fleeNow(){stopMusic();S='flee';exT=performance.now();exSn=0}
+function doFlee(){if(bi==13&&storyFighting()&&typeof TUT_FLEE!='undefined')showChain(TUT_FLEE,fleeNow);else fleeNow()}
 /* show text boxes one after another, then fn */
 const showChain=(l,fn)=>l.length?showMsg(l[0],()=>showChain(l.slice(1),fn)):fn();
 function toMenu(){S='menu';mi=0;if(typeof storyTutLesson=='function'&&storyTutLesson()>=0)mi=storyTutLesson();TXT=curFl;tc=0;if(players.length>1){picks=players.map(()=>null);pk=Math.max(0,players.findIndex(p=>!p.down&&!p.gone))}}
@@ -1381,7 +1384,7 @@ if(mi==1){if(subI==0)showMsg(BO.chk,startDodge);else if(bi){const A0=ACTS[bi][su
 else if(subI==1){spare=Math.min(100,spare+BO.act);hapT=['* You dance! Prism sways.'];showMsg('* You dance! Prism sways.',startDodge)}else{spare=Math.min(100,spare+(BO.hum||BO.act/2));players.forEach(p=>{if(!p.down)p.hp=Math.min(p.max,p.hp+4)});hapT=['* You hum along. Prism starts to feel a little better.'];showMsg('* You hum along. Prism starts to feel a little better.',startDodge)}}
 else if(mi==2&&storyFighting())showMsg(storyUseSolo(subI),startDodge);/* story: food or gear from the shared items */
 else if(mi==2){items--;const rev=players.some(p=>p.down&&!p.gone),low=rev||players.some(p=>!p.gone&&p.hp<p.max-12);players.forEach(p=>{if(p.gone)return;if(p.down){p.down=0;p.hp=Math.min(p.max,8)}else p.hp=Math.min(p.max,p.hp+12)});sfxPie(rev);showMsg('* You ate the Pink Pie.\n* It tastes a little... Corrupted?\n* '+(low?'You recovered 12 HP.':'Your HP was maxed out.')+(rev?'\n* Fallen allies get up!':''),startDodge)}
-else{if(subI==1){stopMusic();S='flee';exT=performance.now();exSn=0}else if(spare>=100||lowHp())win(1);else{mbT=performance.now();startDodge()}}}
+else{if(subI==1)doFlee();else if(spare>=100||lowHp())win(1);else{mbT=performance.now();startDodge()}}}
 function press(c){const is=a=>a.includes(c);
 if(ctlPop){popPress(c,is);return}
 if(lvOpen&&!fromG){if(net.role){lvPress(is);return}lvOpen=0}
