@@ -1018,7 +1018,7 @@ function hubActivate() {
   }
   else if (ST.i == 1) pickCard(ST.j);
   else if (ST.j < backCol()) openStand(ST.j);
-  else if (hasDummy() && ST.j == dummyCol()) startTutorial();
+  else if (hasDummy() && ST.j == dummyCol()) askYesNo('', ['Would you like to learn', 'the basics of FIGHTing?'], startTutorial);   // the Training Dummy asks first
   else { AC && sfxSel(); storyGo('slots', ST.slot); }
 }
 function hubMove(dr, dc) {
