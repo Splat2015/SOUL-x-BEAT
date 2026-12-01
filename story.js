@@ -43,7 +43,7 @@ const SHAPE_NAMES = ['SQUARE', 'TRIANGLE', 'PENTAGON', 'CIRCLE'];
 const VILLAGES = {
   1: {
     name: 'STAR VILLAGE', tname: 'Star Village',
-    shop: false, dummy: true,   // the Training Dummy (the tutorial) stands right of BACK
+    shop: false, extras: [{ id: 'dummy', x: 560, label: 'DUMMY' }],   // extra spots right of BACK: the Training Dummy (the tutorial)
     foes: [
       { id: 'prism', bi: 0, def: 2, bc: 10, exp: 10, sr: 0 },
       { id: 'pulsar', bi: 1, def: 3, bc: 20, exp: 25, sr: 0 },
@@ -88,7 +88,8 @@ const VILLAGES = {
      Soul Relics start here. */
   2: {
     name: 'SQUARE VILLAGE', tname: 'Square Village',
-    shop: false, slots: 9,   // 8 mini bosses + the Soulcerer: small cards, 5 on top and 4 (centred) below
+    shop: false, slots: 9, extras: [{ id: 'door', x: 515, label: 'HOUSE' }, { id: 'plaque', x: 610, label: 'PLAQUE' }],   // right of BACK: Jack's house, the Square Soulcerer's plaque
+      // 8 mini bosses + the Soulcerer: small cards, 5 on top and 4 (centred) below
     foes: [
       { id: 'racer', bi: 4, def: 6, bc: 25, exp: 60, sr: 2 },
       { id: 'tanga', bi: 5, def: 7, bc: 27, exp: 70, sr: 2 },
@@ -877,6 +878,87 @@ function storyTutPages() {
   return [];
 }
 
+/* ---------- Square Village: Jack's house and the Square Soulcerer's plaque (2026-12-01; lines drafted by Claude) ----------
+   The house (labelled HOUSE, so it never gives his name away): nobody answers until you spare The Pretender; then Jack opens up,
+   thanks you and gives you a Squaremelon (it waits if your items are full: seen.jackgift = given). He only hears "Daniel says hi"
+   if Daniel has told you about him (seen.jackname, set in Daniel's VILLAGE RESIDENTS talk; seen.jackhi = passed on).
+   Genocide route: the door hangs open and the house is empty. */
+const JACK_LATER = ['* "Oh, hey! It\'s you again."\n* "I\'m still getting used to not pretending."', '* "I washed the last of the pink paint\n  out of my cloak today."\n* "Feels good to be brown again. Weird, but good."', '* "Thanks for stopping by.\n  Not many people knock anymore."'];
+function openJackDoor() {
+  const s = cur(), f = s.foes.pretender;
+  AC && sfxSel();
+  if (squareGeno(s)) { hubSay(['* The door hangs wide open.', "* Nobody's home.", '* A yellow smiley mask lies on the floor,\n  cracked in half.']); return; }
+  if (!f.sp) {
+    hubSay(f.k > 0 || s.seen.metpret ? ['* You knock on the door.', '* Footsteps inside... then nothing.', '* Nobody comes to the door.'] : ['* You knock on the door.', '* ...', '* Nobody answers.']);
+    return;
+  }
+  const hi = () => {   // "Daniel says hi": only once you know his name (from Daniel), once
+    if (!s.seen.jackname || s.seen.jackhi) return;
+    askYesNo('', ['Tell him "Daniel says hi"?'], () => {
+      s.seen.jackhi = 1; storySave();
+      hubSay(['* "...Daniel?"', '* "He still remembers me?"', "* The mask can't smile any wider.\n* But somehow, it looks like it's trying.", '* "...Tell him I said hi back.\n* And that I\'ll come by the shop soon. Promise."']);
+    });
+  };
+  const gift = after => {   // his thank-you: a Squaremelon (waits for you if your items are full)
+    if (s.seen.jackgift) { after(); return; }
+    if (itemsFull(s)) { hubSay(['* "Oh, your hands are full..."', '* "I\'ll hang onto it for you. Come back anytime."'], after); return; }
+    s.items.push('smelon'); s.seen.jackgift = 1; storySave();
+    if (AC) { tone(1046, T0(), .08, 'square', .1); tone(1568, T0() + .07, .12, 'square', .1); }
+    hubSay(['* You got the Squaremelon.'], after);
+  };
+  if (!s.seen.jackmet) {   // the first visit after sparing him
+    s.seen.jackmet = 1; storySave();
+    hubSay(['* You knock on the door.', '* The door opens just a crack.',
+      '* Someone peeks out: a brown scout cloak,\n  a yellow smiley mask.\n* No pink paint this time.',
+      '* "Oh! It\'s... you."', '* "Um. Thanks. For back there.\n* For not, you know..."',
+      '* "Everyone\'s been turning so mean.\n* I figured if I looked corrupted too,\n  they\'d leave me alone."',
+      '* "Guess I\'m not a very good pretender, huh."',
+      '* "Here, take this. It\'s not much,\n  but... it\'s a thank-you."'], () => gift(hi));
+    return;
+  }
+  if (!s.seen.jackgift) { hubSay(['* "Oh, it\'s you! I still have your thank-you."'], () => gift(hi)); return; }
+  hubSay(JACK_LATER[Math.floor(Math.random() * JACK_LATER.length)], hi);
+}
+/* the plaque at the Square Soulcerer's statue: the inscription; spared = flowers and a chalk THANK YOU, killed = cracked, genocide kill = smashed */
+function readPlaque() {
+  const s = cur(), f = s.foes.square;
+  AC && sfxSel();
+  if (f.k > 0 && genoRoute(s)) { hubSay(['* The plaque has been smashed to pieces.', '* ...', "* You can't read a single word."]); return; }
+  if (f.k > 0) { hubSay(['* The plaque is cracked down the middle.', '* You can only make out a few words:\n  "...HELD THE LINE..."']); return; }
+  const text = ['* The plaque reads:', '* "IN MEMORY OF THE SQUARE KNIGHT,\n  WHO HELD THE LINE IN THE GREAT\n  CORRUPTION WAR."', '* "MAY ITS WATCH NEVER END."'];
+  if (f.sp) hubSay(text.concat(['* Fresh flowers lie at the base of the plaque.', '* Someone has added a line in chalk:\n  "THANK YOU."']));
+  else hubSay(text.concat(['* Below it, someone has scratched:\n  "its glowing pink at night now.\n  somebody do something"']));
+}
+/* the house front (centre x, top y): roof, wall, door, window, a smiley doormat; genocide: the door hangs open */
+function drawJackDoor(x, y) {
+  const s = cur(), open = squareGeno(s), home = s.foes.pretender.sp && !open;
+  g.save(); g.translate(x, y);
+  g.fillStyle = '#a8323e'; g.beginPath(); g.moveTo(-40, 18); g.lineTo(0, 0); g.lineTo(40, 18); g.closePath(); g.fill();   // roof
+  g.fillStyle = '#c9b28a'; g.fillRect(-34, 18, 68, 42);   // wall
+  g.fillStyle = home ? '#ffe27a' : '#3a3542'; g.fillRect(14, 26, 14, 12); g.strokeStyle = '#6b4a2e'; g.lineWidth = 2; g.strokeRect(14, 26, 14, 12);   // window (lit once he's home)
+  if (open) { g.fillStyle = '#111'; g.fillRect(-14, 28, 20, 32); g.fillStyle = '#7a4f2e'; g.beginPath(); g.moveTo(-14, 28); g.lineTo(-22, 32); g.lineTo(-22, 62); g.lineTo(-14, 60); g.closePath(); g.fill(); }   // hanging open
+  else { g.fillStyle = '#7a4f2e'; g.fillRect(-14, 28, 20, 32); g.fillStyle = '#e8c95a'; g.beginPath(); g.arc(2, 45, 2, 0, 7); g.fill(); }   // the door + knob
+  g.fillStyle = '#ffd23f'; g.fillRect(-20, 60, 32, 6);   // the doormat, with a little smiley
+  g.fillStyle = '#5a3a1c'; g.fillRect(-7, 61.5, 1.6, 1.6); g.fillRect(-1, 61.5, 1.6, 1.6); g.fillRect(-8, 64, 9, 1);
+  g.restore();
+}
+/* the plaque: a stone slab on a post; flowers once the Soulcerer is spared, a crack once it's killed, rubble on the genocide route */
+function drawPlaque(x, y) {
+  const s = cur(), f = s.foes.square, smashed = f.k > 0 && genoRoute(s);
+  g.save(); g.translate(x, y);
+  g.fillStyle = '#6b6b75'; g.fillRect(-4, 44, 8, 20);   // post
+  if (smashed) {
+    g.fillStyle = '#8f8f99'; [[-22, 56, 14, 8], [-4, 58, 10, 6], [10, 55, 16, 9], [-14, 50, 9, 6]].forEach(([a, b, w, h]) => g.fillRect(a, b, w, h));   // rubble
+  } else {
+    g.fillStyle = '#8f8f99'; g.fillRect(-30, 8, 60, 38); g.strokeStyle = '#5f5f68'; g.lineWidth = 2; g.strokeRect(-30, 8, 60, 38);
+    g.fillStyle = '#c9a640'; g.fillRect(-9, 12, 18, 3);   // a little gold square crest
+    g.fillStyle = '#5f5f68'; [20, 27, 34].forEach(ly => g.fillRect(-22, ly, 44, 2));   // engraved lines
+    if (f.k > 0) { g.strokeStyle = '#2a2a30'; g.lineWidth = 2; g.beginPath(); g.moveTo(-4, 8); g.lineTo(3, 20); g.lineTo(-3, 30); g.lineTo(4, 46); g.stroke(); }   // the crack
+  }
+  if (f.sp) [[-20, '#ff7eb3'], [-12, '#ffd23f'], [14, '#7dff3d'], [21, '#ffffff']].forEach(([fx, c]) => { g.strokeStyle = '#3c8a3c'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(fx, 64); g.lineTo(fx, 56); g.stroke(); g.fillStyle = c; g.beginPath(); g.arc(fx, 55, 3, 0, 7); g.fill(); });   // flowers
+  g.restore();
+}
+
 /* ---------- navigation ---------- */
 function openStory() {
   storyLoad();
@@ -944,11 +1026,13 @@ const hubBtns = () => ['STATS', 'ITEM', 'SHOP', 'TRAVEL'];
 const hubBtnX = (j, n) => j < 2 ? 20 + j * 120 : W - 130 - (n - 1 - j) * 120;
 /* bottom row: the village's stands (while its shop is closed), then BACK */
 const standsHere = () => { const s = cur(); if (VILLAGES[s.village].shop) return null; const st = STANDS[s.village]; return st ? st.filter(x => !x.seen || !s.seen[x.seen]) : null; };   // a taken pickup (Slap Strap) is no longer there
-const hubCols = i => i == 0 ? hubBtns().length : i == 1 ? Math.max(4, cardCount(VILLAGES[cur().village])) : standsHere() ? standsHere().length + 1 + (hasDummy() ? 1 : 0) : 1;
+const hubCols = i => i == 0 ? hubBtns().length : i == 1 ? Math.max(4, cardCount(VILLAGES[cur().village])) : standsHere() ? standsHere().length + 1 + hubExtras().length : 1;
 const backCol = () => standsHere() ? standsHere().length : 0;
-/* the Training Dummy: the last spot of the bottom row (right of BACK), only in a village with dummy: true */
-const hasDummy = () => !!VILLAGES[cur().village].dummy && !!standsHere();
-const dummyCol = () => backCol() + 1;
+/* extra spots in the bottom row, right of BACK (VILLAGES[n].extras): Star Village's Training Dummy, Square Village's house and plaque */
+const hubExtras = () => standsHere() ? VILLAGES[cur().village].extras || [] : [];
+const extraCol = id => backCol() + 1 + hubExtras().findIndex(e => e.id == id);
+const hasDummy = () => hubExtras().some(e => e.id == 'dummy');
+const dummyCol = () => extraCol('dummy');
 /* Undertale-style text box at the bottom of the hub (SHOP messages, cutscenes, travel) */
 /* t = one page of text, or an array of pages (each page up to 3 lines); Enter goes to the next page */
 /* after (optional) runs once the last page is closed */
@@ -1018,7 +1102,12 @@ function hubActivate() {
   }
   else if (ST.i == 1) pickCard(ST.j);
   else if (ST.j < backCol()) openStand(ST.j);
-  else if (hasDummy() && ST.j == dummyCol()) askYesNo('', ['Would you like to learn', 'the basics of FIGHTing?'], startTutorial);   // the Training Dummy asks first
+  else if (ST.j > backCol()) {   // an extra spot
+    const e = hubExtras()[ST.j - backCol() - 1];
+    if (e.id == 'dummy') askYesNo('', ['Would you like to learn', 'the basics of FIGHTing?'], startTutorial);   // the Training Dummy asks first
+    else if (e.id == 'door') openJackDoor();
+    else if (e.id == 'plaque') readPlaque();
+  }
   else { AC && sfxSel(); storyGo('slots', ST.slot); }
 }
 function hubMove(dr, dc) {
@@ -1529,7 +1618,7 @@ function storyTap(x, y, inR) {
     if (stands) {
       for (let k = 0; k < stands.length; k++) if (inR(STAND_X(k) - 2, STAND_Y, 90, 90)) { pick2(2, k); return; }
       if (inR(BACK2_X - 80, BACK_Y - 22, 160, 44)) pick2(2, backCol());   // 160 wide: clear of the third stand (Star Village's POTIONS)
-      else if (hasDummy() && inR(DUMMY_X - 45, STAND_Y, 90, 90)) pick2(2, dummyCol());
+      else hubExtras().forEach((e, k) => { if (inR(e.x - 45, STAND_Y, 90, 90)) pick2(2, backCol() + 1 + k); });
     } else if (inR(W / 2 - 100, BACK_Y - 22, 200, 44)) pick2(2, 0);
     return;
   }
@@ -1639,7 +1728,7 @@ const WHO = { x: PAN.x + 30, y: PAN.y + 110, w: PAN.w - 60, h: 200 };
 const whoX = (k, np) => W / 2 + (k - (np - 1) / 2) * 90;
 const OPT_Y = PAN.y + PAN.h - 48, optX = (j, n) => W / 2 + (j - ((n || 3) - 1) / 2) * (n > 3 ? 100 : 120);   // INFO / USE / DROP (/ STORE) row
 const tabX = (k, n) => W / 2 + (k - (n - 1) / 2) * 130;   // ITEM panel tabs: ITEM / BOX I / BOX II
-const STAND_X = k => 28 + k * 100, STAND_Y = 446, BACK2_X = W / 2, DUMMY_X = 560;  // hub stands (bottom left), BACK (centred), the Training Dummy (between BACK and the party)
+const STAND_X = k => 28 + k * 100, STAND_Y = 446, BACK2_X = W / 2;  // hub stands (bottom left), BACK (centred); extra spots go right of BACK (VILLAGES[n].extras, x = their centre)
 const STAND_ROW_Y = 130;                                                  // first row in a stand's menu
 const TRAVEL_ROW_Y = 110, TRAVEL_GAP = 52;                                // TRAVEL list rows
 /* a little market stall: striped awning in the stand's color, a counter, and what it sells */
@@ -1860,12 +1949,14 @@ function drawHub() {
   }  const stands = standsHere();
   if (stands) {
     stands.forEach((st, k) => drawStand(STAND_X(k), STAND_Y, st, ST.i == 2 && ST.j == k));
-    if (hasDummy()) {   // the Training Dummy, between BACK and the party
-      const on = ST.i == 2 && ST.j == dummyCol();
-      drawBoss(13, DUMMY_X, STAND_Y + 30, 0, .45, false, false, false, on);
-      if (on) { g.strokeStyle = '#ff0'; g.lineWidth = 3; g.strokeRect(DUMMY_X - 45, STAND_Y + 2, 90, 62); soul(DUMMY_X - 57, STAND_Y + 34, '#19e3ff'); }
-      txt('DUMMY', DUMMY_X, STAND_Y + 82, 13, on ? '#ff0' : '#aaa', 'center', 0, true);
-    }
+    hubExtras().forEach((e, k) => {   // the extra spots right of BACK
+      const on = ST.i == 2 && ST.j == backCol() + 1 + k, x = e.x;
+      if (e.id == 'dummy') drawBoss(13, x, STAND_Y + 30, 0, .45, false, false, false, on);
+      else if (e.id == 'door') drawJackDoor(x, STAND_Y);
+      else if (e.id == 'plaque') drawPlaque(x, STAND_Y);
+      if (on) { g.strokeStyle = '#ff0'; g.lineWidth = 3; g.strokeRect(x - 45, STAND_Y + 2, 90, 62); soul(x - 57, STAND_Y + 34, '#19e3ff'); }
+      txt(e.label, x, STAND_Y + 82, 13, on ? '#ff0' : '#aaa', 'center', 0, true);
+    });
     drawParty(W - 110, 500, s.np, 11, 36);
     const on = ST.i == 2 && ST.j == backCol();
     if (on) soul(BACK2_X - 62, BACK_Y - 7, '#19e3ff');

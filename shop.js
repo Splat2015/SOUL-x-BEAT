@@ -99,7 +99,7 @@ const DANIEL = {
       '* ...Fine. Tips. Weapons and armor wear down. Food heals. My deals cost relics.',
       "* That's everything I know. I swear.",
     ] },
-    { n: 'VILLAGE RESIDENTS', pages: [
+    { n: 'VILLAGE RESIDENTS', pages: () => (cur().seen.jackname = 1, storySave(), [   // (he names Jack here too)
       '* The residents?',
       '* ...You know what happened to them. Better than anyone.',
       "* Every door in the village is locked now. Nobody's coming out. Not while you're around.",
@@ -108,7 +108,7 @@ const DANIEL = {
       "* You didn't see a guy in a brown scout cloak and a yellow smiley mask, did you?",
       "* ...Never mind. I don't want to know.",
       '* C-can we get back to business now?',
-    ] },
+    ]) },
   ],
   genoGreet: [   // later visits: one at random
     "* Oh. It's you again. ...What can I get you?",
@@ -157,14 +157,14 @@ const DANIEL = {
       "* Some of 'em locked themselves in their houses. Others... well, you've probably met a few of 'em.",
       "* Even the statue in the middle of town's been acting off. Glowing all wrong.",
       "* Me? I'm still here. Somebody's gotta keep the shop open.",
-      ...(metPretender(cur()) ? [
+      ...(metPretender(cur()) ? (cur().seen.jackname = 1, storySave(), [   // now you know his name (Jack's house: "Daniel says hi")
         "* ...There's one guy I keep thinking about, though. Jack.",
         '* We used to be good friends. He hung around the shop every day, back before all this.',
         "* Haven't seen him since the corruption hit. Not as himself, anyway.",
         '* You can\'t miss him. Always wore that old brown scout cloak.',
         '* And a yellow smiley mask he made himself. Never took the thing off.',
         "* If you ever run into him... tell him Daniel says hi.",
-      ] : []),
+      ]) : []),
       '* ...Anyway. You buying or what?',
     ] },
   ],
