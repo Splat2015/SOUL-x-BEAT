@@ -830,6 +830,9 @@ const TUT_DODGE = [
   '* "Space or Shift makes you dash. You can\'t be hit mid-dash, but each dash costs 1 SP."',
   '* "SP comes back a little after every fight you win, and from most food. Ready? Here I come!"',
 ];
+/* right after your attack in the tutorial, before its turn (script.js atkFx / startDodge) */
+const TUT_HIT = ['* "Ow! ...Kidding. I\'m stuffed with straw."'];
+const TUT_MISS = ['* "Ha! Missed me! Don\'t worry, it happens to the best of us."'];
 /* MERCY -> FLEE in the tutorial: shocked, then laughs it off (running is for cowards), then lets you go */
 const TUT_FLEE = [
   '* "W-wait, you\'re LEAVING?!"',
@@ -842,7 +845,6 @@ function storyTutPages() {
   const T = ST.tut; if (!T) return [];
   const m = T.last, sub = T.lastSub; T.last = -1;
   if (m == 0) return [
-    '* "Ow! ...Kidding. I\'m stuffed with straw."',
     '* "The closer to the middle you stop the bar, the more damage you do. Right in the middle is a perfect hit!"',
     '* "Your damage also grows with your LV and your weapon\'s ATK. Some weapons even attack in their own special way!"',
     '* "Careful, though: weapons wear down a little with every attack, and armor with every hit you take. When they break, they\'re gone!"',
