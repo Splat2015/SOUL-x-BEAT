@@ -163,6 +163,8 @@ const STANDS = {
 };
 /* Genocide route: after the genocide scene the vendors are gone. SNACKS / GEAR are empty stalls that
    give items away ("Take it.", 0 BC); the POTIONS stand is replaced by a NOTE and a broken flask. */
+/* Star Village's potion stand: once you've been to Square Village, everything there is sold out */
+const potionsSoldOut = () => !!cur().seen.been2;
 const standsAbandoned = () => { const s = cur(); return !!s.seen['geno' + s.village]; };
 const POTION_NOTE = [
   '* "OK, listen here bub, I don\'t know WHAT your\n  deal is, but your violence caused the other\n  vendors to flee!"',
@@ -1156,6 +1158,7 @@ function standBuy() {
   if (st.potions) {   /* nobody can buy here: the vendor just laughs at your empty pockets */
     const sr = st.potions[ST.pr][1];
     AC && sfxSel();
+    if (potionsSoldOut()) { hubSay('* "Sorry, pal. Sold out.\n* All of it. Every last drop."'); return; }   // after Square Village: nothing left
     hubSay(s.relics >= sr ? '* "...You actually have some?\n* ...Sorry, all sold out."' : potionRoast(sr));
     return;
   }
@@ -1700,7 +1703,7 @@ function drawStandPanel() {
   panelBox(st.n);
   txt(gone ? '* "Take it."' : st.line, PAN.x + 30, y + 80, 15, '#bbb', 'left', PAN.w - 60, true);
   const rows = st.sell ? st.sell.map(([id, p]) => { const it = ITEMS[id], out = outOfStock(id); return [it.name, out ? 'OUT OF STOCK' : standPrice(p) + ' BC', it.type == 'food' ? foodTxt(it) : it.type == 'weapon' ? 'Weapon, +' + it.atk + ' ATK, DUR ' + it.dur : 'Armor, +' + it.def + ' DEF, DUR ' + it.dur, out ? '#ff5a5a' : '#ffd23f']; })
-    : st.potions.map(([n, sr, d]) => [n, sr + ' SR', d, '#7dff3d']);
+    : st.potions.map(([n, sr, d]) => potionsSoldOut() ? [n, 'SOLD OUT', d, '#ff5a5a'] : [n, sr + ' SR', d, '#7dff3d']);
   rows.forEach((r, k) => {
     const ry = y + STAND_ROW_Y + k * 62, on = ST.pr == k;
     if (on) soul(PAN.x + 30, ry - 6, '#19e3ff');
