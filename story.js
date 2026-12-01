@@ -834,7 +834,7 @@ const TUT_DODGE = [
 const TUT_FLEE = [
   '* "W-wait, you\'re LEAVING?!"',
   '* "...Hah! Ha ha! Oh, you got me for a second there."',
-  '* "Running away? That\'s for cowards, recruit! Real fighters stay and face the music."',
+  '* "Running away? That\'s for cowards, recruit! You won\'t get anything from it."',
   '* "...Well, go on then. I\'ll be right here when you\'re brave enough to come back."',
 ];
 /* pages after each turn, about what you just did (then the next lesson's instruction shows) */
