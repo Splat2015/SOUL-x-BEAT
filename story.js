@@ -230,6 +230,11 @@ const ITEMS_RAW = {
   thorns: { name: 'Thorns Trinket', type: 'trinket', col: '#d6203a', info: 'Whenever the wearer gets hit, the enemy takes 2 damage.' },
 };
 const TRINKET_IDS = ['poison', 'speed', 'regen', 'thorns'];
+/* Key items (the KEY tab in ITEM, s.keys): story items. They don't use item slots and can't be dropped, sold, stored or used in battle (INFO only).
+   Kept apart from ITEMS so no shop, battle or item list ever sees them. */
+const KEY_ITEMS = {
+  smask: { name: 'Spare Smiley Mask', info: "Jack's spare mask, with a big painted smile.\n* It still smells a little like paint." },   // from Jack (Square Village), the very first key item
+};
 const POT_HEAL = 10, POT_TURNS = 3, POT_BOOST = 3, POT_DEF = 1;   // HP Potion: +10 HP x 3 turns; ATK Potion: +3 ATK, DEF Potion: +1 DEF, for one battle
 const potBoost = fx => fx == 'def' ? POT_DEF : POT_BOOST;
 const REGEN_HP = 2, FOE_REGEN = 3, THORNS_DMG = 2, FOE_THORNS = 1;   // player Regen / enemy Regen per turn; player Thorns / enemy Thorns damage
@@ -356,6 +361,7 @@ function cleanSave(s) {
     deal: (d => d && slotOf(d) && trinketOf(d) ? d : null)(okItem(s.deal)),   // Daniel's special deal: gear with a Skill Trinket on it, e.g. 'tslinger:45:poison' (shop.js)
     held: Array.isArray(s.held) ? s.held.map(t => okItem(t)).filter(Boolean).slice(0, 8) : [],   // items waiting for an item slot (dropped trinkets, a removed player's gear)
     left: cleanLeft(s.left, maxHp(lv), maxSp(lv)),   // HP / SP of removed players by slot ("2" = P3), given back when that slot is added again
+    keys: Array.isArray(s.keys) ? [...new Set(s.keys.filter(k => KEY_ITEMS[k]))] : [],   // key items (KEY tab in ITEM): story items you keep, e.g. 'smask'
     thefts: Array.isArray(s.thefts) ? s.thefts.map(t => okItem(t)).filter(Boolean).slice(0, 20) : [],   // stolen items not yet announced ("* Your X was stolen." back in the village)
   };
 }
@@ -880,7 +886,7 @@ function storyTutPages() {
 
 /* ---------- Square Village: Jack's house and the Square Soulcerer's plaque (2026-12-01; lines drafted by Claude) ----------
    The house (labelled HOUSE, so it never gives his name away): nobody answers until you spare The Pretender; then Jack opens up,
-   thanks you and gives you a Squaremelon (it waits if your items are full: seen.jackgift = given). He only hears "Daniel says hi"
+   thanks you and gives you the Spare Smiley Mask (the first key item, s.keys). He only hears "Daniel says hi"
    if Daniel has told you about him (seen.jackname, set in Daniel's VILLAGE RESIDENTS talk; seen.jackhi = passed on).
    Genocide route: the door hangs open and the house is empty. */
 const JACK_LATER = ['* "Oh, hey! It\'s you again."\n* "I\'m still getting used to not pretending."', '* "I washed the last of the pink paint\n  out of my cloak today."\n* "Feels good to be brown again. Weird, but good."', '* "Thanks for stopping by.\n  Not many people knock anymore."'];
@@ -899,24 +905,31 @@ function openJackDoor() {
       hubSay(['* "...Daniel?"', '* "He still remembers me?"', "* The mask can't smile any wider.\n* But somehow, it looks like it's trying.", '* "...Tell him I said hi back.\n* And that I\'ll come by the shop soon. Promise."']);
     });
   };
-  const gift = after => {   // his thank-you: a Squaremelon (waits for you if your items are full)
-    if (s.seen.jackgift) { after(); return; }
-    if (itemsFull(s)) { hubSay(['* "Oh, your hands are full..."', '* "I\'ll hang onto it for you. Come back anytime."'], after); return; }
-    s.items.push('smelon'); s.seen.jackgift = 1; storySave();
-    if (AC) { tone(1046, T0(), .08, 'square', .1); tone(1568, T0() + .07, .12, 'square', .1); }
-    hubSay(['* You got the Squaremelon.'], after);
+  const giveMask = (pages, after) => {   // his thank-you: the Spare Smiley Mask, the very first key item
+    hubSay(pages, () => {
+      s.keys.push('smask'); storySave();
+      if (AC) { tone(784, T0(), .1, 'square', .1); tone(1046, T0() + .09, .1, 'square', .1); tone(1568, T0() + .18, .22, 'square', .1); }
+      hubSay(['* You got the Spare Smiley Mask.', '* Key items are kept in the KEY tab\n  of your ITEM menu.'], after);
+    });
   };
+  const MASK = ['* "I made this mask myself, you know.\n* Years ago, for the scouts."',
+    '* "I always make a spare,\n  in case the first one breaks."',
+    '* "Here. I want you to have it."',
+    '* "If anyone ever gives you trouble...\n* Maybe it\'ll help you blend in.\n* It sure helped me."'];
   if (!s.seen.jackmet) {   // the first visit after sparing him
     s.seen.jackmet = 1; storySave();
-    hubSay(['* You knock on the door.', '* The door opens just a crack.',
+    giveMask(['* You knock on the door.', '* The door opens just a crack.',
       '* Someone peeks out: a brown scout cloak,\n  a yellow smiley mask.\n* No pink paint this time.',
       '* "Oh! It\'s... you."', '* "Um. Thanks. For back there.\n* For not, you know..."',
       '* "Everyone\'s been turning so mean.\n* I figured if I looked corrupted too,\n  they\'d leave me alone."',
       '* "Guess I\'m not a very good pretender, huh."',
-      '* "Here, take this. It\'s not much,\n  but... it\'s a thank-you."'], () => gift(hi));
+      '* "...The pink paint was the worst part,\n  honestly. It took forever to put on."',
+      '* "And it itches. A LOT."',
+      '* "But under all of it, I\'m just... me.\n* A scout with a silly mask."',
+      ...MASK], hi);
     return;
   }
-  if (!s.seen.jackgift) { hubSay(['* "Oh, it\'s you! I still have your thank-you."'], () => gift(hi)); return; }
+  if (!s.keys.includes('smask')) { giveMask(['* "Oh! It\'s you again."', '* "I almost forgot to give you something."', ...MASK], hi); return; }   // met him before the mask existed
   hubSay(JACK_LATER[Math.floor(Math.random() * JACK_LATER.length)], hi);
 }
 /* the plaque at the Square Soulcerer's statue: the inscription; spared = flowers and a chalk THANK YOU, killed = cracked, genocide kill = smashed */
@@ -1326,11 +1339,14 @@ function storyFeed(i, t, it) {
   return l1 + '\n' + it.eat + '\n* ' + l3;
 }
 function storyUseSolo(idx) { const it = storyTake(idx); return storyUsePicked(0, 0, it); }
-/* ITEM panel tabs: ST.itab 0 = your items, 1 = BOX I, 2 = BOX II (only the boxes you own) */
-const itemTabs = () => 1 + (cur().boxes || 0);
-const tabList = () => ST.itab ? cur().box[ST.itab - 1] : cur().items;
-const itemOpts = () => ST.itab ? ['TAKE', 'INFO', 'DROP'] : cur().boxes ? ['INFO', 'USE', 'DROP', 'STORE'] : ['INFO', 'USE', 'DROP'];
+/* ITEM panel tabs: ST.itab 0 = your items, 1 = BOX I, 2 = BOX II (only the boxes you own), then KEY (once you own a key item) */
+const hasKeyTab = () => (cur().keys || []).length > 0;   // the KEY tab shows once you own a key item (the last tab)
+const itemTabs = () => 1 + (cur().boxes || 0) + (hasKeyTab() ? 1 : 0);
+const isKeyTab = () => hasKeyTab() && ST.itab == itemTabs() - 1;
+const tabList = () => isKeyTab() ? cur().keys : ST.itab ? cur().box[ST.itab - 1] : cur().items;
+const itemOpts = () => isKeyTab() ? ['INFO'] : ST.itab ? ['TAKE', 'INFO', 'DROP'] : cur().boxes ? ['INFO', 'USE', 'DROP', 'STORE'] : ['INFO', 'USE', 'DROP'];
 function itemInfo(k) {
+  if (isKeyTab()) { const K = KEY_ITEMS[tabList()[k]]; AC && sfxSel(); hubSay('* "' + K.name + '" - Key item\n* ' + K.info); return; }
   const it = ITEMS[tabList()[k]];
   const e = tabList()[k], tn = trinketOf(e) ? ', ' + ITEMS[trinketOf(e)].name : '', kind = it.type == 'weapon' ? 'Weapon, +' + it.atk + ' ATK, DUR ' + durOf(e) + tn : it.type == 'armor' ? 'Armor, +' + it.def + ' DEF, DUR ' + durOf(e) + tn : it.type == 'trinket' ? 'Skill Trinket' : it.type == 'food' ? foodTxt(it) : it.type == 'potion' ? 'Potion, ' + it.short.toLowerCase() : 'Item';
   AC && sfxSel();
@@ -1727,7 +1743,7 @@ const STAT_ROW_Y = 237, ITEM_ROW_Y = 105;   // ATK/DEF + WEAPON/ARMOR rows (move
 const WHO = { x: PAN.x + 30, y: PAN.y + 110, w: PAN.w - 60, h: 200 };
 const whoX = (k, np) => W / 2 + (k - (np - 1) / 2) * 90;
 const OPT_Y = PAN.y + PAN.h - 48, optX = (j, n) => W / 2 + (j - ((n || 3) - 1) / 2) * (n > 3 ? 100 : 120);   // INFO / USE / DROP (/ STORE) row
-const tabX = (k, n) => W / 2 + (k - (n - 1) / 2) * 130;   // ITEM panel tabs: ITEM / BOX I / BOX II
+const tabX = (k, n) => W / 2 + (k - (n - 1) / 2) * (n > 3 ? 108 : 130);   // ITEM panel tabs: ITEM / BOX I / BOX II / KEY (closer together when there are 4)
 const STAND_X = k => 28 + k * 100, STAND_Y = 446, BACK2_X = W / 2;  // hub stands (bottom left), BACK (centred); extra spots go right of BACK (VILLAGES[n].extras, x = their centre)
 const STAND_ROW_Y = 130;                                                  // first row in a stand's menu
 const TRAVEL_ROW_Y = 110, TRAVEL_GAP = 52;                                // TRAVEL list rows
@@ -2086,16 +2102,18 @@ function drawItems() {
   const s = cur(), L0 = PAN.x + 40, y = PAN.y, list = tabList(), nt = itemTabs(), opts = itemOpts();
   if (nt > 1) {   // tabs instead of the title once you own a Storage Box
     panelBox('');
-    ['ITEM', ...BOX_TABS].slice(0, nt).forEach((t, k) => {
+    ['ITEM', ...BOX_TABS.slice(0, s.boxes || 0), ...(hasKeyTab() ? ['KEY'] : [])].forEach((t, k) => {
       const x = tabX(k, nt), on = ST.itab == k;
       txt(t, x, y + 42, on ? 24 : 19, on ? '#fff' : '#666', 'center', 0, true);
-      if (on) { g.fillStyle = '#fff'; g.fillRect(x - 46, y + 52, 92, 3); }
+      if (on) { const uw = nt > 3 ? 80 : 92; g.fillStyle = '#fff'; g.fillRect(x - uw / 2, y + 52, uw, 3); }
     });
   } else panelBox('ITEM');
   if (!list.length) txt(ST.itab ? '* This box is empty.' : '* You have no items.', L0, y + ITEM_ROW_Y, 18, '#bbb', 'left', 0, true);
+  const keyTab = isKeyTab();
   list.forEach((id, k) => {
     const on = ST.pr == k, ry = y + ITEM_ROW_Y + k * 30;
     if (on) soul(L0 - 2, ry - 6, '#19e3ff');
+    if (keyTab) { txt('* ' + KEY_ITEMS[id].name, L0 + 20, ry, 18, on ? '#ff0' : '#fff', 'left', 0, true); txt('Key item', PAN.x + PAN.w - 40, ry, 15, '#c9a640', 'right', 0, true); return; }   // key items: name + a gold tag
     const it = ITEMS[id], tag = it.type == 'weapon' ? '+' + it.atk + ' ATK  DUR ' + durOf(id) : it.type == 'armor' ? '+' + it.def + ' DEF  DUR ' + durOf(id) : it.type == 'food' ? '+' + it.heal + ' HP' + (foodSp(it) ? '  +' + foodSp(it) + ' SP' : '') : it.type == 'trinket' ? 'Skill Trinket' : it.type == 'potion' ? (it.cost ? it.cost + ' SP to drink' : '+' + it.sp + ' SP') : '';
     txt('* ' + it.name, L0 + 20, ry, 18, on ? '#ff0' : '#fff', 'left', 0, true);
     const tr = trinketOf(id);   // gear with a Skill Trinket: a square in the trinket's color right after the name
@@ -2107,7 +2125,7 @@ function drawItems() {
     if (on) soul(x - 46, OPT_Y - 6, '#19e3ff');
     txt(o, x, OPT_Y, 20, on ? '#ff0' : act ? '#fff' : '#555', 'center', 90, true);
   });
-  txt(list.length + ' / ' + (ST.itab ? BOX_CAP : MAX_ITEMS), PAN.x + PAN.w - 24, y + PAN.h - 16, 14, '#888', 'right', 0, true);
+  if (!keyTab) txt(list.length + ' / ' + (ST.itab ? BOX_CAP : MAX_ITEMS), PAN.x + PAN.w - 24, y + PAN.h - 16, 14, '#888', 'right', 0, true);   // key items have no limit
   const sw = nt > 1 ? 'Left / Right: tab    ' : '';
   txt(ST.iopt != null ? 'Left / Right choose    X / B: back' : !list.length ? sw + 'X / B: close' : sw + 'Enter: choose    X / B: close',
     W / 2, y + PAN.h - 16, 13, '#777', 'center', 0, true);
