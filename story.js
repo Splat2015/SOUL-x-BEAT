@@ -625,12 +625,27 @@ function storyAims(k) {
 const potOf = (k, f) => (ST.fight && ST.pot && ST.pot[k] && ST.pot[k][f]) || 0;
 /* Damage taken: boss damage - DEF (LV + armor), never below 1.
    The Soulcerer hits for 7 on the genocide route and 5 on pacifist / neutral (2 less). */
+/* Star Village wiped out (Prism, Pulsar and Maw each killed 3 times, and the Star Soulcerer killed): from then on every mini boss
+   hits for STAR_RAGE more, until you spare anyone (then it's off for good). Evens out the genocide route; CHECK texts stay the same.
+   seen.rage = it started, seen.rageoff = a spare ended it. A save that was already wiped out counts too (off if it has spared anyone outside Star Village). */
+const STAR_RAGE = 3;
+function starRage(s) {
+  if (s.seen.rageoff) return false;
+  if (!s.seen.rage) {
+    const v1 = VILLAGES[1];
+    if (!v1.foes.every(f => s.foes[f.id].k >= 3) || !(s.foes[v1.soulcerer.id].k > 0)) return false;
+    s.seen.rage = 1;
+    if (FOE_IDS.some(id => s.foes[id].sp && !villageFoes(v1).some(f => f.id == id))) s.seen.rageoff = 1;   // spared someone since
+  }
+  return !s.seen.rageoff;
+}
 function storyTaken(k, d) {
   if (!ST.fight) return d;
   if (ST.fight.id == 'dummy') return players[k] && players[k].hp > 1 ? 1 : 0;   // the Training Dummy: 1 damage, never knocks anyone out
   const s = cur(), pl = s.players[k] || s.players[0];
   const sc = VILLAGES[s.village].soulcerer;
   if (sc && ST.fight.id == sc.id && !genoRoute(s)) d -= 2;
+  if (starRage(s) && !(sc && ST.fight.id == sc.id)) d += STAR_RAGE;   // a mini boss, after Star Village was wiped out
   return Math.max(1, d - baseDef(s.lv) - itemDef(pl.armor) - potOf(k, 'def'));   // - DEF Potion
 }
 /* $lug Thug's lucky gold coins (Make It Rain): +1 Beat Coin each, for the whole party, kept even if the fight is lost */
@@ -675,7 +690,7 @@ function storyWin(sp) {
   if (ST.fight && ST.fight.id == 'dummy') return sp ? '* TRAINING COMPLETE!\n* "Great job, recruit! You\'re ready for the real thing."' : '* TRAINING COMPLETE!';   // no rewards, nothing recorded
   const s = cur(), foe = fightFoe(), f = foe && s.foes[foe.id];
   if (!f) return '* YOU WON!';
-  if (sp) f.sp = 1; else f.k = Math.min(3, f.k + 1);
+  if (sp) { if (starRage(s)) s.seen.rageoff = 1; f.sp = 1; } else f.k = Math.min(3, f.k + 1);   // a spare ends the mini bosses' extra ATK for good
   if (s.well.st == 1) s.well.st = 2;   // the well: after a finished fight, Lucaster is heard properly
   shopDealRoll(s);   // Daniel may get a special deal (shop.js)
   ST.fightItems = null;   // won: food eaten / gear swapped in this fight stays that way
