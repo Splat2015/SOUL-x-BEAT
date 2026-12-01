@@ -135,7 +135,7 @@ const VILLAGES = {
       '* You leave Star Village behind.',
       '* The road stretches on for days.\n* The air grows heavier the further you go.',
       '* At last, square rooftops appear on the horizon.',
-      '* You can already hear the new tracks all\n  around you.',
+      '* You can already hear the new retro tracks\n  all around you.',
       '* You arrived at Square Village.',
     ],
   },
