@@ -1339,11 +1339,12 @@ function storyFeed(i, t, it) {
   return l1 + '\n' + it.eat + '\n* ' + l3;
 }
 function storyUseSolo(idx) { const it = storyTake(idx); return storyUsePicked(0, 0, it); }
-/* ITEM panel tabs: ST.itab 0 = your items, 1 = BOX I, 2 = BOX II (only the boxes you own), then KEY (once you own a key item) */
-const hasKeyTab = () => (cur().keys || []).length > 0;   // the KEY tab shows once you own a key item (the last tab)
+/* ITEM panel tabs: ST.itab 0 = your items, then KEY (once you own a key item), then BOX I, BOX II (only the boxes you own) */
+const hasKeyTab = () => (cur().keys || []).length > 0;   // the KEY tab shows once you own a key item (right after ITEM)
 const itemTabs = () => 1 + (cur().boxes || 0) + (hasKeyTab() ? 1 : 0);
-const isKeyTab = () => hasKeyTab() && ST.itab == itemTabs() - 1;
-const tabList = () => isKeyTab() ? cur().keys : ST.itab ? cur().box[ST.itab - 1] : cur().items;
+const isKeyTab = () => hasKeyTab() && ST.itab == 1;
+const tabBox = () => ST.itab - 1 - (hasKeyTab() ? 1 : 0);   // which Storage Box a box tab shows (0 = BOX I)
+const tabList = () => isKeyTab() ? cur().keys : ST.itab ? cur().box[tabBox()] : cur().items;
 const itemOpts = () => isKeyTab() ? ['INFO'] : ST.itab ? ['TAKE', 'INFO', 'DROP'] : cur().boxes ? ['INFO', 'USE', 'DROP', 'STORE'] : ['INFO', 'USE', 'DROP'];
 function itemInfo(k) {
   if (isKeyTab()) { const K = KEY_ITEMS[tabList()[k]]; AC && sfxSel(); hubSay('* "' + K.name + '" - Key item\n* ' + K.info); return; }
@@ -1535,7 +1536,7 @@ function panelPress(c, is) {
   const rows = ST.panel == 'stats' ? statRows().length : tabList().length;   // stats: weapon, weapon's trinket box, armor, armor's trinket box (+ ADD / REMOVE player)
   if (is(L) || is(R)) {
     if (ST.panel == 'stats' && np > 1) { ST.pp = (ST.pp + (is(L) ? np - 1 : 1)) % np; ST.pr = 0; AC && sfxSel(); }
-    else if (ST.panel == 'item' && itemTabs() > 1) { const n = itemTabs(); ST.itab = (ST.itab + (is(L) ? n - 1 : 1)) % n; ST.pr = 0; AC && sfxSel(); }   // ITEM / BOX I / BOX II
+    else if (ST.panel == 'item' && itemTabs() > 1) { const n = itemTabs(); ST.itab = (ST.itab + (is(L) ? n - 1 : 1)) % n; ST.pr = 0; AC && sfxSel(); }   // ITEM / KEY / BOX I / BOX II
   }
   else if (is(U) || is(Dn)) { if (rows > 1) { ST.pr = (ST.pr + (is(U) ? rows - 1 : 1)) % rows; AC && sfxSel(); } }
   else if (is(OK)) {
@@ -2102,7 +2103,7 @@ function drawItems() {
   const s = cur(), L0 = PAN.x + 40, y = PAN.y, list = tabList(), nt = itemTabs(), opts = itemOpts();
   if (nt > 1) {   // tabs instead of the title once you own a Storage Box
     panelBox('');
-    ['ITEM', ...BOX_TABS.slice(0, s.boxes || 0), ...(hasKeyTab() ? ['KEY'] : [])].forEach((t, k) => {
+    ['ITEM', ...(hasKeyTab() ? ['KEY'] : []), ...BOX_TABS.slice(0, s.boxes || 0)].forEach((t, k) => {
       const x = tabX(k, nt), on = ST.itab == k;
       txt(t, x, y + 42, on ? 24 : 19, on ? '#fff' : '#666', 'center', 0, true);
       if (on) { const uw = nt > 3 ? 80 : 92; g.fillStyle = '#fff'; g.fillRect(x - uw / 2, y + 52, uw, 3); }
