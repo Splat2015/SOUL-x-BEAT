@@ -139,6 +139,20 @@ const VILLAGES = {
       '* You arrived at Square Village.',
     ],
   },
+  /* Triangle Village (skeleton, 2026-12-01): 8 mini bosses + the Triangle Soulcerer, all still to come (empty COMING SOON cards).
+     Theme: electronic / synthwave. Opens once Square Village's Soulcerer is beaten (spared or killed). Arrival scene drafted by Claude. */
+  3: {
+    name: 'TRIANGLE VILLAGE', tname: 'Triangle Village',
+    shop: false, slots: 9, soulName: 'TRIANGLE SOULCERER',   // soulName: the locked Soulcerer card before its boss exists
+    foes: [],
+    arrive: [
+      '* You leave Square Village behind.',
+      '* The road climbs up into the hills.\n* The sky turns violet as night falls.',
+      '* Neon triangles glow on the horizon.',
+      '* A low synth hum drifts through the air.',
+      '* You arrived at Triangle Village.',
+    ],
+  },
 };
 const VILLAGE_COUNT = 5;
 /* village n can be traveled to once the previous village's Soulcerer was beaten (spared or killed) */
@@ -1987,6 +2001,13 @@ function drawHub() {
       txt(open ? BOSSES[sc.bi].d : '???', b.cx, b.dy, b.df, dim ? '#555' : BOSSES[sc.bi].dc, 'center', tw, true);
       const lab = !open ? 'LOCKED' : st.sp ? 'SPARED' : gone ? '' : 'FIGHT';
       if (lab) txt(lab, b.cx, b.ly, b.lf, !open ? '#555' : st.sp ? '#ffd23f' : on ? '#fff' : '#888', 'center', tw, true);
+    } else if (v.soulName && k == soulIdx(v)) {   // the Soulcerer's card before its boss exists: dim, with a lock
+      const q = b.sc / .62, cx = b.cx, cy = b.ay + 3 * q;
+      g.save(); g.translate(cx, cy); g.scale(q, q); g.fillStyle = '#aaa'; g.strokeStyle = '#aaa'; g.lineWidth = 3;
+      g.beginPath(); g.arc(0, -2, 8, Math.PI, 0); g.stroke(); g.fillRect(-11, -2, 22, 17); g.restore();
+      txt(v.soulName, b.cx, b.ny, b.big ? 15 : 11, on ? '#ff0' : '#555', 'center', tw, true);
+      txt('???', b.cx, b.dy, b.df, '#555', 'center', tw, true);
+      txt('LOCKED', b.cx, b.ly, b.lf, '#555', 'center', tw, true);
     } else {   // a card slot with no boss yet
       txt('???', b.cx, b.ay + 15 * q, b.big ? 40 : 26, '#555', 'center', tw, true);
       txt('???', b.cx, b.ny, b.nf, on ? '#ff0' : '#888', 'center', tw, true);
