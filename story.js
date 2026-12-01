@@ -1100,6 +1100,7 @@ function pickCard(k) {
     const f = v.foes[k];
     if (s.foes[f.id].k >= 3 && f.id == 'slug' && !s.seen.shades) { takeShades(); return; }   // his glasses are still lying there
     if (s.foes[f.id].k >= 3) { AC && sfxGo(); ST.scr = 'nobody'; ST.nbT = performance.now(); return; }
+    if (s.foes[f.id].sp) { askYesNo('', ['Would you like to rematch', (FOE_NAMES[f.id] || f.id) + '?'], () => startStoryFight(f)); return; }   // a spared mini boss: ask before the rematch
     startStoryFight(f);
   } else if (!soulcererOpen(s)) storyErr('Spare or defeat all ' + ({ 3: 'three', 8: 'eight' }[v.foes.length] || v.foes.length) + ' to face the ' + v.soulcerer.name + '.');
   else {
