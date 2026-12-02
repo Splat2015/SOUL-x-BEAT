@@ -1368,27 +1368,27 @@ function drawDummy(pu,pure,hurt,low,hy){const sk='#c9a36b',   /* keeps its color
    A twitchy, protective robot bug (it): round plated body, three spikes, one glowing iris (no pupil), three V-bent centipede legs.
    Corrupted = pink only; spared = graphite with a lime iris (approved mock-ups: Spider Bot body, V3 legs, S3 spared colors).
    Song: an mp3 (music.js 'tricepod'): "Space Battle" by F-777, 200 BPM, beat 0 at .0556 s, the whole song loops (96 bars).
-   Stats drafted by Claude and approved: EASY, HP 160, ATK 10, DEF 9 (story.js), 38 BC, 105 EXP, 3 SR.
+   Stats drafted by Claude and approved: NORMAL (the user's call), HP 160, ATK 10, DEF 9 (story.js), 38 BC, 105 EXP, 3 SR.
    Its turns are 44 beats (tl), since 200 BPM beats are short. Attacks (one per turn, never the same twice in a row), all pink:
    0 Brood: mini Tricepods crawl slowly across the board from all four sides, one every 2 beats (sometimes two), no warnings.
    1 Spike Volley: it leaps out of sight, then 3 times pokes its head in through the bottom or top of the board (alternating) and fires its
      spikes at once; each spike bounces off the walls 3 times, then flies out. The middle spike is tilted so it zigzags too.
    2 Spider Zip: it crawls along the floor or ceiling of the board and zips across to the other side 4 times, at see-through pink walls
      (warnings only, they never hurt) in random spots; only its body hurts. Two passes per turn.
-   ACTs: Offer Bolt (+35), Hum Along (+25; its next attack is slower), Rattle Spikes (0; its next attack is faster, but one spike comes off
+   ACTs: Offer Bolt (+35), Tickle (+25; its next attack is slower; replaced Hum Along), Rattle Spikes (0; its next attack is faster, but one spike comes off
    for the rest of the fight: the Spike Volley fires two). */
-BOSSES.push({n:'TRICEPOD',d:'EASY',dc:'#7dff3d',hp:160,bpm:200,mp3:'tricepod',off:.0556,introBeats:0,loopBeats:384,song:'Space Battle',artist:'F-777',dmg:10,warn:2,bn:10,rs:200,rn:8,act:35,story:1,tl:44,
+BOSSES.push({n:'TRICEPOD',d:'NORMAL',dc:'#ff0',hp:160,bpm:200,mp3:'tricepod',off:.0556,introBeats:0,loopBeats:384,song:'Space Battle',artist:'F-777',dmg:10,warn:2,bn:10,rs:200,rn:8,act:35,story:1,tl:44,
  intro:'* Tricepod skitters into place.',
  fl:['* Tricepod clicks its claws together.',"* Tricepod's spikes hum with static.",'* Tricepod reaches its little legs up at you.'],
- chk:'* TRICEPOD - 10 ATK 9 DEF\n* DIFFICULTY: EASY\n* A skittish bug-bot. Guards its brood.'});
+ chk:'* TRICEPOD - 10 ATK 9 DEF\n* DIFFICULTY: NORMAL\n* A skittish bug-bot. Guards its brood.'});
 ACTS.push([{n:'Offer Bolt',m:35,an:'tbolt',t:'* You offer Tricepod a shiny bolt.\n* It snatches it and chirps happily!'},
- {n:'Hum Along',m:25,fx:'thum',an:'thum',t:'* You hum along to the synth beat.\n* Tricepod sways, legs tapping.',t2:"* Tricepod's next attack will be slower."},
+ {n:'Tickle',m:25,fx:'thum',an:'thum',t:"* You tickle Tricepod's tiny legs.\n* It wriggles and chirps!",t2:"* Tricepod's next attack will be slower."},
  {n:'Rattle Spikes',m:0,fx:'trattle',an:'trattle',anx:1,t:'* You grab its spikes and rattle them!\n* One comes loose and clatters away!',t2:'* Its next attack will be faster...\n* ...but it only has two spikes left.'}]);
 PUREC.push('#5a5f6b');
 LOWFL.push(["* Tricepod's lens is flickering.",'* Tricepod is limping on two legs.',"* Smoke puffs from Tricepod's vents."]);
 MERCYFL.push('* Tricepod chirps softly.\n* Its legs have stopped twitching.');
 const TCP_BI=BOSSES.length-1;
-/* per fight: tcpSlow / tcpFast (Hum Along / Rattle Spikes, next attack only), tcpSpd (this turn's speed), tcpSpikes (3, or 2 after Rattle Spikes) */
+/* per fight: tcpSlow / tcpFast (Tickle / Rattle Spikes, next attack only), tcpSpd (this turn's speed), tcpSpikes (3, or 2 after Rattle Spikes) */
 let tcpSlow=0,tcpFast=0,tcpSpd=1,tcpSpikes=3,lastTcpAtk=-1;
 const TCP_PK={m:'#ff2e88',d:'#b8005a',dd:'#5c0030',l:'#ffc2de',e:'#ff86bd',ei:'#ffc2de'},TCP_PURE={m:'#5a5f6b',d:'#3e424c',dd:'#1f2228',l:'#c9ced8',e:'#9dff3d',ei:'#dcffb0'};
 /* the minis (attacks): brighter legs so they show on black */
@@ -1429,11 +1429,11 @@ function tcpOut(){if(S!='dodge'||bi!=TCP_BI)return 0;const h=hz.find(q=>q.t=='tc
 function drawTricepod(pure,hurt,low,card){const t=performance.now()/1000,RF=SET.reduceFlash,still=card||RF,lw=low&&!hurt&&!pure,out=card?0:tcpOut();if(out>=1)return;
  const ease=u=>u<0?0:Math.min(1,u/.2)*Math.min(1,(1-u)/.15),uB=card?-1:actAnU('tbolt'),uH=card?-1:actAnU('thum'),uR=card?-1:actAnU('trattle'),eB=ease(uB),eH=ease(uH),eR=ease(uR);
  const fb=bt-Math.floor(bt),bob=still?0:(pure?Math.sin(t*2)*1.5:Math.max(0,1-fb*3)*3),   /* a hop on every beat (calm when spared) */
-  skit=still||pure?0:Math.sin(t*.9)*7*(1-eH)+(lw?Math.sin(t*23)*1.2:0)+(RF?0:Math.sin(t*50)*3*eR)+Math.sin(t*3.2)*9*eH,   /* skitters side to side; Hum Along: a slow sway; Rattle: shakes */
+  skit=still||pure?0:Math.sin(t*.9)*7*(1-eH)+(lw?Math.sin(t*23)*1.2:0)+(RF?0:Math.sin(t*50)*3*eR)+(RF?0:Math.sin(t*18)*4*eH),   /* skitters side to side; Tickle: a giggly wriggle; Rattle: shakes */
   hop=eB*(RF?0:Math.abs(Math.sin(uB*Math.PI*4))*12);   /* Offer Bolt: happy hops. The leap: a crouch, then up and away */
  g.save();g.translate(skit,(card?0:TCP_DY)+bob-hop+(out<0?-out*6:0)+(out>0?-out*out*320:0));const k=card?TCP_CARD:TCP_SC;g.scale(k,k*(out<0?1+out*.12:1));g.translate(-80,card?-95:-150);
  const sp=pure?[1,1,1]:[1,1,tcpSpikes>2?1:0];
- tcpBody({c:pure?TCP_PURE:TCP_PK,ph:still?0:t*(lw?1.2:2.2),spikes:card&&!pure?[1,1,1]:sp,hurt:hurt&&!pure,low:lw,bent:lw&&tcpSpikes>2,lid:pure?.35:eH*.6,glow:eB+(pure?.5:0)});
+ tcpBody({c:pure?TCP_PURE:TCP_PK,ph:still?0:t*(lw?1.2:2.2)*(1+3*eH),spikes:card&&!pure?[1,1,1]:sp,hurt:hurt&&!pure,low:lw,bent:lw&&tcpSpikes>2,lid:pure?.35:eH*.6,glow:eB+(pure?.5:0)});
  if(uR>=.2&&!RF){const f=(uR-.2)/.8;g.save();g.globalAlpha*=1-f;g.translate(108+f*60,58-f*40+f*f*160);g.rotate(f*9);g.fillStyle=TCP_PK.m;g.fill(dp('M-10 4 L0 -30 L10 4 Z'));g.restore()}   /* Rattle Spikes: the loose spike flies off */
  if(uB>=0&&uB<.5&&!RF){const f=uB/.5;g.save();g.globalAlpha*=1-f*f;g.translate(80+(1-f)*70,40-Math.sin(f*Math.PI)*30);g.rotate(f*8);g.fillStyle='#d9dde4';g.fillRect(-6,-3,12,6);g.fillStyle='#9aa1ad';g.fillRect(-2,-6,4,12);g.restore()}   /* Offer Bolt: the bolt tumbles into its claws */
  if(lw&&!RF){for(let q=0;q<3;q++){const d=(t*.45+q/3)%1;g.save();g.globalAlpha*=.45*(1-d);g.fillStyle=TCP_PK.e;g.beginPath();g.arc(116+d*14,52-d*46,5+d*9,0,7);g.fill();g.restore()}}   /* smoke from a vent */
@@ -1510,7 +1510,7 @@ function doFlee(){if(bi==13&&storyFighting()&&typeof TUT_FLEE!='undefined')showC
 const showChain=(l,fn)=>l.length?showMsg(l[0],()=>showChain(l.slice(1),fn)):fn();
 function toMenu(){S='menu';mi=0;if(typeof storyTutLesson=='function'&&storyTutLesson()>=0)mi=storyTutLesson();TXT=curFl;tc=0;if(players.length>1){picks=players.map(()=>null);pk=Math.max(0,players.findIndex(p=>!p.down&&!p.gone))}}
 function startDodge(){if(bi==13&&storyFighting()){if(typeof storyTutDid=='function')storyTutDid(mi);if(tutReact){const r=tutReact;tutReact=null;showChain(r,startDodge);return}if(!tutDodged){tutDodged=1;showChain(TUT_DODGE,startDodge);return}}   /* the tutorial: explain dodging before the first attack */
-dodgeId++;if(neutSulk==2)neutSulk=0;if(bi==8){pancySpd=pancySlow?.8:1;pancyWarn=pancyRush?.6:1;pancySlow=0;pancyRush=0}if(bi==12){sqDuel=sqChal;sqChal=0;sqHit=0}   /* Square Soulcerer: this turn is the duel */if(bi==11){prSpd=prFast&&!prSlow?1.25:prSlow&&!prFast?.75:1;prSlow=0;prFast=0}if(bi==TCP_BI){tcpSpd=tcpFast&&!tcpSlow?1.25:tcpSlow&&!tcpFast?.75:1;tcpSlow=0;tcpFast=0}   /* Tricepod: Hum Along / Rattle Spikes, this turn only */   /* The Pretender: Play Along / Scratch the Paint, this turn only */if(bi==10){trX=null;trLook=null;trQ=trLoud&&!trQuiet?2:trQuiet&&!trLoud?1:0;trQuiet=0;trLoud=0}   /* Tourette Turret: Turn Down / Crank It Up, this turn only (both at once cancel out) */if(bi==9){dkSpd=kiptoSlow?.75:1;dkMad=dariusMad;kiptoSlow=0;dariusMad=0}   /* Darius & Kipto: Scratch Chin / Mess Up Hair, this turn only */   /* Pancy: this turn only, after Straighten Halo / Ruffle Feathers */slugCaught=0;S='dodge';hz=[];dmgNow=dmgAdj;dmgAdj=0;ev=genA(bi,Math.random()<.5);ei=0;tb=(Math.floor(bt/4)+2)*4;players.forEach((p,i)=>{if(!(p.down&&!p.gone)){p.x=spx(i,players.length);p.y=BY+BH/2}p.inv=0;p.dash=0;p.dp=1;p.tr=[];p.rd=0;p.rdp=0})}/* dp=1: the confirm key (often also Dash) may still be held, so a fresh press is needed to dash */
+dodgeId++;if(neutSulk==2)neutSulk=0;if(bi==8){pancySpd=pancySlow?.8:1;pancyWarn=pancyRush?.6:1;pancySlow=0;pancyRush=0}if(bi==12){sqDuel=sqChal;sqChal=0;sqHit=0}   /* Square Soulcerer: this turn is the duel */if(bi==11){prSpd=prFast&&!prSlow?1.25:prSlow&&!prFast?.75:1;prSlow=0;prFast=0}if(bi==TCP_BI){tcpSpd=tcpFast&&!tcpSlow?1.25:tcpSlow&&!tcpFast?.75:1;tcpSlow=0;tcpFast=0}   /* Tricepod: Tickle / Rattle Spikes, this turn only */   /* The Pretender: Play Along / Scratch the Paint, this turn only */if(bi==10){trX=null;trLook=null;trQ=trLoud&&!trQuiet?2:trQuiet&&!trLoud?1:0;trQuiet=0;trLoud=0}   /* Tourette Turret: Turn Down / Crank It Up, this turn only (both at once cancel out) */if(bi==9){dkSpd=kiptoSlow?.75:1;dkMad=dariusMad;kiptoSlow=0;dariusMad=0}   /* Darius & Kipto: Scratch Chin / Mess Up Hair, this turn only */   /* Pancy: this turn only, after Straighten Halo / Ruffle Feathers */slugCaught=0;S='dodge';hz=[];dmgNow=dmgAdj;dmgAdj=0;ev=genA(bi,Math.random()<.5);ei=0;tb=(Math.floor(bt/4)+2)*4;players.forEach((p,i)=>{if(!(p.down&&!p.gone)){p.x=spx(i,players.length);p.y=BY+BH/2}p.inv=0;p.dash=0;p.dp=1;p.tr=[];p.rd=0;p.rdp=0})}/* dp=1: the confirm key (often also Dash) may still be held, so a fresh press is needed to dash */
 function startBattle(){BO=BOSSES[bi];tutDodged=0;tutReact=null;slugLuck=0;saltKill=0;slugMad=0;tangaNoPom=0;tangaAngry=0;tangaPomDrop=null;neutSulk=0;neutDefDrop=0;trQuiet=0;trLoud=0;trQ=0;trDefDrop=0;prSlow=0;prFast=0;prSpd=1;prKnown=0;tcpSlow=0;tcpFast=0;tcpSpd=1;tcpSpikes=3;lastTcpAtk=-1;sqChal=0;sqDuel=0;sqHit=0;BOSSES[10].chk=BOSSES[10].chk.replace(/\d+ DEF/,'8 DEF');pancySlow=0;pancyRush=0;pancySpd=1;pancyWarn=1;BOSSES[7].chk=BOSSES[7].chk.replace(/\d+ DEF/,'7 DEF');if(net.role=='host')netAssign();players=[...Array(mode)].map((_,i)=>mkP(i));if(storyFighting())storySetup(players);if(net.role=='host')players.forEach(p=>{if(p.i)p.rem=1});bhp=BO.hp;spare=0;items=storyFighting()?0:2;turn=0;dmgAdj=0;dmgNow=0;greenTooth=0;stopMusic();curFl=BO.intro+(storyFighting()?storyIntroExtra():'')/* a thief holding your trinket */;flLast=-1;flRep=0;S='intro';introT=performance.now();introSn=0}
 function win(sp){stopMusic();jingle();S='win';tc=0;winInit(sp);if(storyFighting()){winTxt=storyWin(sp);return}const bk='  (Enter: back to boss select)';winTxt=sp?'* YOU WON!\n* You spared '+BO.n+'.\n\n'+bk:'* YOU WON!\n* '+BO.n+' fades away...\n\n'+bk}
 function endAtk(miss){let d=0,q=0;if(!miss){q=atk.bull?atk.bull.q:Math.max(2,Math.abs(atk.x-260)<=6?25:Math.min(24,Math.round(25*(1-(Math.abs(atk.x-260)-6)/254))));d=storyHit(0,q)}
@@ -2296,7 +2296,7 @@ function sfxActAn(id){if(!AC)return;const t=T0();
  if(id=='along'){for(let k=0;k<6;k++)tone(90+k%2*12,t+k*.07,.08,'sawtooth',.07);noise(t+.6,.5,.06,800);return}   /* Play Along: "rrrgh", then a relieved sigh */
  if(id=='scratch'){for(let k=0;k<4;k++)noise(t+k*.06,.05,.18,6000);tone(1200,t+.35,.08,'square',.06,1600);tone(1500,t+.47,.08,'square',.06,2000);return}   /* Scratch the Paint: scratch, then panicked beeps */
  if(id=='tbolt'){tone(1568,t+.3,.08,'square',.05);[1319,1760,2093].forEach((f,k)=>tone(f,t+.55+k*.09,.12,'sine',.08));return}   /* Offer Bolt: tink, happy chirps */
- if(id=='thum'){[220,247,262,247].forEach((f,k)=>tone(f,t+k*.3,.3,'triangle',.08));return}   /* Hum Along: a little hummed bassline */
+ if(id=='thum'){for(let k=0;k<7;k++)tone(1400+(k%2)*500+k*60,t+.1+k*.09,.06,'square',.05);return}   /* Tickle: giggly chirps */
  if(id=='trattle'){for(let k=0;k<6;k++)noise(t+k*.06,.05,.15,3500);tone(1800,t+.5,.08,'square',.06,900);tone(500,t+.9,.12,'square',.07,200);return}   /* Rattle Spikes: rattle, ping, clatter */
  if(id=='polish'){[0,.22,.44].forEach(d=>tone(1300,t+.15+d,.14,'sine',.05,1900));tone(2637,t+1.45,.3,'sine',.08);tone(3520,t+1.53,.25,'sine',.05);return}   /* Polish Speaker: squeak squeak squeak, ding */
  if(id=='quiet'){[880,660,494,370].forEach((f,k)=>tone(f,t+k*.14,.22,'triangle',.12*(1-k*.22)));return}   /* Turn Down: steps down, getting quieter */
@@ -2327,7 +2327,7 @@ function slugAct0(a,d){if(!a.fx)return a;const o={...a};
  else if(a.fx=='along')prSlow=1;       /* The Pretender: next attack slower */
  else if(a.fx=='scratch'){prFast=1;prKnown=1}   /* next attack faster; his secret is out */
  else if(a.fx=='inquiry'&&prKnown){o.m=50;o.adj=-2;o.an='jack';o.t="* You ask again if he's just pretending.\n* This time, The Pretender gives a tiny nod.";o.t2="* The Pretender's ATTACK decreases!"}  /* found out: he admits it (the freeze-and-nod animation + its "oh..." sound) */
- else if(a.fx=='thum')tcpSlow=1;      /* Tricepod: next attack slower */
+ else if(a.fx=='thum')tcpSlow=1;      /* Tricepod (Tickle): next attack slower */
  else if(a.fx=='trattle'){tcpFast=1;if(tcpSpikes<3){o.t='* You rattle its spikes again!\n* Tricepod hisses and skitters back!';o.t2='* Its next attack will be faster!'}tcpSpikes=2}   /* next attack faster; a spike comes off for the rest of the fight */
  else if(a.fx=='quiet')trQuiet=1;      /* Tourette Turret: next attack has fewer shots */
  else if(a.fx=='crank'){trLoud=1;trDefDrop=2;BO.chk=BO.chk.replace(/\d+ DEF/,Math.max(0,8-trDefDrop)+' DEF')}   /* more shots next attack; DEF 8 -> 6 until the fight ends */

@@ -146,7 +146,7 @@ const VILLAGES = {
     shop: false, slots: 9, soulName: 'TRIANGLE SOULCERER',   // soulName: the locked Soulcerer card before its boss exists
     soon: 1,   // still being built: no genocide route here yet (villageGone), so killing Tricepod 3 times doesn't count as wiping the village out
     foes: [
-      { id: 'tricepod', bi: 14, def: 9, bc: 38, exp: 105, sr: 3 },   // Tricepod (2026-12-02): DEF 9, 38 BC, 105 EXP, 3 SR (drafted by Claude, approved; HP 160)
+      { id: 'tricepod', bi: 14, def: 9, bc: 38, exp: 105, sr: 3 },   // Tricepod (2026-12-02, NORMAL): DEF 9, 38 BC, 105 EXP, 3 SR (drafted by Claude, approved; HP 160)
     ],
     arrive: [
       '* You leave Square Village behind.',
