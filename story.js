@@ -236,7 +236,7 @@ const ITEMS_RAW = {
   /* Daniel's new stock once you've traveled to Triangle Village (2026-12-02): the Syntheseizer is the user's weapon; the rest drafted by Claude, approved */
   synth: { name: 'Syntheseizer', type: 'weapon', atk: 10, dur: 40, keys: 1, info: 'A purple keyboard with knobs and a glowing screen. It fights with notes.' },   // keys: the note attack (4 random notes fall onto 4 keys; press the matching arrow as each lands), script.js
   nwind: { name: 'Neon Windbreaker', type: 'armor', def: 7, dur: 45, info: 'A retro jacket with glowing trim. It crackles when you move.' },
-  ssoda: { name: 'Sine Soda', type: 'food', heal: 10, sp: 12, info: 'Fizzes in perfect sine waves.', eat: '* It fizzes. Your ears ring a little.' },
+  ssoda: { name: 'Sine Soda', type: 'food', drink: 1, heal: 10, sp: 12, info: 'Fizzes in perfect sine waves.', eat: '* It fizzes. Your ears ring a little.' },
   pwedge: { name: 'Pizza Wedge', type: 'food', heal: 22, sp: 0, info: 'A perfect triangle of cheese. Still warm.', eat: '* The cheese stretches for miles.' },
   sshades: { name: 'Shattered Shades', type: 'armor', def: 3, dur: 30, info: "Cracked and blurry. You can hardly see out of these things." },   // left behind by $lug Thug (killed 3 times)
   /* Potions (Lucaster, the well in Square Village). Drunk in battle or in the village; cost = SP the drinker pays.
@@ -1256,7 +1256,8 @@ function eatItem(k, pi) {
   s.items.splice(k, 1);
   ST.pr = Math.min(ST.pr, Math.max(0, s.items.length - 1));
   storySave(); if (AC) sfxHeal();
-  hubSay((solo ? '* You ate the ' : '* ' + nm + ' ate the ') + it.name + '.\n' + it.eat + '\n* ' + recLine(solo, nm, hpFull, it.heal, spFull, foodSp(it)));
+  const ate = it.drink ? ' drank the ' : ' ate the ';   // drinks (Sine Soda) are drunk, not eaten
+  hubSay((solo ? '* You' + ate : '* ' + nm + ate) + it.name + '.\n' + it.eat + '\n* ' + recLine(solo, nm, hpFull, it.heal, spFull, foodSp(it)));
 }
 /* drinking a potion in the village: pays its SP cost now; the SP Potion works right away, the others wait for the next fight */
 function drinkItem(k, pi) {
@@ -1391,7 +1392,7 @@ function storyFeed(i, t, it) {
   if (was) { T.down = 0; T.hp = Math.min(T.max, it.heal); T.rev = 0; } else T.hp = Math.min(T.max, T.hp + it.heal);
   if (T.sp != null) T.sp = Math.min(T.spMax, T.sp + foodSp(it));
   sfxPie(was);
-  const l1 = solo ? '* You ate the ' + it.name + '.' : t == i ? '* ' + nm + ' ate the ' + it.name + '.' : '* P' + (i + 1) + ' fed the ' + it.name + ' to ' + nm + '.';
+  const ate = it.drink ? ' drank the ' : ' ate the ', l1 = solo ? '* You' + ate + it.name + '.' : t == i ? '* ' + nm + ate + it.name + '.' : '* P' + (i + 1) + (it.drink ? ' gave the ' : ' fed the ') + it.name + ' to ' + nm + '.';   // drinks are drunk, not eaten
   const l3 = was ? nm + ' gets back up!' : recLine(solo, nm, b4 + it.heal > T.max, it.heal, b4s + foodSp(it) > T.spMax, foodSp(it));
   return l1 + '\n' + it.eat + '\n* ' + l3;
 }
