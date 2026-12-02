@@ -1500,8 +1500,9 @@ function tcpDraw(h){const t=performance.now()/1000;
   tcpBody({c:pkBoss(),legs:0,spikes:tchFired(h)?[0,0,0]:[1,1,h.n>2?1:0],ph:0});g.restore()}
  else if(h.t=='tcs'){const s=tcsAt(h);if(!s)return;g.save();tcpClip();g.translate(s[0],s[1]);g.rotate(s[2]+Math.PI/2);g.translate(0,24);dkF(dp('M-9 4 L0 -26 L9 4 Z'),PINK);dkF(dp('M0 -26 L9 4 L3 4 Z'),pkCol('#b8005a',1));g.restore()}
  else if(h.t=='tcz'){const z=tczPos(h);g.save();tcpClip();
-  h.xs.forEach((w,i)=>{if(z&&i<z.n)return;if(!z&&bt-h.b>1)return;g.globalAlpha=.2;g.fillStyle=PINK;g.fillRect(w-TCZ.wall/2,BY,TCZ.wall,BH);g.globalAlpha=1});   /* the warning walls (never hurt) */
-  if(h.zt!=null&&bt-h.zt<.5&&z){const f=(bt-h.zt)/.5,w=h.xs[z.n-1];g.globalAlpha=.6*(1-f);g.strokeStyle=pkCol('#ffc2de');g.lineWidth=3;[-12,0,12].forEach(o=>{g.beginPath();g.moveTo(w+o,BY+20);g.lineTo(w+o,BY+BH-20);g.stroke()});g.globalAlpha=1}   /* zip streaks */
+  const done=i=>z&&(h.d>0?i<z.n:i>=h.xs.length-z.n);   /* walls it has already zipped at (xs runs left to right, so going left it passes the last ones first) */
+  h.xs.forEach((w,i)=>{if(done(i))return;if(!z&&bt-h.b>1)return;g.globalAlpha=.2;g.fillStyle=PINK;g.fillRect(w-TCZ.wall/2,BY,TCZ.wall,BH);g.globalAlpha=1});   /* the warning walls (never hurt) */
+  if(h.zt!=null&&bt-h.zt<.5&&z){const f=(bt-h.zt)/.5,w=h.xs[h.d>0?z.n-1:h.xs.length-z.n];g.globalAlpha=.6*(1-f);g.strokeStyle=pkCol('#ffc2de');g.lineWidth=3;[-12,0,12].forEach(o=>{g.beginPath();g.moveTo(w+o,BY+20);g.lineTo(w+o,BY+BH-20);g.stroke()});g.globalAlpha=1}   /* zip streaks */
   if(z){const k=TCZ.sc;g.translate(z.x,z.top?BY+2:BY+BH-2);g.scale(h.d<0?-k:k,z.top?-k:k);g.translate(-80,-149);tcpBody({c:pkBoss(),ph:(bt-h.b)*2,spikes:[1,1,tcpSpikes>2?1:0]})}
   g.restore()}}
 /* attack colors: pink, or purple when the fight is poisoned (pkCol) */
