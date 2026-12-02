@@ -144,7 +144,10 @@ const VILLAGES = {
   3: {
     name: 'TRIANGLE VILLAGE', tname: 'Triangle Village',
     shop: false, slots: 9, soulName: 'TRIANGLE SOULCERER',   // soulName: the locked Soulcerer card before its boss exists
-    foes: [],
+    soon: 1,   // still being built: no genocide route here yet (villageGone), so killing Tricepod 3 times doesn't count as wiping the village out
+    foes: [
+      { id: 'tricepod', bi: 14, def: 9, bc: 38, exp: 105, sr: 3 },   // Tricepod (2026-12-02): DEF 9, 38 BC, 105 EXP, 3 SR (drafted by Claude, approved; HP 160)
+    ],
     arrive: [
       '* You leave Square Village behind.',
       '* The road climbs up into the hills.\n* The sky turns violet as night falls.',
@@ -213,7 +216,7 @@ const potionRoast = sr => [
   '* "HAHAHAHA! You walked up to a POTION stand\n* with ZERO Soul Relics?!"\n* "You have to be joking me."',
   "* \"Come back when you're a little...\n* hmm, RICHER!\"",
 ];   // HP a downed player comes back with after a won (or fled) fight
-const FOE_IDS = ['prism', 'pulsar', 'maw', 'star', 'racer', 'tanga', 'slug', 'neutlin', 'pancy', 'darius', 'turret', 'pretender', 'square'];
+const FOE_IDS = ['prism', 'pulsar', 'maw', 'star', 'racer', 'tanga', 'slug', 'neutlin', 'pancy', 'darius', 'turret', 'pretender', 'square', 'tricepod'];
 
 /* Items. type: 'weapon' | 'armor' | 'food' | 'potion' | 'trinket'. Shop stock and prices are in shop.js. */
 /* dur = DUR (durability): a weapon loses 1 per attack, armor loses 1 per hit taken; at 0 it breaks (slot becomes none). */
@@ -550,7 +553,7 @@ function storyHit(k, d) {
 /* Enemies carrying a trinket get its ability: Poison = its hits poison the player (3 damage at the end of each of 3 turns, never below 1 HP);
    Speed = each attack you press has a 15% chance to be dodged. */
 const FOE_POISON_DMG = 3, FOE_DODGE = .15;
-const FOE_NAMES = { dummy: 'The Training Dummy', prism: 'Prism', pulsar: 'Pulsar', maw: 'Maw', star: 'The Star Soulcerer', racer: 'Racer', tanga: 'Tanga', slug: '$lug Thug', neutlin: 'Neutlin', pancy: 'Pancy', darius: 'Darius & Kipto', turret: 'Tourette Turret', pretender: 'The Pretender', square: 'The Square Soulcerer' };
+const FOE_NAMES = { dummy: 'The Training Dummy', prism: 'Prism', pulsar: 'Pulsar', maw: 'Maw', star: 'The Star Soulcerer', racer: 'Racer', tanga: 'Tanga', slug: '$lug Thug', neutlin: 'Neutlin', pancy: 'Pancy', darius: 'Darius & Kipto', turret: 'Tourette Turret', pretender: 'The Pretender', square: 'The Square Soulcerer', tricepod: 'Tricepod' };
 const storyDodgeMsg = () => ST.fight && ST.fight.id == 'dummy' ? '* The Training Dummy can\'t take any more!\n* "Easy there! I\'m for practice, not for keeps!"' : '* ' + (ST.fight && FOE_NAMES[ST.fight.id] || 'It') + ' dodged!';
 function storyFoePoison(p) { if (ST.fight && ST.fight.tr == 'poison') p.pois = POISON_TURNS; }   // called when a hit lands on player p
 /* Thorns Trinket: when a hit lands on a wearer, the enemy takes 2 damage right away (the text comes at the end of the turn) */

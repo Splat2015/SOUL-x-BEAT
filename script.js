@@ -1105,6 +1105,7 @@ else if(k==1){let lp=null;const tg=q=>{if(q!=null)return{x:BX+BW*(q%2?.78:.22)+(
 else if(k==2){const N=p2?10:8,gp=p2?3:4,gap=p2?84:100/* widened (user): was 74 / 62 */,sw=p2?1.7:2,d0=r()<.5?1:-1;for(let j=0;j<N;j++)e.push({b:1+gp*j,t:'qcp',dir:j%2?-d0:d0,gy:BY+30+r()*(BH-60-gap),gap,sw})}
 else{const bn=p2?4:3;for(let f=2;f<=32;f++){if(!p2&&!((f%16)>=8||f%2==0))continue;const P=sqGemPath(Math.PI/2+(r()-.5)*1.7,bn);e.push({b:f-1,t:'qcj',P,L:sqCum(P)})}}}][i];   /* Crank It Up: a second beam from the same stop */
 if(i==13){for(let k=1;k<8;k++)for(let j=0;j<3;j++)e.push({b:k*4+j*1.3,t:'b',x:BX+BW+12,y:BY+20+r()*(BH-40),vx:-D.rs,vy:0,r:7});return e.sort((a,b)=>a.b-b.b)}   /* the Training Dummy: only pellets that travel to the left */
+if(i==TCP_BI){tcpGen(e,r);return e.sort((a,b)=>a.b-b.b)}   /* Tricepod */
 if((uniq||D.story)&&uq)uq();else for(let k=1;k<8;k++){const B=k*4,p=Math.floor(r()*5);
 if(p==0){vb(B,rx());vb(B+2,rx());if(i>1)vb(B+1,rx())}
 else if(p==1){hb(B,ry());hb(B+2,ry());if(i)vb(B+1,rx())}
@@ -1363,6 +1364,143 @@ function drawDummy(pu,pure,hurt,low,hy){const sk='#c9a36b',   /* keeps its color
  else [-9,9].forEach(ex=>{g.beginPath();g.arc(ex,-44,4,0,7);g.fill();g.fillStyle='#6b5233';g.beginPath();g.arc(ex-1,-45,1.2,0,7);g.fill();g.fillStyle='#2a1d12'});   /* button eyes */
  g.setLineDash([3,3]);g.beginPath();if(low&&!pure)g.arc(0,-24,7,Math.PI+.4,-.4);else g.arc(0,-34,9,.3,Math.PI-.3);g.stroke();g.setLineDash([]);   /* stitched smile (wobbly when low) */
  g.restore();g.lineCap='butt'}
+/* ---------- TRICEPOD (Triangle Village mini boss 1, story only, bi 14), 2026-12-02 ----------
+   A twitchy, protective robot bug (it): round plated body, three spikes, one glowing iris (no pupil), three V-bent centipede legs.
+   Corrupted = pink only; spared = graphite with a lime iris (approved mock-ups: Spider Bot body, V3 legs, S3 spared colors).
+   Song: an mp3 (music.js 'tricepod'): "Space Battle" by F-777, 200 BPM, beat 0 at .0556 s, the whole song loops (96 bars).
+   Stats drafted by Claude and approved: EASY, HP 160, ATK 10, DEF 9 (story.js), 38 BC, 105 EXP, 3 SR.
+   Its turns are 44 beats (tl), since 200 BPM beats are short. Attacks (one per turn, never the same twice in a row), all pink:
+   0 Brood: mini Tricepods crawl slowly across the board from all four sides, one every 2 beats (sometimes two), no warnings.
+   1 Spike Volley: it leaps out of sight, then 3 times pokes its head in through the bottom or top of the board (alternating) and fires its
+     spikes at once; each spike bounces off the walls 3 times, then flies out. The middle spike is tilted so it zigzags too.
+   2 Spider Zip: it crawls along the floor or ceiling of the board and zips across to the other side 4 times, at see-through pink walls
+     (warnings only, they never hurt) in random spots; only its body hurts. Two passes per turn.
+   ACTs: Offer Bolt (+35), Hum Along (+25; its next attack is slower), Rattle Spikes (0; its next attack is faster, but one spike comes off
+   for the rest of the fight: the Spike Volley fires two). */
+BOSSES.push({n:'TRICEPOD',d:'EASY',dc:'#7dff3d',hp:160,bpm:200,mp3:'tricepod',off:.0556,introBeats:0,loopBeats:384,song:'Space Battle',artist:'F-777',dmg:10,warn:2,bn:10,rs:200,rn:8,act:35,story:1,tl:44,
+ intro:'* Tricepod skitters into place.',
+ fl:['* Tricepod clicks its claws together.',"* Tricepod's spikes hum with static.",'* Tricepod reaches its little legs up at you.'],
+ chk:'* TRICEPOD - 10 ATK 9 DEF\n* DIFFICULTY: EASY\n* A skittish bug-bot. Guards its brood.'});
+ACTS.push([{n:'Offer Bolt',m:35,an:'tbolt',t:'* You offer Tricepod a shiny bolt.\n* It snatches it and chirps happily!'},
+ {n:'Hum Along',m:25,fx:'thum',an:'thum',t:'* You hum along to the synth beat.\n* Tricepod sways, legs tapping.',t2:"* Tricepod's next attack will be slower."},
+ {n:'Rattle Spikes',m:0,fx:'trattle',an:'trattle',anx:1,t:'* You grab its spikes and rattle them!\n* One comes loose and clatters away!',t2:'* Its next attack will be faster...\n* ...but it only has two spikes left.'}]);
+PUREC.push('#5a5f6b');
+LOWFL.push(["* Tricepod's lens is flickering.",'* Tricepod is limping on two legs.',"* Smoke puffs from Tricepod's vents."]);
+MERCYFL.push('* Tricepod chirps softly.\n* Its legs have stopped twitching.');
+const TCP_BI=BOSSES.length-1;
+/* per fight: tcpSlow / tcpFast (Hum Along / Rattle Spikes, next attack only), tcpSpd (this turn's speed), tcpSpikes (3, or 2 after Rattle Spikes) */
+let tcpSlow=0,tcpFast=0,tcpSpd=1,tcpSpikes=3,lastTcpAtk=-1;
+const TCP_PK={m:'#ff2e88',d:'#b8005a',dd:'#5c0030',l:'#ffc2de',e:'#ff86bd',ei:'#ffc2de'},TCP_PURE={m:'#5a5f6b',d:'#3e424c',dd:'#1f2228',l:'#c9ced8',e:'#9dff3d',ei:'#dcffb0'};
+/* the minis (attacks): brighter legs so they show on black */
+const TCP_MINI={m:'#ff2e88',d:'#ff5a95',dd:'#e0306f',l:'#ffd0e0',e:'#ff86bd',ei:'#ffc2de'};
+const TCP_SC=1,TCP_DY=85,TCP_CARD=1.25;   /* battle: feet (design y 150) just above the board; cards: 1.25 (the cards draw at about a quarter size) */
+const TCP_BODY='M80 50 C114 50 130 72 130 96 C130 118 112 128 80 128 C48 128 30 118 30 96 C30 72 46 50 80 50 Z';
+const TCP_SPK=[[52,58,-32,1],[80,50,0,1.2],[108,58,32,1]];   /* left, middle, right spike: base x, y, tilt, size (design coords) */
+/* one Tricepod in design coords (160 x 160 box, feet on y 149, body centre 80,89). o: {c palette, legs 0/1, spikes [left, mid, right] shown,
+   hurt, low, ph leg phase (beats), lid 0..1 (iris squint), glow 0..1 (bright iris), bent (low HP: right spike bent over)} */
+function tcpBody(o){const c=o.c,ph=o.ph||0;g.lineCap='round';g.lineJoin='round';
+ if(o.legs!==0)[[40,113,-1],[80,127,0],[120,113,1]].forEach(([hx,hy,d],li)=>{const lift=Math.max(0,Math.sin((ph+li/3)*Math.PI*2))*3,
+   K=d?[hx+d*22,128-lift]:[hx+10,hy+10-lift],F=d?[hx+d*6,149-lift*.6]:[hx+2,149-lift*.6],w0=4.4;let k=0;
+  [[[hx,hy],K],[K,F]].forEach(([A,B])=>{for(let j=0;j<2;j++,k++){const P=u=>[A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u],p=P(j/2+.02),q=P((j+1)/2-.02),w=w0*(1-k/4*.5);
+   g.strokeStyle=k%2?c.dd:c.d;g.lineWidth=w;g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke();
+   if(j){const m=P(.5);g.fillStyle=c.l;g.beginPath();g.arc(m[0],m[1],w*.5,0,7);g.fill()}}});
+  g.fillStyle=c.l;g.beginPath();g.arc(K[0],K[1],w0*.75,0,7);g.fill();
+  const an=Math.atan2(F[1]-K[1],F[0]-K[0]),hk=d||1;g.save();g.translate(F[0],F[1]);g.rotate(an);g.beginPath();g.moveTo(-1,-w0*.35);g.quadraticCurveTo(6,0,7,5*hk);g.quadraticCurveTo(3,2*hk,-1,w0*.35);g.closePath();g.fill();g.restore();   /* claw, hooked inward */
+  g.beginPath();g.arc(hx,hy+1,3.5,0,7);g.fill()});   /* hip */
+ TCP_SPK.forEach(([x,y,r,k],i)=>{if(o.spikes&&!o.spikes[i])return;if(i==2&&o.bent){x=110;y=62;r=62;k=.9}
+  g.save();g.translate(x,y);g.rotate(r*Math.PI/180);g.scale(k,k);dkF(dp('M-10 4 L0 -30 L10 4 Z'),c.m);dkF(dp('M0 -30 L10 4 L3 4 Z'),c.d);g.fillStyle=c.dd;g.fillRect(-12,0,24,6);g.restore()});
+ if(o.spikes&&!o.spikes[2]){g.save();g.translate(108,58);g.rotate(32*Math.PI/180);g.fillStyle=c.dd;g.fillRect(-12,0,24,6);g.fillStyle=c.d;g.fillRect(-5,-3,10,4);g.restore()}   /* the empty socket */
+ const B=dp(TCP_BODY);dkF(B,c.m);g.save();g.clip(B);dkF(dp('M118 66 C134 84 134 112 116 128 L140 140 L140 60 Z'),c.d);
+ dkF(dp('M20 108 Q80 118 140 108 L140 113 Q80 123 20 113 Z'),c.dd);dkF(dp('M20 76 Q80 66 140 76 L140 80 Q80 70 20 80 Z'),c.dd);
+ g.fillStyle=c.dd;for(let k=0;k<3;k++){g.fillRect(100,84+k*6,16,3);g.fillRect(44,84+k*6,16,3)}g.restore();   /* armor bands, side vents */
+ g.fillStyle=c.l;[[40,114],[60,118],[100,118],[120,114]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,2.2,0,7);g.fill()});   /* rivets */
+ g.save();g.globalAlpha*=.25;g.fillStyle='#fff';g.beginPath();g.ellipse(58,68,11,5,-25*Math.PI/180,0,7);g.fill();g.restore();
+ if(o.low){g.strokeStyle=c.dd;g.lineWidth=2;g.stroke(dp('M100 60 l6 10 l-4 4 l7 12 M44 100 l8 -4 l3 8 l9 -2'))}   /* cracked plating */
+ const r=16;g.save();g.globalAlpha*=.2+.25*(o.glow||0);g.fillStyle=c.l;g.beginPath();g.arc(80,88,r+10,0,7);g.fill();g.restore();
+ g.fillStyle=c.dd;g.beginPath();g.arc(80,88,r+5,0,7);g.fill();g.fillStyle=c.d;for(let k=0;k<6;k++){const a=k*Math.PI/3+Math.PI/6;g.beginPath();g.arc(80+Math.cos(a)*(r+2.5),88+Math.sin(a)*(r+2.5),1.4,0,7);g.fill()}   /* bezel + bolts */
+ const sq=1-.55*(o.lid||0);g.save();g.translate(80,88);g.scale(1,sq);g.fillStyle=c.e;g.beginPath();g.arc(0,0,r,0,7);g.fill();g.fillStyle=c.ei;g.beginPath();g.arc(0,0,r*.62,0,7);g.fill();   /* the iris (no pupil) */
+ if(o.hurt){g.globalAlpha*=.55;g.fillStyle='#fff';g.beginPath();g.arc(0,0,r,0,7);g.fill();g.globalAlpha/=.55}
+ if(o.low){g.save();g.globalAlpha*=.4;g.fillStyle=c.dd;g.beginPath();g.arc(0,0,r,0,7);g.fill();g.restore();g.strokeStyle=c.dd;g.lineWidth=1.6;g.stroke(dp('M-3 -16 l3 10 l-5 6 l4 8'))}
+ g.fillStyle='#fff';g.beginPath();g.arc(-r*.4,-r*.42,3,0,7);g.fill();g.globalAlpha*=.7;g.beginPath();g.arc(r*.35,r*.4,1.4,0,7);g.fill();g.restore();
+ if(o.hurt)dkF(dp('M124 70 l8 -6 l-3 7 l7 -2 l-9 8 Z M34 74 l-8 -5 l3 7 l-7 -1 l9 7 Z'),c.l);   /* sparks */
+ g.lineCap='butt';g.lineJoin='miter'}
+/* how far it has leapt out of the battle (Spike Volley / Spider Zip): 0 = home, 1 = gone. A 'tcj' marker starts each of those turns. */
+function tcpOut(){if(S!='dodge'||bi!=TCP_BI)return 0;const h=hz.find(q=>q.t=='tcj');if(!h)return 0;const a=bt-h.b;return a<.35?-a/.35:Math.min(1,(a-.35)/.9)}
+function drawTricepod(pure,hurt,low,card){const t=performance.now()/1000,RF=SET.reduceFlash,still=card||RF,lw=low&&!hurt&&!pure,out=card?0:tcpOut();if(out>=1)return;
+ const ease=u=>u<0?0:Math.min(1,u/.2)*Math.min(1,(1-u)/.15),uB=card?-1:actAnU('tbolt'),uH=card?-1:actAnU('thum'),uR=card?-1:actAnU('trattle'),eB=ease(uB),eH=ease(uH),eR=ease(uR);
+ const fb=bt-Math.floor(bt),bob=still?0:(pure?Math.sin(t*2)*1.5:Math.max(0,1-fb*3)*3),   /* a hop on every beat (calm when spared) */
+  skit=still||pure?0:Math.sin(t*.9)*7*(1-eH)+(lw?Math.sin(t*23)*1.2:0)+(RF?0:Math.sin(t*50)*3*eR)+Math.sin(t*3.2)*9*eH,   /* skitters side to side; Hum Along: a slow sway; Rattle: shakes */
+  hop=eB*(RF?0:Math.abs(Math.sin(uB*Math.PI*4))*12);   /* Offer Bolt: happy hops. The leap: a crouch, then up and away */
+ g.save();g.translate(skit,(card?0:TCP_DY)+bob-hop+(out<0?-out*6:0)+(out>0?-out*out*320:0));const k=card?TCP_CARD:TCP_SC;g.scale(k,k*(out<0?1+out*.12:1));g.translate(-80,card?-95:-150);
+ const sp=pure?[1,1,1]:[1,1,tcpSpikes>2?1:0];
+ tcpBody({c:pure?TCP_PURE:TCP_PK,ph:still?0:t*(lw?1.2:2.2),spikes:card&&!pure?[1,1,1]:sp,hurt:hurt&&!pure,low:lw,bent:lw&&tcpSpikes>2,lid:pure?.35:eH*.6,glow:eB+(pure?.5:0)});
+ if(uR>=.2&&!RF){const f=(uR-.2)/.8;g.save();g.globalAlpha*=1-f;g.translate(108+f*60,58-f*40+f*f*160);g.rotate(f*9);g.fillStyle=TCP_PK.m;g.fill(dp('M-10 4 L0 -30 L10 4 Z'));g.restore()}   /* Rattle Spikes: the loose spike flies off */
+ if(uB>=0&&uB<.5&&!RF){const f=uB/.5;g.save();g.globalAlpha*=1-f*f;g.translate(80+(1-f)*70,40-Math.sin(f*Math.PI)*30);g.rotate(f*8);g.fillStyle='#d9dde4';g.fillRect(-6,-3,12,6);g.fillStyle='#9aa1ad';g.fillRect(-2,-6,4,12);g.restore()}   /* Offer Bolt: the bolt tumbles into its claws */
+ if(lw&&!RF){for(let q=0;q<3;q++){const d=(t*.45+q/3)%1;g.save();g.globalAlpha*=.45*(1-d);g.fillStyle=TCP_PK.e;g.beginPath();g.arc(116+d*14,52-d*46,5+d*9,0,7);g.fill();g.restore()}}   /* smoke from a vent */
+ g.restore()}
+
+/* ---------- Tricepod's attacks ---------- */
+const TCM={sc:.3,v:37.5,r:12},TCH={sc:.8,rise:1,hold:1,duck:1,v:90,hit:8,len:24},TCZ={sc:.45,v:48,wall:44};   /* minis / head + spikes (px per beat) / spider zip */
+const tcpTL=()=>(BOSSES[TCP_BI].tl);
+function tcpGen(e,r){const opts=[0,1,2].filter(k=>k!==lastTcpAtk),k=opts[Math.floor(r()*opts.length)],sp=tcpSpd,TL2=tcpTL();lastTcpAtk=k;
+ if(k==0){const last={h:[],v:[]};let side=-1;
+  for(let b=0;b<=TL2-8;b+=2/sp){const n=r()<.3?2:1;for(let j=0;j<n;j++){let sd;do sd=Math.floor(r()*4);while(sd==side);side=sd;
+   const ax=sd<2?'h':'v',lo=sd<2?BY+22:BX+22,hi=sd<2?BY+BH-22:BX+BW-22;let lane,t=0;do{lane=lo+r()*(hi-lo);t++}while(t<30&&last[ax].some(l=>Math.abs(l-lane)<60));
+   last[ax].push(lane);if(last[ax].length>3)last[ax].shift();e.push({b,t:'tcm',sd,lane,sp,ph:r()})}}}
+ else if(k==1){e.push({b:0,t:'tcj'});let top=r()<.5;for(let j=0;j<3;j++){e.push({b:2+13*j,t:'tch',top:top?1:0,x:BX+80+r()*(BW-160),sp,tilt:r()<.5?1:-1,n:tcpSpikes});top=!top}}
+ else{e.push({b:0,t:'tcj'});const dur=(BW+100)/(TCZ.v*sp);
+  for(let j=0,b=2;j<2&&b+dur<=TL2+1;j++,b+=dur+3){const xs=[];let t=0;while(xs.length<4&&t<200){const x=BX+80+r()*(BW-160);if(xs.every(q=>Math.abs(q-x)>=90))xs.push(x);t++}
+   xs.sort((a,c)=>a-c);e.push({b,t:'tcz',d:r()<.5?1:-1,top:r()<.5?1:0,xs,sp})}}}
+/* minis: centre at age a (null once it is off the board) */
+function tcmPos(h){const a=bt-h.b,d=a*TCM.v*h.sp-24,sd=h.sd;if(a<0)return null;const span=(sd<2?BW:BH)+48;if(d>span)return null;
+ return sd==0?[BX+d,h.lane]:sd==1?[BX+BW-d,h.lane]:sd==2?[h.lane,BY+d]:[h.lane,BY+BH-d]}
+/* the head: how far it pokes in (0..1), and whether its spikes are still on */
+function tchShow(h){const a=(bt-h.b)*h.sp,T=TCH;if(a<0)return 0;if(a<T.rise)return a/T.rise;if(a<T.rise+T.hold)return 1;const u=(a-T.rise-T.hold)/T.duck;return u<1?1-u:0}
+const tchFired=h=>(bt-h.b)*h.sp>=TCH.rise+TCH.hold;
+/* design point (x,y) of the head -> screen; the head's design y 112 sits on the board edge when fully out */
+function tchPt(h,x,y){const s=tchShow(h),k=TCH.sc,off=(112-y)*k-(1-s)*98*k;return[h.x+(x-80)*k,h.top?BY+off:BY+BH-off]}
+/* a spike's path: start, angle; it bounces off the walls 3 times, then flies out through the next wall */
+function tcsPath(x,y,ang){const P=[[x,y]];let dx=Math.cos(ang),dy=Math.sin(ang);const L=BX+4,R=BX+BW-4,T=BY+4,Bt=BY+BH-4;
+ for(let n=0;n<4;n++){const tx=dx>0?(R-x)/dx:dx<0?(L-x)/dx:1e9,ty=dy>0?(Bt-y)/dy:dy<0?(T-y)/dy:1e9,t=Math.min(tx,ty);x+=dx*t;y+=dy*t;
+  if(n==3){P.push([x+dx*60,y+dy*60]);break}P.push([x,y]);if(tx<ty)dx=-dx;else dy=-dy}
+ const L2=[0];for(let i=1;i<P.length;i++)L2.push(L2[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return{P,L:L2}}
+function tcsAt(h){const d=(bt-h.b)*TCH.v*h.sp,{P,L}=h;if(d>=L[L.length-1])return null;let i=1;while(L[i]<d)i++;const u=(d-L[i-1])/(L[i]-L[i-1]),A=P[i-1],B=P[i];return[A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u,Math.atan2(B[1]-A[1],B[0]-A[0])]}
+/* spider zip: x, and whether it is on the ceiling, at age a (null once it has crawled out) */
+function tczPos(h){const a=bt-h.b;if(a<0)return null;const x0=h.d>0?BX-50:BX+BW+50,x=x0+h.d*a*TCZ.v*h.sp;if(h.d>0?x>BX+BW+50:x<BX-50)return null;
+ const n=h.xs.filter(w=>h.d>0?x>=w:x<=w).length;return{x,top:(h.top+n)%2==1,n}}
+/* update (sounds, spawning spikes, ending) */
+function tcpUpd(h,age){
+ if(h.t=='tcj'){if(!h.s0){h.s0=1;tone(220,T0(),.3,'square',.08,880);noise(T0()+.05,.2,.08,2500)}}   /* boing */
+ else if(h.t=='tcm'){if(!tcmPos(h)&&bt-h.b>1)h.dead=1}
+ else if(h.t=='tch'){const a=age*h.sp;if(a>=.05&&!h.s0){h.s0=1;noise(T0(),.15,.12,900);tone(300,T0(),.12,'square',.06,600)}
+  if(tchFired(h)&&!h.s1){h.s1=1;noise(T0(),.18,.2,2600);tone(900,T0(),.12,'sawtooth',.08,300);
+   const ids=h.n>2?[0,1,2]:[0,1],dir=h.top?1:-1;
+   ids.forEach(i=>{const[x,y,tilt]=TCP_SPK[i],tip=tchPt(h,x,y-14),a2=(dir>0?90:-90)+(i==1?14*h.tilt:dir>0?-tilt:tilt);const{P,L}=tcsPath(tip[0],tip[1],a2*Math.PI/180);hz.push({t:'tcs',b:bt,P,L,sp:h.sp})})}
+  if(a>=TCH.rise+TCH.hold+TCH.duck)h.dead=1}
+ else if(h.t=='tcs'){const n=h.P.length,d=(bt-h.b)*TCH.v*h.sp;for(let i=1;i<n-1;i++)if(d>=h.L[i]&&!(h.hit>=i)){h.hit=i;tone(1400-i*200,T0(),.05,'square',.04)}if(!tcsAt(h))h.dead=1}   /* a tink at each wall */
+ else if(h.t=='tcz'){const p=tczPos(h);if(!p){if(bt-h.b>1)h.dead=1;return}if(p.n>(h.zn||0)){h.zn=p.n;h.zt=bt;tone(300,T0(),.12,'sawtooth',.08,1800);noise(T0(),.08,.1,4000)}}}   /* zip! */
+const tcpUpdT=['tcj','tcm','tch','tcs','tcz'];
+/* collisions: 7 = half the soul */
+function tcpHit(h,p){
+ if(h.t=='tcm'){const c=tcmPos(h);if(c&&Math.hypot(p.x-c[0],p.y-c[1])<TCM.r+5)hurt(p)}
+ else if(h.t=='tch'){if(tchShow(h)>.3){const[cx,cy]=tchPt(h,80,89),k=TCH.sc;if(((p.x-cx)/(50*k+6))**2+((p.y-cy)/(40*k+6))**2<1)hurt(p)}}
+ else if(h.t=='tcs'){const s=tcsAt(h);if(s){const c=Math.cos(s[2]),n=Math.sin(s[2]);if(segDist(p.x,p.y,{x1:s[0]-c*TCH.len,y1:s[1]-n*TCH.len,x2:s[0],y2:s[1]})<TCH.hit)hurt(p)}}
+ else if(h.t=='tcz'){const z=tczPos(h);if(z){const k=TCZ.sc,cy=z.top?BY+2+(149-89)*k:BY+BH-2-(149-89)*k;if(((p.x-z.x)/(50*k+6))**2+((p.y-cy)/(40*k+6))**2<1)hurt(p)}}}
+/* drawing (inside the board) */
+function tcpClip(){g.beginPath();g.rect(BX+2,BY+2,BW-4,BH-4);g.clip()}
+function tcpDraw(h){const t=performance.now()/1000;
+ if(h.t=='tcm'){const c=tcmPos(h);if(!c)return;g.save();tcpClip();g.translate(c[0],c[1]+(SET.reduceFlash?0:Math.abs(Math.sin((bt-h.b)*Math.PI))*-1.5));g.scale(TCM.sc,TCM.sc);g.translate(-80,-89);
+  tcpBody({c:pkMini(),ph:(bt-h.b)*1.5+h.ph,spikes:[1,1,1]});g.restore()}
+ else if(h.t=='tch'){const s=tchShow(h);if(s<=0)return;g.save();tcpClip();const[x0,y0]=tchPt(h,0,0),k=TCH.sc;g.translate(x0,y0);g.scale(k,h.top?-k:k);
+  tcpBody({c:pkBoss(),legs:0,spikes:tchFired(h)?[0,0,0]:[1,1,h.n>2?1:0],ph:0});g.restore()}
+ else if(h.t=='tcs'){const s=tcsAt(h);if(!s)return;g.save();tcpClip();g.translate(s[0],s[1]);g.rotate(s[2]+Math.PI/2);g.translate(0,24);dkF(dp('M-9 4 L0 -26 L9 4 Z'),PINK);dkF(dp('M0 -26 L9 4 L3 4 Z'),pkCol('#b8005a',1));g.restore()}
+ else if(h.t=='tcz'){const z=tczPos(h);g.save();tcpClip();
+  h.xs.forEach((w,i)=>{if(z&&i<z.n)return;if(!z&&bt-h.b>1)return;g.globalAlpha=.2;g.fillStyle=PINK;g.fillRect(w-TCZ.wall/2,BY,TCZ.wall,BH);g.globalAlpha=1});   /* the warning walls (never hurt) */
+  if(h.zt!=null&&bt-h.zt<.5&&z){const f=(bt-h.zt)/.5,w=h.xs[z.n-1];g.globalAlpha=.6*(1-f);g.strokeStyle=pkCol('#ffc2de');g.lineWidth=3;[-12,0,12].forEach(o=>{g.beginPath();g.moveTo(w+o,BY+20);g.lineTo(w+o,BY+BH-20);g.stroke()});g.globalAlpha=1}   /* zip streaks */
+  if(z){const k=TCZ.sc;g.translate(z.x,z.top?BY+2:BY+BH-2);g.scale(h.d<0?-k:k,z.top?-k:k);g.translate(-80,-149);tcpBody({c:pkBoss(),ph:(bt-h.b)*2,spikes:[1,1,tcpSpikes>2?1:0]})}
+  g.restore()}}
+/* attack colors: pink, or purple when the fight is poisoned (pkCol) */
+const pkBoss=()=>PKA?{m:PKC,d:PKD,dd:'#3a1660',l:'#e4c9ff',e:'#d8a8ff',ei:'#efe0ff'}:TCP_PK,pkMini=()=>PKA?{m:PKC,d:'#c98cff',dd:PKD,l:'#efe0ff',e:'#d8a8ff',ei:'#efe0ff'}:TCP_MINI;
 /* first dodge of the tutorial: explain moving and dashing before it starts */
 let tutDodged=0,tutReact=null;
 /* fleeing: the run-away scene; in the tutorial the Training Dummy has its say first (TUT_FLEE in story.js), then lets you go */
@@ -1372,8 +1510,8 @@ function doFlee(){if(bi==13&&storyFighting()&&typeof TUT_FLEE!='undefined')showC
 const showChain=(l,fn)=>l.length?showMsg(l[0],()=>showChain(l.slice(1),fn)):fn();
 function toMenu(){S='menu';mi=0;if(typeof storyTutLesson=='function'&&storyTutLesson()>=0)mi=storyTutLesson();TXT=curFl;tc=0;if(players.length>1){picks=players.map(()=>null);pk=Math.max(0,players.findIndex(p=>!p.down&&!p.gone))}}
 function startDodge(){if(bi==13&&storyFighting()){if(typeof storyTutDid=='function')storyTutDid(mi);if(tutReact){const r=tutReact;tutReact=null;showChain(r,startDodge);return}if(!tutDodged){tutDodged=1;showChain(TUT_DODGE,startDodge);return}}   /* the tutorial: explain dodging before the first attack */
-dodgeId++;if(neutSulk==2)neutSulk=0;if(bi==8){pancySpd=pancySlow?.8:1;pancyWarn=pancyRush?.6:1;pancySlow=0;pancyRush=0}if(bi==12){sqDuel=sqChal;sqChal=0;sqHit=0}   /* Square Soulcerer: this turn is the duel */if(bi==11){prSpd=prFast&&!prSlow?1.25:prSlow&&!prFast?.75:1;prSlow=0;prFast=0}   /* The Pretender: Play Along / Scratch the Paint, this turn only */if(bi==10){trX=null;trLook=null;trQ=trLoud&&!trQuiet?2:trQuiet&&!trLoud?1:0;trQuiet=0;trLoud=0}   /* Tourette Turret: Turn Down / Crank It Up, this turn only (both at once cancel out) */if(bi==9){dkSpd=kiptoSlow?.75:1;dkMad=dariusMad;kiptoSlow=0;dariusMad=0}   /* Darius & Kipto: Scratch Chin / Mess Up Hair, this turn only */   /* Pancy: this turn only, after Straighten Halo / Ruffle Feathers */slugCaught=0;S='dodge';hz=[];dmgNow=dmgAdj;dmgAdj=0;ev=genA(bi,Math.random()<.5);ei=0;tb=(Math.floor(bt/4)+2)*4;players.forEach((p,i)=>{if(!(p.down&&!p.gone)){p.x=spx(i,players.length);p.y=BY+BH/2}p.inv=0;p.dash=0;p.dp=1;p.tr=[];p.rd=0;p.rdp=0})}/* dp=1: the confirm key (often also Dash) may still be held, so a fresh press is needed to dash */
-function startBattle(){BO=BOSSES[bi];tutDodged=0;tutReact=null;slugLuck=0;saltKill=0;slugMad=0;tangaNoPom=0;tangaAngry=0;tangaPomDrop=null;neutSulk=0;neutDefDrop=0;trQuiet=0;trLoud=0;trQ=0;trDefDrop=0;prSlow=0;prFast=0;prSpd=1;prKnown=0;sqChal=0;sqDuel=0;sqHit=0;BOSSES[10].chk=BOSSES[10].chk.replace(/\d+ DEF/,'8 DEF');pancySlow=0;pancyRush=0;pancySpd=1;pancyWarn=1;BOSSES[7].chk=BOSSES[7].chk.replace(/\d+ DEF/,'7 DEF');if(net.role=='host')netAssign();players=[...Array(mode)].map((_,i)=>mkP(i));if(storyFighting())storySetup(players);if(net.role=='host')players.forEach(p=>{if(p.i)p.rem=1});bhp=BO.hp;spare=0;items=storyFighting()?0:2;turn=0;dmgAdj=0;dmgNow=0;greenTooth=0;stopMusic();curFl=BO.intro+(storyFighting()?storyIntroExtra():'')/* a thief holding your trinket */;flLast=-1;flRep=0;S='intro';introT=performance.now();introSn=0}
+dodgeId++;if(neutSulk==2)neutSulk=0;if(bi==8){pancySpd=pancySlow?.8:1;pancyWarn=pancyRush?.6:1;pancySlow=0;pancyRush=0}if(bi==12){sqDuel=sqChal;sqChal=0;sqHit=0}   /* Square Soulcerer: this turn is the duel */if(bi==11){prSpd=prFast&&!prSlow?1.25:prSlow&&!prFast?.75:1;prSlow=0;prFast=0}if(bi==TCP_BI){tcpSpd=tcpFast&&!tcpSlow?1.25:tcpSlow&&!tcpFast?.75:1;tcpSlow=0;tcpFast=0}   /* Tricepod: Hum Along / Rattle Spikes, this turn only */   /* The Pretender: Play Along / Scratch the Paint, this turn only */if(bi==10){trX=null;trLook=null;trQ=trLoud&&!trQuiet?2:trQuiet&&!trLoud?1:0;trQuiet=0;trLoud=0}   /* Tourette Turret: Turn Down / Crank It Up, this turn only (both at once cancel out) */if(bi==9){dkSpd=kiptoSlow?.75:1;dkMad=dariusMad;kiptoSlow=0;dariusMad=0}   /* Darius & Kipto: Scratch Chin / Mess Up Hair, this turn only */   /* Pancy: this turn only, after Straighten Halo / Ruffle Feathers */slugCaught=0;S='dodge';hz=[];dmgNow=dmgAdj;dmgAdj=0;ev=genA(bi,Math.random()<.5);ei=0;tb=(Math.floor(bt/4)+2)*4;players.forEach((p,i)=>{if(!(p.down&&!p.gone)){p.x=spx(i,players.length);p.y=BY+BH/2}p.inv=0;p.dash=0;p.dp=1;p.tr=[];p.rd=0;p.rdp=0})}/* dp=1: the confirm key (often also Dash) may still be held, so a fresh press is needed to dash */
+function startBattle(){BO=BOSSES[bi];tutDodged=0;tutReact=null;slugLuck=0;saltKill=0;slugMad=0;tangaNoPom=0;tangaAngry=0;tangaPomDrop=null;neutSulk=0;neutDefDrop=0;trQuiet=0;trLoud=0;trQ=0;trDefDrop=0;prSlow=0;prFast=0;prSpd=1;prKnown=0;tcpSlow=0;tcpFast=0;tcpSpd=1;tcpSpikes=3;lastTcpAtk=-1;sqChal=0;sqDuel=0;sqHit=0;BOSSES[10].chk=BOSSES[10].chk.replace(/\d+ DEF/,'8 DEF');pancySlow=0;pancyRush=0;pancySpd=1;pancyWarn=1;BOSSES[7].chk=BOSSES[7].chk.replace(/\d+ DEF/,'7 DEF');if(net.role=='host')netAssign();players=[...Array(mode)].map((_,i)=>mkP(i));if(storyFighting())storySetup(players);if(net.role=='host')players.forEach(p=>{if(p.i)p.rem=1});bhp=BO.hp;spare=0;items=storyFighting()?0:2;turn=0;dmgAdj=0;dmgNow=0;greenTooth=0;stopMusic();curFl=BO.intro+(storyFighting()?storyIntroExtra():'')/* a thief holding your trinket */;flLast=-1;flRep=0;S='intro';introT=performance.now();introSn=0}
 function win(sp){stopMusic();jingle();S='win';tc=0;winInit(sp);if(storyFighting()){winTxt=storyWin(sp);return}const bk='  (Enter: back to boss select)';winTxt=sp?'* YOU WON!\n* You spared '+BO.n+'.\n\n'+bk:'* YOU WON!\n* '+BO.n+' fades away...\n\n'+bk}
 function endAtk(miss){let d=0,q=0;if(!miss){q=atk.bull?atk.bull.q:Math.max(2,Math.abs(atk.x-260)<=6?25:Math.min(24,Math.round(25*(1-(Math.abs(atk.x-260)-6)/254))));d=storyHit(0,q)}
 /* q = timing score (25 = perfect): it picks the slash size, so ATK bonuses don't turn an imperfect hit into a double slash */
@@ -1511,6 +1649,7 @@ else if(h.t=='qck'){if(age>=h.w&&!h.s0){h.s0=1;noise(T0(),.1,.12,700);tone(90,T0
 else if(h.t=='qcs'){if(age>=QCS.warn&&!h.s0){h.s0=1;shake=Math.max(shake,8);noise(T0(),.25,.3,500);tone(80,T0(),.35,'sine',.45,35)}if(age>=QCS.warn+QCS.stay+QCS.ret)h.dead=1}
 else if(h.t=='qcp'){if(age>=1&&!h.s0){h.s0=1;noise(T0(),.6,.12,1500)}if(age>=1+h.sw+.3)h.dead=1}
 else if(h.t=='qcj'){if(age>=1&&!h.s0){h.s0=1;tone(1568,T0(),.25,'triangle',.08);tone(2349,T0(),.2,'sine',.04)}if(!qcjPos(h,age)&&age>1)h.dead=1}
+else if(tcpUpdT.includes(h.t))tcpUpd(h,age);   /* Tricepod */
 else if(h.t=='pmk'){if(age>=PMK.warn&&!h.s0){h.s0=1;tone(300,T0(),.5,'sawtooth',.06,900);noise(T0(),.4,.08,3000)}if(age>=PMK.warn+pmkF(h)&&!h.s1){h.s1=1;tone(1200,T0(),.06,'square',.06);noise(T0(),.05,.12,1500)}if(age>=PMK.warn+pmkF(h)+PMK.back)h.dead=1}   /* The Pretender: whoosh as the mask flies, a click as it goes back on */
 else if(h.t=='pdr'){if(age>=PDR.form+pdrF(h)&&!h.s0){h.s0=1;noise(T0(),.12,.12,1200);tone(180,T0(),.1,'sine',.12,90)}if(age>=PDR.form+pdrF(h)+PDR.wet+PDR.dry+PDR.gone)h.dead=1}   /* splat */
 else if(h.t=='pcc'){if(!h.H){h.H=[];h.x=BX+BW/2;h.y=BY+24;h.k=-1}
@@ -1584,6 +1723,7 @@ else if(h.t=='qck'){const a=bt-h.b;if(a>=h.w&&a<h.w+h.on){const c=Math.floor((p.
 else if(h.t=='qcs'){const a=bt-h.b;if(a>=QCS.warn&&a<QCS.warn+QCS.stay){const m=Math.max(Math.abs(p.x-h.x),Math.abs(p.y-h.y));if(m<20)hurt(p);const w=(a-QCS.warn)/(h.big?.8:1);if(w<1&&Math.abs(m-qcsRing(h,w)/2)<10)hurt(p)}}   /* the guard + its shockwave's edge */
 else if(h.t=='qcp'){const cx=qcpX(h,bt-h.b);if(cx!=null&&Math.abs(p.x-cx)<QCP.w/2+6&&!(p.y>h.gy+6&&p.y<h.gy+h.gap-6))hurt(p)}   /* the cape, except its gap */
 else if(h.t=='qcj'){const q=qcjPos(h,bt-h.b);if(q&&q[1]>BY&&Math.max(Math.abs(p.x-q[0]),Math.abs(p.y-q[1]))<QCJ.r+6)hurt(p)}   /* gems */
+else if(tcpUpdT.includes(h.t))tcpHit(h,p);   /* Tricepod */
 else if(h.t=='pmk'){const a=bt-h.b;if(a>=PMK.warn&&a<PMK.warn+pmkF(h)){const[x,y]=prCR(pmkP(h),pmkE(h));if(Math.hypot(p.x-x,p.y-y)<PMK.r+5)hurt(p)}}   /* the flying mask */
 else if(h.t=='pdr'){const w=bt-h.b-PDR.form-pdrF(h);if(w>=.05&&w<PDR.wet){const sc=Math.min(1,.3+w*3),rx=h.r*sc+5,ry=h.r*.6*sc+5;if(((p.x-h.x)/rx)**2+((p.y-h.y)/ry)**2<1)hurt(p)}}   /* wet puddles only */
 else if(h.t=='pcc'){if(h.x!=null&&bt-h.b>=1&&Math.hypot(p.x-h.x,p.y-h.y)<PCC.hit)hurt(p)}   /* the copy (hurts anyone) */
@@ -1597,7 +1737,7 @@ else if(h.t=='b'&&Math.hypot(h.x-p.x,h.y-p.y)<h.r+6)hurt(p)}}
 for(const p of players)if(p.down&&!p.gone){const o=players.find(q=>q!==p&&!q.down&&Math.hypot(q.x-p.x,q.y-p.y)<36);
 if(o){p.rev+=dt;if(p.rev>=5){p.down=0;p.hp=10;p.inv=1.5;sfxUp()}}else p.rev=Math.max(0,p.rev-dt)}
 if(players.every(p=>p.down)){if(storyFighting())storyLost()/* 30%: an item is stolen */;loseInit(lastDn);S='lose';stopMusic();return}
-if(bt>=tb+TL){hz=[];turn++;curFl=pickFl();if(slugCaught>0)curFl='* You caught '+slugCaught+' BC!';slugCaught=0;slugMad=0;if(tangaNoPom)tangaPomsReturn();tangaNoPom=0;if(bi==12&&sqDuel){sqDuel=0;if(!sqHit){spare=Math.min(100,spare+35);curFl='* You took no hits.\n* The Soulcerer bows its crown in respect.'}}   /* Challenge won: +35 mercy */const bk=storyFighting()?storyTurnEnd():[];/* story: poison damage + "Your X broke..." boxes come before the boss's line; poison can finish the boss */const showBk=l=>l.length?showMsg(l[0],()=>showBk(l.slice(1))):bhp<=0?win(0):toMenu();showBk(bk)}}   /* $lug Thug's lucky coins */
+if(bt>=tb+(BO.tl||TL)){hz=[];turn++;curFl=pickFl();if(slugCaught>0)curFl='* You caught '+slugCaught+' BC!';slugCaught=0;slugMad=0;if(tangaNoPom)tangaPomsReturn();tangaNoPom=0;if(bi==12&&sqDuel){sqDuel=0;if(!sqHit){spare=Math.min(100,spare+35);curFl='* You took no hits.\n* The Soulcerer bows its crown in respect.'}}   /* Challenge won: +35 mercy */const bk=storyFighting()?storyTurnEnd():[];/* story: poison damage + "Your X broke..." boxes come before the boss's line; poison can finish the boss */const showBk=l=>l.length?showMsg(l[0],()=>showBk(l.slice(1))):bhp<=0?win(0):toMenu();showBk(bk)}}   /* $lug Thug's lucky coins */
 /* ---------- drawing ---------- */
 function txt(s,x,y,sz,col,al,mx,raw){s=raw?String(s):lx(s);al=al||'left';const f=n=>'bold '+n+'px monospace'+(FONTS[SET.lang]?','+FONTS[SET.lang]:'')+',sans-serif';g.font=f(sz);g.fillStyle=col||'#fff';g.textAlign=al;const mw=mx||(al=='center'?2*Math.min(x,W-x)-24:al=='right'?x-12:W-x-12),w=g.measureText(s).width;if(w>mw&&mw>40)g.font=f(sz*mw/w);g.fillText(s,x,y)}
 function lines(t,x,y,sz,col){t.split('\n').forEach((l,i)=>txt(l,x,y+i*34,sz,col))}
@@ -1984,7 +2124,7 @@ else if(i==4)drawRacer(pu,pure,hurt,low);
 else if(i==5)drawTangaBoss(pure,hurt,low);
 else if(i==6)drawSlugBoss(pure,hurt,low);
 else if(i==7)drawNeutlin(pure,hurt,low);
-else if(i==8)drawPancy(pure,hurt,low);else if(i==9)drawDarius(pure,hurt,low);else if(i==10)drawTurret(pure,hurt,low,sc<1);else if(i==11)drawPretender(pure,hurt,low,sc<1);else if(i==12)drawSquareSoulcerer(pu,pure,hurt,low,hy,angry&&!pure,sc<1);else if(i==13)drawDummy(pu,pure,hurt,low,hy);
+else if(i==8)drawPancy(pure,hurt,low);else if(i==9)drawDarius(pure,hurt,low);else if(i==10)drawTurret(pure,hurt,low,sc<1);else if(i==11)drawPretender(pure,hurt,low,sc<1);else if(i==12)drawSquareSoulcerer(pu,pure,hurt,low,hy,angry&&!pure,sc<1);else if(i==13)drawDummy(pu,pure,hurt,low,hy);else if(i==TCP_BI)drawTricepod(pure,hurt,low,sc<1);
 else{g.fillRect(-72,-12,144,54);if(!pure)for(let k=0;k<4;k++){const dx=18*2/(22+6*pu),l=k?-72+k*36-dx:-72,r=k<3?-36+k*36+dx:72;g.beginPath();g.moveTo(l,-10);if(!k)g.lineTo(-72,-12);g.lineTo(-54+k*36,-34-6*pu);if(k==3)g.lineTo(72,-12);g.lineTo(r,-10);g.fill()}
 if(hurt&&!pure){g.fillStyle='#fff';g.beginPath();g.ellipse(-40,5,9,3.5,0,0,6.29);g.fill();g.fillStyle='#000';g.fillRect(-42,2,4,6);g.strokeStyle='#000';g.lineWidth=3;g.beginPath();g.moveTo(5,-1);g.lineTo(-4,5);g.lineTo(5,11);g.moveTo(35,0);g.lineTo(45,10);g.moveTo(45,0);g.lineTo(35,10);g.stroke()}else{g.fillStyle='#fff';[-40,0,40].forEach(ex=>{g.beginPath();g.arc(ex,5,9,0,6.29);g.fill()});g.fillStyle=pure?'#345':'#000';[-40,0,40].forEach(ex=>{if(pure){g.beginPath();g.arc(ex,5,4,0,6.29);g.fill()}else if(lw&&ex<40)g.fillRect(ex-1,-1,2,12);else if(hy){g.beginPath();g.arc(ex,5,5.5,0,6.29);g.fill()}else g.fillRect(ex-2,0,4,10)});if(lw){g.fillStyle=c;g.beginPath();g.moveTo(30,-5);g.lineTo(50,-5);g.lineTo(50,7.8);g.lineTo(30,2.2);g.closePath();g.fill();g.strokeStyle='#000';g.lineWidth=2.5;g.beginPath();g.moveTo(32,2.8);g.lineTo(48,7.2);g.stroke()}}
 if(lw){const Z=[[-60,32],[-50,30],[-30,38],[-10,30],[10,38],[30,30],[50,38],[70,30]],poly=(pts,col)=>{g.fillStyle=col;g.beginPath();pts.forEach((p,k)=>g[k?'lineTo':'moveTo'](p[0],p[1]));g.closePath();g.fill()},U=Z.map(p=>[p[0],p[1]-11]),D=Z.map(p=>[p[0],p[1]+2]);g.fillStyle='#000';g.fillRect(-63,17,134,24);poly([[-60,19]].concat(U),'#fff');poly(D.concat([[70,40],[-60,40]]),'#fff')}else{g.strokeStyle=pure?'#345':'#000';g.lineWidth=3;g.beginPath();if(pure)g.arc(0,22,14,.2,Math.PI-.2);else{g.moveTo(-60,32);for(let k=0;k<7;k++)g.lineTo(-60+k*20+10,k%2?38:30)}g.stroke()}}
@@ -2155,6 +2295,9 @@ function sfxActAn(id){if(!AC)return;const t=T0();
  if(id=='jack'){tone(523,t+.1,.18,'sine',.1);tone(440,t+.35,.35,'sine',.1);return}   /* Inquiry once found out: a soft "oh..." ('silent' plays no sound) */
  if(id=='along'){for(let k=0;k<6;k++)tone(90+k%2*12,t+k*.07,.08,'sawtooth',.07);noise(t+.6,.5,.06,800);return}   /* Play Along: "rrrgh", then a relieved sigh */
  if(id=='scratch'){for(let k=0;k<4;k++)noise(t+k*.06,.05,.18,6000);tone(1200,t+.35,.08,'square',.06,1600);tone(1500,t+.47,.08,'square',.06,2000);return}   /* Scratch the Paint: scratch, then panicked beeps */
+ if(id=='tbolt'){tone(1568,t+.3,.08,'square',.05);[1319,1760,2093].forEach((f,k)=>tone(f,t+.55+k*.09,.12,'sine',.08));return}   /* Offer Bolt: tink, happy chirps */
+ if(id=='thum'){[220,247,262,247].forEach((f,k)=>tone(f,t+k*.3,.3,'triangle',.08));return}   /* Hum Along: a little hummed bassline */
+ if(id=='trattle'){for(let k=0;k<6;k++)noise(t+k*.06,.05,.15,3500);tone(1800,t+.5,.08,'square',.06,900);tone(500,t+.9,.12,'square',.07,200);return}   /* Rattle Spikes: rattle, ping, clatter */
  if(id=='polish'){[0,.22,.44].forEach(d=>tone(1300,t+.15+d,.14,'sine',.05,1900));tone(2637,t+1.45,.3,'sine',.08);tone(3520,t+1.53,.25,'sine',.05);return}   /* Polish Speaker: squeak squeak squeak, ding */
  if(id=='quiet'){[880,660,494,370].forEach((f,k)=>tone(f,t+k*.14,.22,'triangle',.12*(1-k*.22)));return}   /* Turn Down: steps down, getting quieter */
  if(id=='crank'){tone(180,t,.7,'sawtooth',.1,1400);noise(t+.2,.6,.1,4000);tone(2400,t+.75,.06,'square',.06);tone(2900,t+.88,.06,'square',.06);return}   /* Crank It Up: rising screech, 2 bolt tinks */
@@ -2184,6 +2327,8 @@ function slugAct0(a,d){if(!a.fx)return a;const o={...a};
  else if(a.fx=='along')prSlow=1;       /* The Pretender: next attack slower */
  else if(a.fx=='scratch'){prFast=1;prKnown=1}   /* next attack faster; his secret is out */
  else if(a.fx=='inquiry'&&prKnown){o.m=50;o.adj=-2;o.an='jack';o.t="* You ask again if he's just pretending.\n* This time, The Pretender gives a tiny nod.";o.t2="* The Pretender's ATTACK decreases!"}  /* found out: he admits it (the freeze-and-nod animation + its "oh..." sound) */
+ else if(a.fx=='thum')tcpSlow=1;      /* Tricepod: next attack slower */
+ else if(a.fx=='trattle'){tcpFast=1;if(tcpSpikes<3){o.t='* You rattle its spikes again!\n* Tricepod hisses and skitters back!';o.t2='* Its next attack will be faster!'}tcpSpikes=2}   /* next attack faster; a spike comes off for the rest of the fight */
  else if(a.fx=='quiet')trQuiet=1;      /* Tourette Turret: next attack has fewer shots */
  else if(a.fx=='crank'){trLoud=1;trDefDrop=2;BO.chk=BO.chk.replace(/\d+ DEF/,Math.max(0,8-trDefDrop)+' DEF')}   /* more shots next attack; DEF 8 -> 6 until the fight ends */
  /* Racer's Race: lose normally; if THIS Race fills the mercy meter you win; if it was already full it's a tie. d = mercy this ACT adds. */
@@ -2752,6 +2897,7 @@ else if(h.t=='shellw'){const a=bt-h.b,now=performance.now()/1000,gh=BH/SHELL.n;g
   for(let r=0;r<SHELL.n;r++){if(h.gaps.includes(r))continue;const cy=BY+gh*(r+.5);g.beginPath();g.moveTo(ex+h.dir*8,cy);g.lineTo(ex-h.dir*5,cy-7);g.lineTo(ex-h.dir*5,cy+7);g.closePath();g.fill()}g.globalAlpha=1}
  else{const x=shellX(h);if(x!=null)for(let r=0;r<SHELL.n;r++){if(h.gaps.includes(r))continue;drawShell(x,BY+gh*(r+.5),h.dir*Math.PI/2+Math.sin(now*6+r)*.15)}}g.restore()}
 else if(h.t=='qgrid')drawQgrid(h);else if(h.t=='qck')drawQck(h);else if(h.t=='qcs')drawQcs(h);else if(h.t=='qcp')drawQcp(h);else if(h.t=='qcj')drawQcj(h);   /* Square Soulcerer */
+else if(tcpUpdT.includes(h.t))tcpDraw(h);   /* Tricepod */
 else if(h.t=='pmk')drawPmk(h);else if(h.t=='pdr')drawPdr(h);else if(h.t=='pcc')drawPcc(h);   /* The Pretender */
 else if(h.t=='swv')drawSwv(h);else if(h.t=='vol')drawVol(h);else if(h.t=='tbm')drawTbm(h);   /* Tourette Turret */
 else if(h.t=='b'&&h.yb)dkBlob(h.x,h.y,h.r);else if(h.t=='blb')drawBlb(h);else if(h.t=='bdr')drawBdr(h);else if(h.t=='ksw'||h.t=='kst')drawKfly(h);else if(h.t=='dkgone'){}   /* Darius & Kipto */
@@ -2783,7 +2929,7 @@ if(g.measureText(lx(sl)).width<=348)txt(sl,W-12,26,14,'#aaa','right');else{txt('
 /* the second part sits beside the MERCY label, so it gets less room; long credits wrap onto more lines */
 g.font='bold 14px monospace';const rows=[];let cur='';info.split(' ').forEach(w=>{const t=cur?cur+' '+w:w;if(cur&&g.measureText(t).width>270){rows.push(cur);cur=w}else cur=t});rows.push(cur);
 rows.forEach((r,k)=>txt(r,W-12,44+k*18,14,'#aaa','right',270,1))}}
-if(dodge){g.fillStyle='#19e3ff';g.fillRect(0,0,Math.min(1,Math.max(0,(bt-tb)/TL))*W,4);if(bt<tb+2)txt('DODGE!',W/2,170,24,'#19e3ff','center')}}if(S=='lose'||S=='lexit'||loseGo)drawLose();if(S=='intro')drawIntro();if(S=='flee')drawFlee();if(storyFighting()&&ST.poison>0&&BO&&['menu','tgt','sub','ptg','atk','slash','msg','dodge'].includes(S))txt('POISONED  '+ST.poison,12,46,13,'#b45bff');/* battle screens only: not on the game-over (RETRY / VILLAGE fade), flee or win screens */drawSlash();drawLens();if(S=='win'&&wxT)drawWx()}
+if(dodge){g.fillStyle='#19e3ff';g.fillRect(0,0,Math.min(1,Math.max(0,(bt-tb)/(BO.tl||TL)))*W,4);if(bt<tb+2)txt('DODGE!',W/2,170,24,'#19e3ff','center')}}if(S=='lose'||S=='lexit'||loseGo)drawLose();if(S=='intro')drawIntro();if(S=='flee')drawFlee();if(storyFighting()&&ST.poison>0&&BO&&['menu','tgt','sub','ptg','atk','slash','msg','dodge'].includes(S))txt('POISONED  '+ST.poison,12,46,13,'#b45bff');/* battle screens only: not on the game-over (RETRY / VILLAGE fade), flee or win screens */drawSlash();drawLens();if(S=='win'&&wxT)drawWx()}
 
 /* ---------- online co-op (PeerJS): host runs the game, guest sends its own position + button presses ---------- */
 const net={role:null,peer:null,conn:null,slots:[null,null,null,null],ok:0,code:'',me:0},ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',PFX='soulxbeat-',SIGERR=['network','server-error','socket-error','socket-closed','disconnected'];
