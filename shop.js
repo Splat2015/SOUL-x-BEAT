@@ -45,12 +45,12 @@ const SHOP1 = {
 const SHOP3 = {
   WEAPONS: [['synth', 95]],
   ARMOR: [['nwind', 95]],
-  ITEMS: [['ssoda', 30], ['pwedge', 34]],
+  ITEMS: [['ssoda', 30], ['pwedge', 38]],
 };
 const shopStock = (s, cat) => (SHOP1[cat] || []).concat(s.seen.been3 && SHOP3[cat] || []);
 const SHOP_BOXES = { box1: { name: 'Storage Box I', n: 1 }, box2: { name: 'Storage Box II', n: 2 } };
 /* selling: half of what the item costs to buy (shop or stand price); items nobody sells go for 5 BC */
-const BUY_PRICE = { pcandy: 12, ppie: 15, ndagger: 15, rvisor: 15, tslinger: 65, slap: 30, bbonnet: 35, wcloak: 60, smelon: 18, jerky: 24, synth: 95, nwind: 95, ssoda: 30, pwedge: 34 };
+const BUY_PRICE = { pcandy: 12, ppie: 15, ndagger: 15, rvisor: 15, tslinger: 65, slap: 30, bbonnet: 35, wcloak: 60, smelon: 18, jerky: 24, synth: 95, nwind: 95, ssoda: 30, pwedge: 38 };
 const SELL_DEFAULT = 5;
 /* Daniel won't buy potions or Skill Trinkets (he knows someone who would, but won't say who) */
 const noSell = e => ITEMS[e].type == 'potion' || ITEMS[e].type == 'trinket';
