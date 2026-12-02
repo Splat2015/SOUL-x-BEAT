@@ -1271,7 +1271,39 @@ function rndStarts(n){const R=100,gap=26,L=R-(n-1)*gap,o=[];for(let i=0;i<n;i++)
 const LINE_GAP=120;
 const lineQ=x=>Math.max(2,Math.abs(x-260)<=6?25:Math.min(24,Math.round(25*(1-(Math.abs(x-260)-6)/254))));
 const mkLines=(n,x0)=>[...Array(n)].map((_,i)=>({x:x0-i*LINE_GAP,done:0,miss:0,q:0}));
-const newAtk=k=>{if(storyFighting()&&storyAims(k))return{x:0,bull:mkBull(k)};const n=storyFighting()?storyBarLines(k):1;return n>1?{x:0,ls:mkLines(n,0)}:{x:0}};
+const newAtk=k=>{if(storyFighting()&&storyKeys(k))return{x:0,syn:synMk(k)};if(storyFighting()&&storyAims(k))return{x:0,bull:mkBull(k)};const n=storyFighting()?storyBarLines(k):1;return n>1?{x:0,ls:mkLines(n,0)}:{x:0}};
+/* Syntheseizer (story weapon, ITEMS.synth keys:1, 2026-12-02): the NOTE attack. 4 random notes fall onto 4 keys (left, down, up, right), landing on the
+   battle song's beats (every beat, or every other one when beats are under .42 s). Press the matching arrow as each one lands: the timing gives each
+   note its score (25 = perfect, within SYN.perfect s), the wrong arrow or a note let past is a miss. Each hit plays a random synth note.
+   Scoring works like the Slap Strap: the average over the 4 notes (misses count 0), and the damage is split over the notes that landed.
+   Solo: atk.syn; co-op: a bar object with .syn (each player their own panel). */
+const SYN={n:4,perfect:.045,win:.18,lead:1.1,gap:.42,pop:.5},SYN_PITCH=[523,587,659,784,880,1047];
+function synMk(k){const spb=60/((BO&&BO.bpm)||120),lead=Math.ceil(SYN.lead/spb),gp=Math.max(1,Math.ceil(SYN.gap/spb)),b0=Math.ceil(bt)+lead,ns=[];
+ for(let i=0;i<SYN.n;i++)ns.push({lane:Math.floor(Math.random()*4),at:b0+i*gp,done:0,miss:0,q:0,hz:SYN_PITCH[Math.floor(Math.random()*SYN_PITCH.length)],t:0});
+ return{k,ns,F:lead,spb,fl:[0,0,0,0]}}
+const synQ=e=>e<=SYN.perfect?25:Math.max(2,Math.round(25*(1-(e-SYN.perfect)/(SYN.win-SYN.perfect))));
+/* an arrow press on lane ln: scores the next note (a press well before it lands does nothing) */
+function synPress(o,ln){const n=o.ns.find(q=>!q.done);o.fl[ln]=performance.now();if(!n)return;const e=(bt-n.at)*o.spb;if(e<-SYN.win)return;
+ n.done=1;n.t=performance.now();if(n.lane!=ln||Math.abs(e)>SYN.win){n.miss=1;AC&&tone(110,T0(),.12,'square',.08,70);return}
+ n.q=synQ(Math.abs(e));if(AC){tone(n.hz,T0(),.22,'sawtooth',.07);tone(n.hz*2,T0(),.12,'square',.03)}}
+function synStep(o){o.ns.forEach(n=>{if(!n.done&&(bt-n.at)*o.spb>SYN.win){n.done=1;n.miss=1;n.t=performance.now()}})}
+const synDone=o=>o.ns.every(n=>n.done);
+/* a music note at x,y */
+function synGlyph(x,y,c,s){g.save();g.translate(x,y);g.scale(s,s);g.fillStyle=c;g.beginPath();g.ellipse(0,0,10,7.5,-.35,0,7);g.fill();g.fillRect(8,-34,3,34);g.beginPath();g.moveTo(11,-34);g.quadraticCurveTo(23,-28,21,-16);g.quadraticCurveTo(18,-25,11,-26);g.closePath();g.fill();g.restore()}
+/* one player's 4-lane panel: x, width; col = the player's color (solo: purple) */
+const SYN_ARW=['←','↓','↑','→'];
+function synDraw(o,x,w,col){const top=BY+44,ky=BY+BH-46,lw=w/4,now=performance.now();
+ for(let i=0;i<4;i++){const cx=x+lw*(i+.5);g.strokeStyle='#3a2a55';g.lineWidth=2;g.beginPath();g.moveTo(cx,top);g.lineTo(cx,ky);g.stroke();
+  const f=Math.max(0,1-(now-o.fl[i])/180),kw=Math.min(64,lw-8);g.fillStyle=f>0?'#b45bff':'#f4ecff';g.fillRect(cx-kw/2,ky-12,kw,36);   /* the key (lights up when pressed) */
+  txt(SYN_ARW[i],cx,ky+14,20,f>0?'#fff':'#2a1240','center')}
+ o.ns.forEach(n=>{const cx=x+lw*(n.lane+.5);
+  if(!n.done){const u=(n.at-bt)/o.F;if(u>1)return;synGlyph(cx-4,ky-2-(ky-top)*Math.max(0,u),'#b45bff',1)}
+  else{const a=(now-n.t)/1000/SYN.pop;if(a>1)return;g.globalAlpha=1-a;
+   if(n.miss)txt('MISS',cx,ky-22-a*16,14,'#888','center',0,true);else{synGlyph(cx-4,ky-6-a*24,'#fff',1);txt(n.q>=25?'PERFECT':n.q>=12?'GOOD':'OK',cx,ky-40-a*16,13,n.q>=25?'#7dff3d':'#fff','center',0,true)}g.globalAlpha=1}});
+ if(col){g.strokeStyle=col;g.lineWidth=2;g.strokeRect(x+2,top-6,w-4,ky+30-top)}}
+/* co-op: where the note panels go (the others' bars on the left, Slinger aims on the far right) */
+function synArea(list){const bars=fb.some(b=>!b.bull&&!b.syn),aims=fb.some(b=>b.bull),x0=bars?BX+350:BX+40,x1=aims?BX+BW-232:BX+BW-10,w=(x1-x0)/list.length;
+ list.forEach((b,i)=>{synDraw(b.syn,x0+i*w,w,players[b.k].col);txt('P'+(b.k+1),x0+i*w+8,BY+60,13,players[b.k].col,'left',0,true)})}
 /* Twinkle Slinger (story weapon, ITEMS.tslinger aim:1): the BULLSEYE attack. A crosshair drifts over a round target;
    one press shoots a star at it. Distance from the centre = the timing score (pink centre = 25 = perfect, "BULLSEYE!"),
    outside the target or no shot within BULL.time s = Miss. Solo: atk.bull; co-op: a bar object with .bull (own crosshair, same target). */
@@ -1309,22 +1341,22 @@ function lineStop(b){const l=b.ls.find(q=>!q.done);if(!l||l.x<0)return;l.done=1;
 function linesMove(b,v,dt){b.ls.forEach(l=>{if(!l.done){l.x+=dt*v;if(l.x>=520){l.x=520;l.done=1;l.miss=1}}})}
 const linesDone=b=>b.ls.every(l=>l.done);
 /* co-op: when all of a player's lines are used up, their bar is done: missed if none landed, else qm = the average timing score (missed lines count 0) */
-function finishLines(b){b.done=1;const hit=b.ls.filter(l=>!l.miss);if(!hit.length)b.miss=1;else b.qm=Math.max(2,Math.round(hit.reduce((a,l)=>a+l.q,0)/b.ls.length))}
+function finishLines(b,L=b.ls){b.done=1;const hit=L.filter(l=>!l.miss);if(!hit.length)b.miss=1;else b.qm=Math.max(2,Math.round(hit.reduce((a,l)=>a+l.q,0)/L.length))}   /* L: the Slap Strap's lines or the Syntheseizer's notes */
 /* solo: all lines used up. One attack = one DUR; the damage uses the average score, then it is split over the lines that landed (one slash each). */
-function endAtkLines(){const hit=atk.ls.filter(l=>!l.miss);if(!hit.length){endAtk(1);return}
-const mean=Math.max(2,Math.round(hit.reduce((a,l)=>a+l.q,0)/atk.ls.length)),d=storyHit(0,mean);
+function endAtkLines(L=atk.ls){const hit=L.filter(l=>!l.miss);if(!hit.length){endAtk(1);return}
+const mean=Math.max(2,Math.round(hit.reduce((a,l)=>a+l.q,0)/L.length)),d=storyHit(0,mean);
 if(d<=0){atkFx([],0,storyDodgeMsg());return}
 const sq=hit.reduce((a,l)=>a+l.q,0);let left=d;const h=hit.map((l,i)=>{const di=i==hit.length-1?left:Math.min(left,Math.round(d*l.q/sq));left-=di;return{k:0,d:di,q:l.q}});
 atkFx(h,d,'* '+d+' damage!')}
-function startBars(f){fb=[];const st=rndStarts(f.length);f.forEach((i,j)=>{const b={k:i,x:st[j],done:0,d:0,miss:0},n=storyFighting()?storyBarLines(i):1;if(storyFighting()&&storyAims(i))b.bull=mkBull(i);else if(n>1)b.ls=mkLines(n,st[j]);fb.push(b)});fbDone=0;S='atk'}
-function stopBar(w){let b=fb.find(q=>!q.done&&q.k===w);if(!b&&w<0)b=fb.find(q=>!q.done);if(b){if(b.bull){bullShoot(b.bull);b.q=b.bull.q;b.miss=b.bull.miss;b.done=1}else if(b.ls){lineStop(b);if(linesDone(b))finishLines(b)}else b.done=1}}
-function finishBars(){const N=players.length;let tot=0;const Ln=fb.map(b=>{if(b.miss)return'* P'+(b.k+1)+': Miss...';const dx=Math.abs(b.x-260),base=b.bull?b.bull.q:b.ls?b.qm:dx<=6?25:Math.min(24,Math.round(25*(1-(dx-6)/254))),d=storyHit(b.k,Math.max(1,Math.round(base*shareOf(25,b.k,N)/25)));b.d=d;b.q=base;tot+=d;return'* P'+(b.k+1)+': '+(d>0?d+' damage!':'dodged!')});
+function startBars(f){fb=[];const st=rndStarts(f.length);f.forEach((i,j)=>{const b={k:i,x:st[j],done:0,d:0,miss:0},n=storyFighting()?storyBarLines(i):1;if(storyFighting()&&storyKeys(i))b.syn=synMk(i);else if(storyFighting()&&storyAims(i))b.bull=mkBull(i);else if(n>1)b.ls=mkLines(n,st[j]);fb.push(b)});fbDone=0;S='atk'}
+function stopBar(w){let b=fb.find(q=>!q.done&&q.k===w&&!q.syn);if(!b&&w<0)b=fb.find(q=>!q.done&&!q.syn);   /* confirm does nothing on the note attack */if(b){if(b.bull){bullShoot(b.bull);b.q=b.bull.q;b.miss=b.bull.miss;b.done=1}else if(b.ls){lineStop(b);if(linesDone(b))finishLines(b)}else b.done=1}}
+function finishBars(){const N=players.length;let tot=0;const Ln=fb.map(b=>{if(b.miss)return'* P'+(b.k+1)+': Miss...';const dx=Math.abs(b.x-260),base=b.bull?b.bull.q:b.ls||b.syn?b.qm:dx<=6?25:Math.min(24,Math.round(25*(1-(dx-6)/254))),d=storyHit(b.k,Math.max(1,Math.round(base*shareOf(25,b.k,N)/25)));b.d=d;b.q=base;tot+=d;return'* P'+(b.k+1)+': '+(d>0?d+' damage!':'dodged!')});
 atkFx(fb.filter(b=>!b.miss&&b.d>0).map(b=>({k:b.k,d:b.d,q:b.q})),tot,Ln.join('\n'))}
-function drawBars(){const bars=fb.filter(b=>!b.bull),aims=fb.filter(b=>b.bull),n=bars.length,bw=aims.length?300:520,sc=bw/520,hb=Math.min(52,Math.floor((176-8*(n-1))/Math.max(1,n)));
+function drawBars(){const bars=fb.filter(b=>!b.bull&&!b.syn),aims=fb.filter(b=>b.bull),syns=fb.filter(b=>b.syn),n=bars.length,bw=aims.length||syns.length?300:520,sc=bw/520,hb=Math.min(52,Math.floor((176-8*(n-1))/Math.max(1,n)));
 /* players aiming with the Twinkle Slinger share the target on the right; the others' bars shrink to the left half (bar logic stays 0-520, drawn scaled) */
 bars.forEach((b,i)=>{const p=players[b.k],y=BY+54+i*(hb+8);g.fillStyle='#222';g.fillRect(BX+40,y,bw,hb);g.strokeStyle=p.col;g.lineWidth=3;g.strokeRect(BX+40,y,bw,hb);g.fillStyle=PINK;g.fillRect(BX+40+260*sc-6,y,12,hb);g.fillStyle='#fff';if(b.ls)b.ls.forEach(l=>{if(l.x<0)return;g.globalAlpha=l.done?.55:1;g.fillRect(BX+40+l.x*sc-4,y-6,8,hb+12)});else{g.globalAlpha=b.done?.55:1;g.fillRect(BX+40+b.x*sc-4,y-6,8,hb+12)}g.globalAlpha=1;txt('P'+(b.k+1),BX+8,y+hb/2+6,16,p.col)});
-if(aims.length)drawBull(aims.map(b=>b.bull));
-txt(n?'Press your confirm key near the center!':'Shoot when your crosshair is over the center!',BX+BW/2,BY+30,16,'#fff','center')}
+if(aims.length)drawBull(aims.map(b=>b.bull));if(syns.length)synArea(syns);
+txt(n?'Press your confirm key near the center!':aims.length?'Shoot when your crosshair is over the center!':'Press your arrows as the notes land!',BX+BW/2,BY+30,16,'#fff','center')}
 let curFl='',flLast=-1,flRep=0;
 const LOWFL=[["* Prism's smile is flickering.","* Prism's glow is fading.","* Prism is out of breath, but still swaying."],["* Pulsar is sputtering.","* Pulsar's lights are flickering.","* Pulsar's beat is starting to skip."],["* Maw is wheezing, one eye half shut.","* Maw's teeth are chattering.","* Maw is wobbling, but won't fall."],["* The Soulcerer's light flickers.","* Cracks spread across the armor.","* The statue trembles, but holds."],["* Racer's engine is sputtering.","* Black smoke pours from Racer's pipes.","* Racer's paint is cracking all over."],["* Tanga's leaves are falling.","* Tanga's twirls are getting wobbly.","* Cracks run down Tanga's bark."],["* $lug Thug's shades are cracked.","* $lug Thug is drying out.","* $lug Thug's antennae droop."],["* Neutlin's cloak is coming apart at the seams.","* Neutlin's eyes keep drooping, but they stay hidden.","* Neutlin sniffles under the hood."],["* Pancy's halo flickers and cracks.","* Pancy's wings are losing feathers.","* Pancy's aim is getting shaky."],["* Darius and Kipto are both out of breath.","* Darius is holding on tighter.","* Kipto's whiskers droop."],["* Tourette Turret's sp-sp-speaker is crrrackling.","* Sparks fly from its s-s-side vent. BZZT!","* Its tr-tr-treads keep sl-sl-slipping."],["* The Pretender's paint is flaking off.","* The Pretender is sweating under his mask.","* The Pretender keeps glancing at the exit."],["* Cracks race along the Soulcerer's corners.","* Its armor rattles with every beat.","* The crown's jewel flickers, dim."]];
 function lowHp(){return!!BO&&bhp>0&&bhp<=BO.hp*.4}
@@ -1557,7 +1589,8 @@ else if(S=='menu'){const tl=typeof storyTutLesson=='function'?storyTutLesson():-
 else if(S=='ptg'){if(is(U)||is(L)){ptI=ptStep(-1);sfxNav()}else if(is(Dn)||is(R)){ptI=ptStep(1);sfxNav()}else if(is(OK))rec({k:'i',t:ptI});else if(is(NO))S='sub'}
 else if(S=='tgt'){if(is(OK)){if(mi==0){if(players.length>1)rec({k:'f'});else{S='atk';atk=newAtk(0)}}else{subI=0;sub=bi?['Check',...ACTS[bi].map(a=>a.n)]:['Check','Dance','Hum'];S='sub'}}else if(is(NO))S='menu'}
 else if(S=='sub'){if(subGrid()&&(is(U)||is(Dn)||is(L)||is(R))){const b=subI;subGridMove(is(L)||is(R),is(U)?-1:is(Dn)?1:0);if(subI!=b)sfxNav()}else if(is(U)){subI=(subI+sub.length-1)%sub.length;if(sub.length>1)sfxNav()}else if(is(Dn)){subI=(subI+1)%sub.length;if(sub.length>1)sfxNav()}else if(is(OK))doSub();else if(is(NO))S=mi==1?'tgt':'menu'}
-else if(S=='atk'){if(players.length>1){if(is(OK))stopBar(pressOwner(c))}else if(is(OK)){if(atk.bull)bullShoot(atk.bull);else if(atk.ls)lineStop(atk);else endAtk(0)}}
+else if(S=='atk'){const ln=is(L)?0:is(Dn)?1:is(U)?2:is(R)?3:-1;   /* the Syntheseizer's 4 keys: left, down, up, right */
+if(players.length>1){if(is(OK))stopBar(pressOwner(c));else if(ln>=0){const w=pressOwner(c),b=fb.find(q=>!q.done&&q.k===w&&q.syn);if(b)synPress(b.syn,ln)}}else if(atk.syn){if(ln>=0)synPress(atk.syn,ln)}else if(is(OK)){if(atk.bull)bullShoot(atk.bull);else if(atk.ls)lineStop(atk);else endAtk(0)}}
 else if(S=='lose'){if(!(players.length>1&&pressOwner(c)>0)){const t=(performance.now()-loseT0)/1000;if(t<LOSE_MENU||loseGo){}
 else if(storyOnlyVillage()){if(is(OK)&&t>LOSE_MENU+.1){S='lexit';exT=performance.now();exSn=0}}/* story potion death: only VILLAGE */
 else if(is(L)){if(loseI)sfxNav();loseI=0}else if(is(R)){if(!loseI)sfxNav();loseI=1}else if(is(U)||is(Dn)){sfxNav();loseI=1-loseI}else if(is(OK)&&t>LOSE_MENU+.1){if(loseI){S='lexit';exT=performance.now();exSn=0}else loseGo=performance.now()}}}
@@ -1568,7 +1601,7 @@ if(S=='intro'&&(performance.now()-introT)/1000>=2){startMusic(BO);if(bi==13&&sto
 if(S=='slash')slashStep();if(S=='win'&&wxT&&net.role!='guest'&&performance.now()-wxT>=600){wxT=0;if(!storyReturn())S='boss';fiT=performance.now()}
 if(net.role!='host')players.forEach(p=>{p.rem=0});
 if(mus){if(AC&&AC.state=='running')bt=musBt((AC.currentTime-mus.t0)/mus.spb);else{bt+=dt/mus.spb;if(AC)mus.t0=AC.currentTime-musRaw(bt)*mus.spb}}else bt=0;tc+=dt*36;if(S=='win')wanim+=dt;
-if(S=='atk'){if(players.length>1){fb.forEach(b=>{if(b.bull){bullStep(b.bull,dt);if(b.bull.end&&!b.done){b.done=1;b.miss=1}return}if(b.done)return;if(b.ls){linesMove(b,347*storyBarSpeed(b.k),dt);if(linesDone(b))finishLines(b)}else{b.x+=dt*347*storyBarSpeed(b.k);if(b.x>=520){b.x=520;b.done=1;b.miss=1}}});if(fb.length&&fb.every(b=>b.done)){fbDone+=dt;if(fbDone>.45){fbDone=0;finishBars()}}}else if(atk.bull){bullStep(atk.bull,dt);if(atk.bull.end)endAtk(atk.bull.miss?1:0)}else if(atk.ls){linesMove(atk,480*storyBarSpeed(0),dt);if(linesDone(atk))endAtkLines()}else{atk.x+=dt*480*storyBarSpeed(0);if(atk.x>=520){atk.x=520;endAtk(1)}}return}
+if(S=='atk'){if(players.length>1){fb.forEach(b=>{if(b.syn){if(!b.done){synStep(b.syn);if(synDone(b.syn))finishLines(b,b.syn.ns)}return}if(b.bull){bullStep(b.bull,dt);if(b.bull.end&&!b.done){b.done=1;b.miss=1}return}if(b.done)return;if(b.ls){linesMove(b,347*storyBarSpeed(b.k),dt);if(linesDone(b))finishLines(b)}else{b.x+=dt*347*storyBarSpeed(b.k);if(b.x>=520){b.x=520;b.done=1;b.miss=1}}});if(fb.length&&fb.every(b=>b.done)){fbDone+=dt;if(fbDone>.45){fbDone=0;finishBars()}}}else if(atk.syn){synStep(atk.syn);if(synDone(atk.syn))endAtkLines(atk.syn.ns)}else if(atk.bull){bullStep(atk.bull,dt);if(atk.bull.end)endAtk(atk.bull.miss?1:0)}else if(atk.ls){linesMove(atk,480*storyBarSpeed(0),dt);if(linesDone(atk))endAtkLines()}else{atk.x+=dt*480*storyBarSpeed(0);if(atk.x>=520){atk.x=520;endAtk(1)}}return}
 if(S!='dodge')return;
 while(ei<ev.length&&tb+ev[ei].b<=bt){const e=ev[ei++];hz.push({...e,b:tb+e.b})}
 for(const h of hz){const age=bt-h.b;
@@ -2853,7 +2886,7 @@ if(S=='win'){const FW=wrapTxt(lx(winTxt));/* wrapped like the battle text box, s
 if(S=='sub')sub.forEach((s,i)=>{const[sx,sy]=grid?subXY(i):[BX+70,BY+60+i*36];txt('* '+s,sx,sy,fs,mi==3&&i==0&&(spare>=100||lowHp())?'#ff0':'#fff');if(mi==2&&storyFighting()){const c=storyItemCol(i);if(c){/* gear with a Skill Trinket: a square in the trinket's color after the name */g.font='bold '+fs+'px monospace';g.fillStyle=g.shadowColor=c;g.shadowBlur=9;g.fillRect(sx+Math.min(grid?240:BW-90,g.measureText('* '+s).width)+10,sy-fs*.6,fs*.6,fs*.6);g.shadowBlur=0;g.shadowColor='transparent'/* slight glow */}}if(i==subI)mSoul(sx-30,sy-8)});if(S=='sub'&&grid){const d=storyItemInfo(subI);if(d)txt(d,BX+24,BY+BH-16,15,'#aaa','left',0,true)/* the highlighted item's info, bottom left */}}
 if(S=='tgt'){txt('* '+BO.n,BX+70,BY+60,24,(spare>=100||lowHp())?'#ff0':'#fff');mSoul(BX+40,BY+52)}
 if(S=='ptg')players.forEach((p,i)=>{const y=BY+60+i*36;txt('* P'+(i+1)+'   '+(p.gone?'LEFT':p.down?'DOWN':p.hp+' / '+p.max+' HP'),BX+70,y,24,p.gone?'#555':p.col);if(i==ptI)mSoul(BX+40,y-8)});
-if(S=='atk'&&players.length>1)drawBars();else if(S=='atk'&&atk.bull){drawBull([atk.bull]);txt('Shoot when the crosshair is over the center!',BX+BW/2,BY+34,18,'#fff','center')}else if(S=='atk'){g.fillStyle='#222';g.fillRect(BX+40,BY+BH/2-26,520,52);g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(BX+40,BY+BH/2-26,520,52);g.fillStyle=PINK;g.fillRect(BX+294,BY+BH/2-26,12,52);g.fillStyle='#fff';if(atk.ls)atk.ls.forEach(l=>{if(l.x<0)return;g.globalAlpha=l.done?.55:1;g.fillRect(BX+40+l.x-4,BY+BH/2-34,8,68)});else g.fillRect(BX+40+atk.x-4,BY+BH/2-34,8,68);g.globalAlpha=1;txt('Press confirm near the center!',BX+BW/2,BY+40,18,'#fff','center')}
+if(S=='atk'&&players.length>1)drawBars();else if(S=='atk'&&atk.syn){synDraw(atk.syn,BX+BW/2-200,400,null);txt('Press the arrows as the notes land!',BX+BW/2,BY+30,18,'#fff','center')}else if(S=='atk'&&atk.bull){drawBull([atk.bull]);txt('Shoot when the crosshair is over the center!',BX+BW/2,BY+34,18,'#fff','center')}else if(S=='atk'){g.fillStyle='#222';g.fillRect(BX+40,BY+BH/2-26,520,52);g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(BX+40,BY+BH/2-26,520,52);g.fillStyle=PINK;g.fillRect(BX+294,BY+BH/2-26,12,52);g.fillStyle='#fff';if(atk.ls)atk.ls.forEach(l=>{if(l.x<0)return;g.globalAlpha=l.done?.55:1;g.fillRect(BX+40+l.x-4,BY+BH/2-34,8,68)});else g.fillRect(BX+40+atk.x-4,BY+BH/2-34,8,68);g.globalAlpha=1;txt('Press confirm near the center!',BX+BW/2,BY+40,18,'#fff','center')}
 const PKS=PINK;PKA=dodge&&storyFighting()&&ST.fight&&ST.fight.tr=='poison'?1:0;if(PKA)PINK=PKC;/* poison enemy: purple attacks */try{if(dodge)for(const h of hz){if(h.t=='rect'){const age=bt-h.b;if(age<h.warn){g.globalAlpha=warnA(age,h);g.fillStyle=PINK;g.fillRect(h.x,h.y,h.w,h.h);g.globalAlpha=1;g.strokeStyle=PINK;g.lineWidth=2;g.strokeRect(h.x,h.y,h.w,h.h)}else{g.fillStyle=PINK;g.fillRect(h.x,h.y,h.w,h.h);g.fillStyle='#fff';g.fillRect(h.x+8,h.y+8,h.w-16,h.h-16)}}
 else if(h.t=='sq'){const age=bt-h.b,d=h.s*.7071,PC=PINK,dia=(q)=>{g.beginPath();g.moveTo(h.x,h.y-q);g.lineTo(h.x+q,h.y);g.lineTo(h.x,h.y+q);g.lineTo(h.x-q,h.y);g.closePath()};
 if(age<h.warn){g.globalAlpha=.12+.25*Math.abs(Math.sin(age*Math.PI*2));dia(d);g.fillStyle=PC;g.fill();g.globalAlpha=1;g.strokeStyle=PC;g.lineWidth=2;dia(d);g.stroke()}

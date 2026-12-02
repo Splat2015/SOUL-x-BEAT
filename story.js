@@ -233,6 +233,11 @@ const ITEMS_RAW = {
   wcloak: { name: 'Wistful Cloak', type: 'armor', def: 5, dur: 40, info: "It's a bit worn down, it almost gives feelings of dread and longing." },   // Daniel's shop
   smelon: { name: 'Squaremelon', type: 'food', heal: 6, sp: 9, info: 'Grown in a box. Tastes like summer.', eat: "* It's crunchy and perfectly cubed." },   // Daniel's shop
   jerky: { name: 'Beat Jerky', type: 'food', heal: 15, sp: 0, info: 'Chewy strips of meat, pounded flat to the beat.', eat: '* Chewy. Very chewy. It has a nice rhythm.' },   // Daniel's shop
+  /* Daniel's new stock once you've traveled to Triangle Village (2026-12-02): the Syntheseizer is the user's weapon; the rest drafted by Claude, approved */
+  synth: { name: 'Syntheseizer', type: 'weapon', atk: 10, dur: 40, keys: 1, info: 'A purple keyboard with knobs and a glowing screen. It fights with notes.' },   // keys: the note attack (4 random notes fall onto 4 keys; press the matching arrow as each lands), script.js
+  nwind: { name: 'Neon Windbreaker', type: 'armor', def: 7, dur: 45, info: 'A retro jacket with glowing trim. It crackles when you move.' },
+  ssoda: { name: 'Sine Soda', type: 'food', heal: 10, sp: 12, info: 'Fizzes in perfect sine waves.', eat: '* It fizzes. Your ears ring a little.' },
+  pwedge: { name: 'Pizza Wedge', type: 'food', heal: 22, sp: 0, info: 'A perfect triangle of cheese. Still warm.', eat: '* The cheese stretches for miles.' },
   sshades: { name: 'Shattered Shades', type: 'armor', def: 3, dur: 30, info: "Cracked and blurry. You can hardly see out of these things." },   // left behind by $lug Thug (killed 3 times)
   /* Potions (Lucaster, the well in Square Village). Drunk in battle or in the village; cost = SP the drinker pays.
      fx: what it does in a fight (in the village it waits for the next fight): regen = +10 HP at the end of each of 3 turns, atk / def = +3 for that fight. */
@@ -631,6 +636,12 @@ function storyBarSpeed(k) {
   if (!ST.fight) return 1;
   const pl = cur().players[k] || cur().players[0], w = ITEMS[pl.weapon];
   return (w && w.bar) || 1;
+}
+/* player k's weapon uses the note attack (Syntheseizer) instead of the white bar */
+function storyKeys(k) {
+  if (!ST.fight) return false;
+  const pl = cur().players[k] || cur().players[0], w = ITEMS[pl.weapon];
+  return !!(w && w.keys);
 }
 /* player k's weapon uses the Bullseye attack (Twinkle Slinger) instead of the white bar */
 function storyAims(k) {

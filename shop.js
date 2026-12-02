@@ -35,9 +35,16 @@ const SHOP1 = {
   ITEMS: [['smelon', 18], ['jerky', 24]],
   STORAGE: [['box1', 100], ['box2', 200]],
 };
+/* added next to SHOP1 once you've traveled to Triangle Village (s.seen.been3) */
+const SHOP3 = {
+  WEAPONS: [['synth', 95]],
+  ARMOR: [['nwind', 95]],
+  ITEMS: [['ssoda', 30], ['pwedge', 34]],
+};
+const shopStock = (s, cat) => (SHOP1[cat] || []).concat(s.seen.been3 && SHOP3[cat] || []);
 const SHOP_BOXES = { box1: { name: 'Storage Box I', n: 1 }, box2: { name: 'Storage Box II', n: 2 } };
 /* selling: half of what the item costs to buy (shop or stand price); items nobody sells go for 5 BC */
-const BUY_PRICE = { pcandy: 12, ppie: 15, ndagger: 15, rvisor: 15, tslinger: 65, slap: 30, bbonnet: 35, wcloak: 60, smelon: 18, jerky: 24 };
+const BUY_PRICE = { pcandy: 12, ppie: 15, ndagger: 15, rvisor: 15, tslinger: 65, slap: 30, bbonnet: 35, wcloak: 60, smelon: 18, jerky: 24, synth: 95, nwind: 95, ssoda: 30, pwedge: 34 };
 const SELL_DEFAULT = 5;
 /* Daniel won't buy potions or Skill Trinkets (he knows someone who would, but won't say who) */
 const noSell = e => ITEMS[e].type == 'potion' || ITEMS[e].type == 'trinket';
@@ -50,6 +57,13 @@ const DANIEL = {
     "* Name's Daniel. Yes, my head is a cube. Hell no I'm not letting you touch it.",
     '* I sell stuff. You buy stuff. I get coins. Simple, right?',
     '* Welcome to my shop, I guess.',
+  ],
+  new3: [   // once, the first visit after you've traveled to Triangle Village: the new stock (drafted by Claude)
+    '* Oh, look who it is. Perfect timing.',
+    '* I just got a new shipment in. Fresh stuff. Shiny stuff.',
+    "* There's a keyboard that fights, a jacket that glows, and some actual food for once.",
+    "* Don't ask me how the keyboard works. I just sell it.",
+    '* Go on. Take a look. Coins first, questions never.',
   ],
   greet: [   // later visits: one at random
     '* Back again? You must really like my face.',
@@ -70,6 +84,12 @@ const DANIEL = {
     "* ...Name's Daniel. Look, I don't want any trouble.",
     "* I'll sell you whatever you want. Just... keep that weapon where I can see it.",
     '* W-welcome to my shop.',
+  ],
+  genoNew3: [   // the new stock (after Triangle Village), drafted by Claude
+    "* Oh. It's y-you.",
+    '* I... got a new shipment in. You can have first pick. Of course.',
+    "* There's a keyboard. And a jacket. And some food.",
+    "* Just... pay for it. Please. That's all I ask.",
   ],
   genoBye: "* B-bye. ...Take your time coming back. Really.",   // EXIT on the genocide route
   genoTalkHi: '* T-talk? ...Sure. Whatever you want.',
@@ -196,7 +216,8 @@ function enterShop1() {
   ST.shop = { mode: 'menu', menu: 'main', m: 0, cat: null, li: 0, top: 0, line: '', t0: 0, pages: null, pi: 0, after: null };
   AC && sfxGo();
   const geno = squareGeno(s), greet = geno ? DANIEL.genoGreet : DANIEL.greet;   // genocide route: scared greetings
-  if (!s.seen.daniel) shopTalk(geno ? DANIEL.genoIntro : DANIEL.intro, () => { s.seen.daniel = 1; storySave(); shopSay(''); });   // the welcome stays in his talk box only (not repeated above the menu)
+  if (!s.seen.daniel) shopTalk(geno ? DANIEL.genoIntro : DANIEL.intro, () => { s.seen.daniel = 1; if (s.seen.been3) s.seen.dan3 = 1; storySave(); shopSay(''); });   // the welcome stays in his talk box only (not repeated above the menu)
+  else if (s.seen.been3 && !s.seen.dan3) shopTalk(geno ? DANIEL.genoNew3 : DANIEL.new3, () => { s.seen.dan3 = 1; storySave(); shopSay(''); });   // once, after you've been to Triangle Village: the new stock
   else shopSay(greet[Math.floor(Math.random() * greet.length)]);
 }
 function shopSay(line) { ST.shop.line = line; ST.shop.t0 = performance.now(); }
@@ -212,7 +233,7 @@ function shopRows(cat) {
   if (cat == 'DEALS') return s.deal ? [{ id: s.deal, deal: 1, name: ITEMS[s.deal].name, price: BUY_PRICE[baseId(s.deal)], sr: DEAL_SR, detail: shopDetail(s.deal) },
     { refresh: 1, name: 'Refresh deal', price: DEAL_REFRESH, detail: 'Swap this deal for a new random one.' }] : [];
   if (cat == 'STORAGE') return SHOP1.STORAGE.map(([b, p]) => ({ box: b, name: SHOP_BOXES[b].name, price: p, sold: (s.boxes || 0) >= SHOP_BOXES[b].n, detail: 'Holds ' + BOX_CAP + ' items (open it from ITEM)' }));
-  return (SHOP1[cat] || []).map(([id, p]) => ({ id, name: ITEMS[id].name, price: p, detail: shopDetail(id) }));
+  return shopStock(s, cat).map(([id, p]) => ({ id, name: ITEMS[id].name, price: p, detail: shopDetail(id) }));
 }
 function shopDetail(e) {
   const it = ITEMS[e], tr = trinketOf(e), tn = tr ? ', ' + ITEMS[tr].name : '';
@@ -419,6 +440,13 @@ function drawShopScene(talk) {
    [60, 116, 26, 24, '#d9d9e0'], [100, 120, 18, 20, '#b8005a'], [134, 112, 30, 28, '#8a5a3a'],
    [488, 50, 20, 20, '#ff2e88'], [520, 46, 16, 24, '#bfe3ff'], [552, 52, 26, 18, '#e8b84a'], [592, 48, 18, 22, '#7dff3d'],
    [490, 114, 30, 26, '#5a2a3a'], [536, 118, 22, 22, '#ffd23f'], [574, 112, 26, 28, '#d9d9e0']].forEach(([x, y, w, h, c]) => { g.fillStyle = c; g.fillRect(x, y, w, h); });
+  const s = cur();
+  if (s && s.seen.been3) {   // the new stock on the shelves: a purple keyboard, a can of Sine Soda, the windbreaker (folded), a pizza wedge
+    g.fillStyle = '#b45bff'; g.fillRect(168, 124, 38, 16); g.fillStyle = '#f4ecff'; for (let k = 0; k < 6; k++) g.fillRect(170 + k * 6, 131, 5, 8);
+    g.fillStyle = '#19e3ff'; g.fillRect(184, 50, 14, 20); g.fillStyle = '#7dff3d'; g.fillRect(184, 56, 14, 4);
+    g.fillStyle = '#2a1f75'; g.fillRect(614, 52, 24, 18); g.fillStyle = '#ff2e88'; g.fillRect(614, 52, 24, 3); g.fillRect(614, 62, 24, 2);
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.moveTo(606, 140); g.lineTo(636, 140); g.lineTo(621, 114); g.closePath(); g.fill(); g.fillStyle = '#e0a030'; g.fillRect(606, 136, 30, 4); g.fillStyle = '#d6203a'; [[616, 130], [624, 128], [620, 122]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 2.5, 0, 7); g.fill(); });
+  }
   drawDaniel(talk);
   g.fillStyle = '#6b4228'; g.fillRect(20, 256, 640, 34); g.fillStyle = '#8a5a3a'; g.fillRect(20, 256, 640, 6);   // counter
   g.restore();
