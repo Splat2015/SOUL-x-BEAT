@@ -1302,8 +1302,14 @@ function synDraw(o,x,w,col){const top=BY+44,ky=BY+BH-46,lw=w/4,now=performance.n
    if(n.miss)txt('MISS',cx,ky-22-a*16,14,'#888','center',0,true);else{synGlyph(cx-4,ky-6-a*24,'#fff',1);txt(n.q>=25?'PERFECT':n.q>=12?'GOOD':'OK',cx,ky-40-a*16,13,n.q>=25?'#7dff3d':'#fff','center',0,true)}g.globalAlpha=1}});
  if(col){g.strokeStyle=col;g.lineWidth=2;g.strokeRect(x+2,top-6,w-4,ky+30-top)}}
 /* co-op: where the note panels go (the others' bars on the left, Slinger aims on the far right) */
-function synArea(list){const bars=fb.some(b=>!b.bull&&!b.syn),aims=fb.some(b=>b.bull),x0=bars?BX+350:BX+40,x1=aims?BX+BW-232:BX+BW-10,w=(x1-x0)/list.length;
- list.forEach((b,i)=>{synDraw(b.syn,x0+i*w,w,players[b.k].col);txt('P'+(b.k+1),x0+i*w+8,BY+60,13,players[b.k].col,'left',0,true)})}
+function synPanels(){if(players.length<2)return atk&&atk.syn?[{o:atk.syn,k:0,x:BX+BW/2-200,w:400}]:[];const list=fb.filter(b=>b.syn&&!b.done);if(!list.length)return[];
+ const bars=fb.some(b=>!b.bull&&!b.syn),aims=fb.some(b=>b.bull),x0=bars?BX+350:BX+40,x1=aims?BX+BW-232:BX+BW-10,w=(x1-x0)/fb.filter(b=>b.syn).length;
+ return fb.filter(b=>b.syn).map((b,i)=>({o:b.syn,k:b.k,x:x0+i*w,w,done:b.done}))}
+/* touch controls: tapping a lane of a note panel presses that player's arrow for it */
+function synTap(x,y){if(y<BY||y>BY+BH)return false;for(const P of synPanels()){if(P.done||x<P.x||x>P.x+P.w)continue;const ln=Math.max(0,Math.min(3,Math.floor((x-P.x)/(P.w/4))));
+  const D=[L,Dn,U,R][ln];if(players.length<2)press(D[0]);else{const c=(KOWN[P.k]||[]).find(q=>D.includes(q));if(c)press(c)}return true}return false}   /* co-op: that player's own key for the direction (keys can be remapped) */
+function synArea(list){const w=synPanels()[0]?synPanels()[0].w:0,x0=synPanels()[0]?synPanels()[0].x:0;
+ fb.filter(b=>b.syn).forEach((b,i)=>{synDraw(b.syn,x0+i*w,w,players[b.k].col);txt('P'+(b.k+1),x0+i*w+8,BY+60,13,players[b.k].col,'left',0,true)})}
 /* Twinkle Slinger (story weapon, ITEMS.tslinger aim:1): the BULLSEYE attack. A crosshair drifts over a round target;
    one press shoots a star at it. Distance from the centre = the timing score (pink centre = 25 = perfect, "BULLSEYE!"),
    outside the target or no shot within BULL.time s = Miss. Solo: atk.bull; co-op: a bar object with .bull (own crosshair, same target). */
@@ -3069,6 +3075,7 @@ function tapAt0(x,y){const inR=(a,b,w,h)=>x>=a&&x<=a+w&&y>=b&&y<=b+h,
 mv=(from,to,n,fw,bw)=>{const d=(to-from+n)%n;if(d<=n-d)for(let k=0;k<d;k++)press(fw);else for(let k=0;k<n-d;k++)press(bw)};
 /* two-step taps: tapping a button that isn't highlighted only moves the highlight to it; tapping the highlighted one activates it */
 if(!SET.touch)return;
+if(S=='atk'&&synTap(x,y))return;   /* the Syntheseizer's keys */
 if(lvOpen){lvTap(x,y,inR);return}
 if(ctlPop){popTap(x,y);return}
 if(S=='set'){setTap(x,y);return}
