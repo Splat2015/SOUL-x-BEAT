@@ -1374,7 +1374,7 @@ function drawDummy(pu,pure,hurt,low,hy){const sk='#c9a36b',   /* keeps its color
    1 Spike Volley: it leaps out of sight, then 3 times pokes its head in through the bottom or top of the board (alternating) and fires its
      spikes at once; each spike bounces off the walls 3 times, then flies out. Then it hops back down into its spot (8 beats before the turn ends). The middle spike is tilted so it zigzags too.
    2 Spider Zip: it crawls along the floor or ceiling of the board and zips across to the other side 4 times, at see-through pink walls
-     (warnings only, they never hurt) in random spots; only its body hurts. Four passes per turn, alternating left and right (the user's call); at low HP it zips 6 times a pass
+     (warnings only, they never hurt) in random spots; only its body hurts, including the moment it zips through the column (TCZ.sweep). Four passes per turn, alternating left and right (the user's call); at low HP it zips 6 times a pass
      instead of 4 (the user's call);
      that turn runs longer than 44 beats (about 55, tcpLen). Then it hops back down into its spot, like after the Spike Volley.
    ACTs: Offer Bolt (+35), Tickle (+25; its next attack is slower; replaced Hum Along), Rattle Spikes (0; its next attack is faster, but one spike comes off
@@ -1446,7 +1446,7 @@ function drawTricepod(pure,hurt,low,card){const t=performance.now()/1000,RF=SET.
  g.restore()}
 
 /* ---------- Tricepod's attacks ---------- */
-const TCM={sc:.3,v:37.5,r:12},TCH={sc:.8,rise:1,hold:1,duck:1,v:120,hit:8,len:24},TCZ={sc:.45,v:64,wall:44};   /* minis / head + spikes (px per beat) / spider zip. Spikes 90 -> 120 and the zip crawl 48 -> 64 (the user asked for both faster, 2026-12-02) */
+const TCM={sc:.3,v:37.5,r:12},TCH={sc:.8,rise:1,hold:1,duck:1,v:120,hit:8,len:24},TCZ={sc:.45,v:64,wall:44,sweep:.15};   /* minis / head + spikes (px per beat) / spider zip. Spikes 90 -> 120 and the zip crawl 48 -> 64 (the user asked for both faster, 2026-12-02) */
 const tcpTL=()=>(BOSSES[TCP_BI].tl);
 /* this turn's length in beats: TL, a boss's own tl, or Tricepod's tcpLen */
 const turnLen=()=>bi==TCP_BI?tcpLen:BO.tl||TL;
@@ -1495,7 +1495,8 @@ function tcpHit(h,p){
  if(h.t=='tcm'){const c=tcmPos(h);if(c&&Math.hypot(p.x-c[0],p.y-c[1])<TCM.r+5)hurt(p)}
  else if(h.t=='tch'){if(tchShow(h)>.3){const[cx,cy]=tchPt(h,80,89),k=TCH.sc;if(((p.x-cx)/(50*k+6))**2+((p.y-cy)/(40*k+6))**2<1)hurt(p)}}
  else if(h.t=='tcs'){const s=tcsAt(h);if(s){const c=Math.cos(s[2]),n=Math.sin(s[2]);if(segDist(p.x,p.y,{x1:s[0]-c*TCH.len,y1:s[1]-n*TCH.len,x2:s[0],y2:s[1]})<TCH.hit)hurt(p)}}
- else if(h.t=='tcz'){const z=tczPos(h);if(z){const k=TCZ.sc,cy=z.top?BY+2+(149-89)*k:BY+BH-2-(149-89)*k;if(((p.x-z.x)/(50*k+6))**2+((p.y-cy)/(40*k+6))**2<1)hurt(p)}}}
+ else if(h.t=='tcz'){const z=tczPos(h);if(z){const k=TCZ.sc,cy=z.top?BY+2+(149-89)*k:BY+BH-2-(149-89)*k;if(((p.x-z.x)/(50*k+6))**2+((p.y-cy)/(40*k+6))**2<1)hurt(p)}
+  if(h.zt!=null&&bt-h.zt<TCZ.sweep){const w=h.xs[h.d>0?h.zn-1:h.xs.length-h.zn];if(Math.abs(p.x-w)<50*TCZ.sc+6)hurt(p)}}}   /* the zip itself: its body sweeps the whole column for a moment */
 /* drawing (inside the board) */
 function tcpClip(){g.beginPath();g.rect(BX+2,BY+2,BW-4,BH-4);g.clip()}
 function tcpDraw(h){const t=performance.now()/1000;
