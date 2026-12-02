@@ -1444,7 +1444,7 @@ function drawTricepod(pure,hurt,low,card){const t=performance.now()/1000,RF=SET.
  g.restore()}
 
 /* ---------- Tricepod's attacks ---------- */
-const TCM={sc:.3,v:37.5,r:12},TCH={sc:.8,rise:1,hold:1,duck:1,v:90,hit:8,len:24},TCZ={sc:.45,v:48,wall:44};   /* minis / head + spikes (px per beat) / spider zip */
+const TCM={sc:.3,v:37.5,r:12},TCH={sc:.8,rise:1,hold:1,duck:1,v:120,hit:8,len:24},TCZ={sc:.45,v:64,wall:44};   /* minis / head + spikes (px per beat) / spider zip. Spikes 90 -> 120 and the zip crawl 48 -> 64 (the user asked for both faster, 2026-12-02) */
 const tcpTL=()=>(BOSSES[TCP_BI].tl);
 function tcpGen(e,r){const opts=[0,1,2].filter(k=>k!==lastTcpAtk),k=opts[Math.floor(r()*opts.length)],sp=tcpSpd,TL2=tcpTL();lastTcpAtk=k;
  if(k==0){const last={h:[],v:[]};let side=-1;
