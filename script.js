@@ -1374,7 +1374,8 @@ function drawDummy(pu,pure,hurt,low,hy){const sk='#c9a36b',   /* keeps its color
    1 Spike Volley: it leaps out of sight, then 3 times pokes its head in through the bottom or top of the board (alternating) and fires its
      spikes at once; each spike bounces off the walls 3 times, then flies out. Then it hops back down into its spot (8 beats before the turn ends). The middle spike is tilted so it zigzags too.
    2 Spider Zip: it crawls along the floor or ceiling of the board and zips across to the other side 4 times, at see-through pink walls
-     (warnings only, they never hurt) in random spots; only its body hurts. Two passes per turn.
+     (warnings only, they never hurt) in random spots; only its body hurts. Four passes per turn, alternating left and right (the user's call);
+     that turn runs longer than 44 beats (about 54, tcpLen).
    ACTs: Offer Bolt (+35), Tickle (+25; its next attack is slower; replaced Hum Along), Rattle Spikes (0; its next attack is faster, but one spike comes off
    for the rest of the fight: the Spike Volley fires two). */
 BOSSES.push({n:'TRICEPOD',d:'NORMAL',dc:'#ff0',hp:160,bpm:200,mp3:'tricepod',off:.0556,introBeats:0,loopBeats:384,song:'Space Battle',artist:'F-777',dmg:10,warn:2,bn:10,rs:200,rn:8,act:35,story:1,tl:44,
@@ -1389,7 +1390,7 @@ LOWFL.push(["* Tricepod's lens is flickering.",'* Tricepod is limping on two leg
 MERCYFL.push('* Tricepod chirps softly.\n* Its legs have stopped twitching.');
 const TCP_BI=BOSSES.length-1;
 /* per fight: tcpSlow / tcpFast (Tickle / Rattle Spikes, next attack only), tcpSpd (this turn's speed), tcpSpikes (3, or 2 after Rattle Spikes) */
-let tcpSlow=0,tcpFast=0,tcpSpd=1,tcpSpikes=3,lastTcpAtk=-1;
+let tcpSlow=0,tcpFast=0,tcpSpd=1,tcpSpikes=3,lastTcpAtk=-1,tcpLen=44;   /* tcpLen: this turn's length in beats (the Spider Zip runs longer) */
 const TCP_PK={m:'#ff2e88',d:'#b8005a',dd:'#5c0030',l:'#ffc2de',e:'#ff86bd',ei:'#ffc2de'},TCP_PURE={m:'#5a5f6b',d:'#3e424c',dd:'#1f2228',l:'#c9ced8',e:'#9dff3d',ei:'#dcffb0'};
 /* the minis (attacks): brighter legs so they show on black */
 const TCP_MINI={m:'#ff2e88',d:'#ff5a95',dd:'#e0306f',l:'#ffd0e0',e:'#ff86bd',ei:'#ffc2de'};
@@ -1446,15 +1447,18 @@ function drawTricepod(pure,hurt,low,card){const t=performance.now()/1000,RF=SET.
 /* ---------- Tricepod's attacks ---------- */
 const TCM={sc:.3,v:37.5,r:12},TCH={sc:.8,rise:1,hold:1,duck:1,v:120,hit:8,len:24},TCZ={sc:.45,v:64,wall:44};   /* minis / head + spikes (px per beat) / spider zip. Spikes 90 -> 120 and the zip crawl 48 -> 64 (the user asked for both faster, 2026-12-02) */
 const tcpTL=()=>(BOSSES[TCP_BI].tl);
-function tcpGen(e,r){const opts=[0,1,2].filter(k=>k!==lastTcpAtk),k=opts[Math.floor(r()*opts.length)],sp=tcpSpd,TL2=tcpTL();lastTcpAtk=k;
+/* this turn's length in beats: TL, a boss's own tl, or Tricepod's tcpLen */
+const turnLen=()=>bi==TCP_BI?tcpLen:BO.tl||TL;
+function tcpGen(e,r){const opts=[0,1,2].filter(k=>k!==lastTcpAtk),k=opts[Math.floor(r()*opts.length)],sp=tcpSpd,TL2=tcpTL();lastTcpAtk=k;tcpLen=TL2;
  if(k==0){const last={h:[],v:[]};let side=-1;
   for(let b=0;b<=TL2-8;b+=2/sp){const n=r()<.3?2:1;for(let j=0;j<n;j++){let sd;do sd=Math.floor(r()*4);while(sd==side);side=sd;
    const ax=sd<2?'h':'v',lo=sd<2?BY+22:BX+22,hi=sd<2?BY+BH-22:BX+BW-22;let lane,t=0;do{lane=lo+r()*(hi-lo);t++}while(t<30&&last[ax].some(l=>Math.abs(l-lane)<60));
    last[ax].push(lane);if(last[ax].length>3)last[ax].shift();e.push({b,t:'tcm',sd,lane,sp,ph:r()})}}}
  else if(k==1){e.push({b:0,t:'tcj',ret:TL2-8});let top=r()<.5;for(let j=0;j<3;j++){e.push({b:2+13*j,t:'tch',top:top?1:0,x:BX+80+r()*(BW-160),sp,tilt:r()<.5?1:-1,n:tcpSpikes});top=!top}}
- else{e.push({b:0,t:'tcj'});const dur=(BW+100)/(TCZ.v*sp);
-  for(let j=0,b=2;j<2&&b+dur<=TL2+1;j++,b+=dur+3){const xs=[];let t=0;while(xs.length<4&&t<200){const x=BX+80+r()*(BW-160);if(xs.every(q=>Math.abs(q-x)>=90))xs.push(x);t++}
-   xs.sort((a,c)=>a-c);e.push({b,t:'tcz',d:r()<.5?1:-1,top:r()<.5?1:0,xs,sp})}}}
+ else{e.push({b:0,t:'tcj'});const dur=(BW+100)/(TCZ.v*sp),d0=r()<.5?1:-1;let end=0;
+  for(let j=0,b=2;j<4;j++,b+=dur+2){end=b+dur;const xs=[];let t=0;while(xs.length<4&&t<200){const x=BX+80+r()*(BW-160);if(xs.every(q=>Math.abs(q-x)>=90))xs.push(x);t++}
+   xs.sort((a,c)=>a-c);e.push({b,t:'tcz',d:j%2?-d0:d0,top:r()<.5?1:0,xs,sp})}   /* passes alternate sides */
+  tcpLen=Math.max(TL2,Math.ceil(end+2))}}   /* 4 passes don't fit in 44 beats: this turn runs longer */
 /* minis: centre at age a (null once it is off the board) */
 function tcmPos(h){const a=bt-h.b,d=a*TCM.v*h.sp-24,sd=h.sd;if(a<0)return null;const span=(sd<2?BW:BH)+48;if(d>span)return null;
  return sd==0?[BX+d,h.lane]:sd==1?[BX+BW-d,h.lane]:sd==2?[h.lane,BY+d]:[h.lane,BY+BH-d]}
@@ -1743,7 +1747,7 @@ else if(h.t=='b'&&Math.hypot(h.x-p.x,h.y-p.y)<h.r+6)hurt(p)}}
 for(const p of players)if(p.down&&!p.gone){const o=players.find(q=>q!==p&&!q.down&&Math.hypot(q.x-p.x,q.y-p.y)<36);
 if(o){p.rev+=dt;if(p.rev>=5){p.down=0;p.hp=10;p.inv=1.5;sfxUp()}}else p.rev=Math.max(0,p.rev-dt)}
 if(players.every(p=>p.down)){if(storyFighting())storyLost()/* 30%: an item is stolen */;loseInit(lastDn);S='lose';stopMusic();return}
-if(bt>=tb+(BO.tl||TL)){hz=[];turn++;curFl=pickFl();if(slugCaught>0)curFl='* You caught '+slugCaught+' BC!';slugCaught=0;slugMad=0;if(tangaNoPom)tangaPomsReturn();tangaNoPom=0;if(bi==12&&sqDuel){sqDuel=0;if(!sqHit){spare=Math.min(100,spare+35);curFl='* You took no hits.\n* The Soulcerer bows its crown in respect.'}}   /* Challenge won: +35 mercy */const bk=storyFighting()?storyTurnEnd():[];/* story: poison damage + "Your X broke..." boxes come before the boss's line; poison can finish the boss */const showBk=l=>l.length?showMsg(l[0],()=>showBk(l.slice(1))):bhp<=0?win(0):toMenu();showBk(bk)}}   /* $lug Thug's lucky coins */
+if(bt>=tb+turnLen()){hz=[];turn++;curFl=pickFl();if(slugCaught>0)curFl='* You caught '+slugCaught+' BC!';slugCaught=0;slugMad=0;if(tangaNoPom)tangaPomsReturn();tangaNoPom=0;if(bi==12&&sqDuel){sqDuel=0;if(!sqHit){spare=Math.min(100,spare+35);curFl='* You took no hits.\n* The Soulcerer bows its crown in respect.'}}   /* Challenge won: +35 mercy */const bk=storyFighting()?storyTurnEnd():[];/* story: poison damage + "Your X broke..." boxes come before the boss's line; poison can finish the boss */const showBk=l=>l.length?showMsg(l[0],()=>showBk(l.slice(1))):bhp<=0?win(0):toMenu();showBk(bk)}}   /* $lug Thug's lucky coins */
 /* ---------- drawing ---------- */
 function txt(s,x,y,sz,col,al,mx,raw){s=raw?String(s):lx(s);al=al||'left';const f=n=>'bold '+n+'px monospace'+(FONTS[SET.lang]?','+FONTS[SET.lang]:'')+',sans-serif';g.font=f(sz);g.fillStyle=col||'#fff';g.textAlign=al;const mw=mx||(al=='center'?2*Math.min(x,W-x)-24:al=='right'?x-12:W-x-12),w=g.measureText(s).width;if(w>mw&&mw>40)g.font=f(sz*mw/w);g.fillText(s,x,y)}
 function lines(t,x,y,sz,col){t.split('\n').forEach((l,i)=>txt(l,x,y+i*34,sz,col))}
@@ -2935,7 +2939,7 @@ if(g.measureText(lx(sl)).width<=348)txt(sl,W-12,26,14,'#aaa','right');else{txt('
 /* the second part sits beside the MERCY label, so it gets less room; long credits wrap onto more lines */
 g.font='bold 14px monospace';const rows=[];let cur='';info.split(' ').forEach(w=>{const t=cur?cur+' '+w:w;if(cur&&g.measureText(t).width>270){rows.push(cur);cur=w}else cur=t});rows.push(cur);
 rows.forEach((r,k)=>txt(r,W-12,44+k*18,14,'#aaa','right',270,1))}}
-if(dodge){g.fillStyle='#19e3ff';g.fillRect(0,0,Math.min(1,Math.max(0,(bt-tb)/(BO.tl||TL)))*W,4);if(bt<tb+2)txt('DODGE!',W/2,170,24,'#19e3ff','center')}}if(S=='lose'||S=='lexit'||loseGo)drawLose();if(S=='intro')drawIntro();if(S=='flee')drawFlee();if(storyFighting()&&ST.poison>0&&BO&&['menu','tgt','sub','ptg','atk','slash','msg','dodge'].includes(S))txt('POISONED  '+ST.poison,12,46,13,'#b45bff');/* battle screens only: not on the game-over (RETRY / VILLAGE fade), flee or win screens */drawSlash();drawLens();if(S=='win'&&wxT)drawWx()}
+if(dodge){g.fillStyle='#19e3ff';g.fillRect(0,0,Math.min(1,Math.max(0,(bt-tb)/turnLen()))*W,4);if(bt<tb+2)txt('DODGE!',W/2,170,24,'#19e3ff','center')}}if(S=='lose'||S=='lexit'||loseGo)drawLose();if(S=='intro')drawIntro();if(S=='flee')drawFlee();if(storyFighting()&&ST.poison>0&&BO&&['menu','tgt','sub','ptg','atk','slash','msg','dodge'].includes(S))txt('POISONED  '+ST.poison,12,46,13,'#b45bff');/* battle screens only: not on the game-over (RETRY / VILLAGE fade), flee or win screens */drawSlash();drawLens();if(S=='win'&&wxT)drawWx()}
 
 /* ---------- online co-op (PeerJS): host runs the game, guest sends its own position + button presses ---------- */
 const net={role:null,peer:null,conn:null,slots:[null,null,null,null],ok:0,code:'',me:0},ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',PFX='soulxbeat-',SIGERR=['network','server-error','socket-error','socket-closed','disconnected'];
