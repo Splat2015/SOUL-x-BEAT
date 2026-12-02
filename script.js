@@ -1372,7 +1372,7 @@ function drawDummy(pu,pure,hurt,low,hy){const sk='#c9a36b',   /* keeps its color
    Its turns are 44 beats (tl), since 200 BPM beats are short. Attacks (one per turn, never the same twice in a row), all pink:
    0 Brood: mini Tricepods crawl slowly across the board from all four sides, one every 2 beats (sometimes two), no warnings.
    1 Spike Volley: it leaps out of sight, then 3 times pokes its head in through the bottom or top of the board (alternating) and fires its
-     spikes at once; each spike bounces off the walls 3 times, then flies out. The middle spike is tilted so it zigzags too.
+     spikes at once; each spike bounces off the walls 3 times, then flies out. Then it hops back down into its spot (8 beats before the turn ends). The middle spike is tilted so it zigzags too.
    2 Spider Zip: it crawls along the floor or ceiling of the board and zips across to the other side 4 times, at see-through pink walls
      (warnings only, they never hurt) in random spots; only its body hurts. Two passes per turn.
    ACTs: Offer Bolt (+35), Tickle (+25; its next attack is slower; replaced Hum Along), Rattle Spikes (0; its next attack is faster, but one spike comes off
@@ -1424,8 +1424,12 @@ function tcpBody(o){const c=o.c,ph=o.ph||0;g.lineCap='round';g.lineJoin='round';
  g.fillStyle='#fff';g.beginPath();g.arc(-r*.4,-r*.42,3,0,7);g.fill();g.globalAlpha*=.7;g.beginPath();g.arc(r*.35,r*.4,1.4,0,7);g.fill();g.restore();
  if(o.hurt)dkF(dp('M124 70 l8 -6 l-3 7 l7 -2 l-9 8 Z M34 74 l-8 -5 l3 7 l-7 -1 l9 7 Z'),c.l);   /* sparks */
  g.lineCap='butt';g.lineJoin='miter'}
-/* how far it has leapt out of the battle (Spike Volley / Spider Zip): 0 = home, 1 = gone. A 'tcj' marker starts each of those turns. */
-function tcpOut(){if(S!='dodge'||bi!=TCP_BI)return 0;const h=hz.find(q=>q.t=='tcj');if(!h)return 0;const a=bt-h.b;return a<.35?-a/.35:Math.min(1,(a-.35)/.9)}
+/* how far it has leapt out of the battle (Spike Volley / Spider Zip): 0 = home, 1 = gone, below 0 = crouched. A 'tcj' marker starts each of those turns.
+   ret (Spike Volley): the beat it hops back down into its spot: it falls in (TCJ.fall beats, speeding up like it's dropping), then squashes as it lands. */
+const TCJ={fall:.8,land:.5};
+function tcpOut(){if(S!='dodge'||bi!=TCP_BI)return 0;const h=hz.find(q=>q.t=='tcj');if(!h)return 0;const a=bt-h.b;
+ if(h.ret!=null&&a>=h.ret){const u=(a-h.ret)/TCJ.fall;if(u<1)return Math.sqrt(1-u*u);const w=(a-h.ret-TCJ.fall)/TCJ.land;return w<1?-(1-w)*.8:0}   /* drop (y offset 320*(1-u*u)), then the landing squash */
+ return a<.35?-a/.35:Math.min(1,(a-.35)/.9)}
 function drawTricepod(pure,hurt,low,card){const t=performance.now()/1000,RF=SET.reduceFlash,still=card||RF,lw=low&&!hurt&&!pure,out=card?0:tcpOut();if(out>=1)return;
  const ease=u=>u<0?0:Math.min(1,u/.2)*Math.min(1,(1-u)/.15),uB=card?-1:actAnU('tbolt'),uH=card?-1:actAnU('thum'),uR=card?-1:actAnU('trattle'),eB=ease(uB),eH=ease(uH),eR=ease(uR);
  const fb=bt-Math.floor(bt),bob=still?0:(pure?Math.sin(t*2)*1.5:Math.max(0,1-fb*3)*3),   /* a hop on every beat (calm when spared) */
@@ -1447,7 +1451,7 @@ function tcpGen(e,r){const opts=[0,1,2].filter(k=>k!==lastTcpAtk),k=opts[Math.fl
   for(let b=0;b<=TL2-8;b+=2/sp){const n=r()<.3?2:1;for(let j=0;j<n;j++){let sd;do sd=Math.floor(r()*4);while(sd==side);side=sd;
    const ax=sd<2?'h':'v',lo=sd<2?BY+22:BX+22,hi=sd<2?BY+BH-22:BX+BW-22;let lane,t=0;do{lane=lo+r()*(hi-lo);t++}while(t<30&&last[ax].some(l=>Math.abs(l-lane)<60));
    last[ax].push(lane);if(last[ax].length>3)last[ax].shift();e.push({b,t:'tcm',sd,lane,sp,ph:r()})}}}
- else if(k==1){e.push({b:0,t:'tcj'});let top=r()<.5;for(let j=0;j<3;j++){e.push({b:2+13*j,t:'tch',top:top?1:0,x:BX+80+r()*(BW-160),sp,tilt:r()<.5?1:-1,n:tcpSpikes});top=!top}}
+ else if(k==1){e.push({b:0,t:'tcj',ret:TL2-8});let top=r()<.5;for(let j=0;j<3;j++){e.push({b:2+13*j,t:'tch',top:top?1:0,x:BX+80+r()*(BW-160),sp,tilt:r()<.5?1:-1,n:tcpSpikes});top=!top}}
  else{e.push({b:0,t:'tcj'});const dur=(BW+100)/(TCZ.v*sp);
   for(let j=0,b=2;j<2&&b+dur<=TL2+1;j++,b+=dur+3){const xs=[];let t=0;while(xs.length<4&&t<200){const x=BX+80+r()*(BW-160);if(xs.every(q=>Math.abs(q-x)>=90))xs.push(x);t++}
    xs.sort((a,c)=>a-c);e.push({b,t:'tcz',d:r()<.5?1:-1,top:r()<.5?1:0,xs,sp})}}}
@@ -1470,7 +1474,8 @@ function tczPos(h){const a=bt-h.b;if(a<0)return null;const x0=h.d>0?BX-50:BX+BW+
  const n=h.xs.filter(w=>h.d>0?x>=w:x<=w).length;return{x,top:(h.top+n)%2==1,n}}
 /* update (sounds, spawning spikes, ending) */
 function tcpUpd(h,age){
- if(h.t=='tcj'){if(!h.s0){h.s0=1;tone(220,T0(),.3,'square',.08,880);noise(T0()+.05,.2,.08,2500)}}   /* boing */
+ if(h.t=='tcj'){if(!h.s0){h.s0=1;tone(220,T0(),.3,'square',.08,880);noise(T0()+.05,.2,.08,2500)}   /* boing */
+  if(h.ret!=null&&age>=h.ret+TCJ.fall&&!h.s1){h.s1=1;tone(110,T0(),.18,'sine',.25,50);noise(T0(),.12,.15,600)}}   /* thud: it lands back in its spot */
  else if(h.t=='tcm'){if(!tcmPos(h)&&bt-h.b>1)h.dead=1}
  else if(h.t=='tch'){const a=age*h.sp;if(a>=.05&&!h.s0){h.s0=1;noise(T0(),.15,.12,900);tone(300,T0(),.12,'square',.06,600)}
   if(tchFired(h)&&!h.s1){h.s1=1;noise(T0(),.18,.2,2600);tone(900,T0(),.12,'sawtooth',.08,300);
