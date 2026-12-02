@@ -1676,7 +1676,7 @@ else if(h.t=='vol'){if(!h.hq){h.hq=[[],[]];trDrumHits(h.b,h.dur).forEach((x,k)=>
   const np=h.np||6;for(let q=0;q<np;q++){const an=a0+q*6.2832/np;hz.push({t:'b',x:cx,y:cy,vx:Math.cos(an)*VOL.pel,vy:Math.sin(an)*VOL.pel,r:6,b:bt})}tone(110,T0(),.12,'sine',.2,60);noise(T0(),.05,.06,900)}});   /* a speaker lands and thumps out 6 pellets on each drum hit (4 after Turn Down, 8 after Crank It Up) */
  if(age>=h.dur)h.dead=1}
 else if(h.t=='tbm'){if(age>=0){if(h.from==null){h.from=trX||0;h.P=trBeam(h.ox,h.a)}const e=age;trX=h.from+(h.ox-h.from)*sm2(Math.min(1,e/TBM.move));trLook=e>=TBM.move&&e<TBM.move+TBM.warn+TBM.on?h.a:null;
-  if(e>=TBM.move&&!h.s0){h.s0=1;tone(1400,T0(),.35,'square',.04,2200)}if(e>=TBM.move+TBM.warn&&!h.s1){h.s1=1;noise(T0(),.35,.18,2500);tone(220,T0(),.35,'sawtooth',.08,110)}
+  if(e>=TBM.move&&!h.s0){h.s0=1;tone(1400,T0(),.35,'square',.04,2200)}if(e>=TBM.move+TBM.warn&&!h.s1){h.s1=1;noise(T0(),.35,.18,2500);tone(220,T0(),.35,'sawtooth',.08,110);if(tbmZap())for(let k=0;k<5;k++)noise(T0()+.04+k*.06,.03,.12,7000)}   /* low HP: an electric crackle on top */
   if(e>=TBM.move+TBM.warn+TBM.on)h.dead=1}}
 else if(h.t=='blb'){if(!h.s0){h.s0=1;tone(880,T0(),.08,'triangle',.06,600)}if(age>=h.warn&&!h.s1){h.s1=1;tone(300,T0(),.18,'sine',.1,600)}
  if(age>=h.warn+BLB.fly&&!h.landed){h.landed=bt;noise(T0(),.15,.2,900);tone(160,T0(),.15,'sine',.25,70);for(const p of players)if(Math.hypot(p.x-h.x,p.y-h.y)<BLB.r+6)hurtSP(p);
@@ -2117,8 +2117,21 @@ function trBeam(ox,a){const[ex,ey]=trEye(ox),dx0=Math.cos(a),dy0=Math.sin(a),k0=
 function drawTbm(h){if(!h.P)return;const e=bt-h.b-TBM.move,ln=P=>{g.beginPath();P.forEach(([x,y],q)=>q?g.lineTo(x,y):g.moveTo(x,y))};g.save();g.lineJoin='round';g.lineCap='round';
  if(e>=0&&e<TBM.warn){g.globalAlpha*=SET.reduceFlash?.8:.45+.45*Math.abs(Math.sin(e*Math.PI*3));g.strokeStyle=PINK;g.lineWidth=2;g.setLineDash([8,6]);g.save();g.beginPath();g.rect(BX,BY,BW,BH);g.clip();ln(h.P.slice(1));g.stroke();g.restore();g.setLineDash([])}   /* the path, shown first */
  else if(e>=TBM.warn&&e<TBM.warn+TBM.on){const f=(e-TBM.warn)/TBM.on,w=TBM.thk*(f<.15?f/.15:1-Math.max(0,(f-.7)/.3));
-  ln(h.P);g.strokeStyle=PINK;g.globalAlpha*=.35;g.lineWidth=w+8;g.stroke();g.globalAlpha/=.35;g.lineWidth=w;g.stroke();g.strokeStyle='#fff';g.lineWidth=w*.35;g.stroke()}
+  if(tbmZap())tbmZig(h,w);else{ln(h.P);g.strokeStyle=PINK;g.globalAlpha*=.35;g.lineWidth=w+8;g.stroke();g.globalAlpha/=.35;g.lineWidth=w;g.stroke();g.strokeStyle='#fff';g.lineWidth=w*.35;g.stroke()}}
  g.restore()}
+/* low HP (the user's call, 2026-12-02): the beams turn electric. Same path and hitbox; only the look changes: a jagged bolt that re-crackles
+   every few frames (slower with Reduce Flashing), two thin stray strands, little forks, and sparks where it bounces. */
+const tbmZap=()=>bi==10&&lowHp();
+function tbmZig(h,w){const P=h.P,q=Math.floor(performance.now()/(SET.reduceFlash?220:50)),sd=h.ox*7.1+h.a*13.3+q*31.7;
+ const zig=(amp,k0)=>{const out=[];for(let i=0;i<P.length-1;i++){const[ax,ay]=P[i],[bx,by]=P[i+1],L=Math.hypot(bx-ax,by-ay),n=Math.max(1,Math.round(L/16)),nx=-(by-ay)/(L||1),ny=(bx-ax)/(L||1);
+  for(let j=i?1:0;j<=n;j++){const u=j/n,o=j==0||j==n?0:(hr(sd+k0+i*97+j*3.7)-.5)*2*amp;out.push([ax+(bx-ax)*u+nx*o,ay+(by-ay)*u+ny*o])}}return out};
+ const ln=Q=>{g.beginPath();Q.forEach(([x,y],k)=>k?g.lineTo(x,y):g.moveTo(x,y))},M=zig(6,0);
+ g.strokeStyle=PINK;g.globalAlpha*=.3;ln(M);g.lineWidth=w+12;g.stroke();g.globalAlpha/=.3;   /* glow */
+ [[13,1.1],[13,2.3]].forEach(([a,k])=>{g.save();g.globalAlpha*=.55;ln(zig(a,k*101));g.strokeStyle=pkCol('#ff86bd');g.lineWidth=1.6;g.stroke();g.restore()});   /* stray strands */
+ ln(M);g.strokeStyle=PINK;g.lineWidth=w*.7;g.stroke();g.strokeStyle='#fff';g.lineWidth=Math.max(1.5,w*.28);g.stroke();   /* the bolt */
+ g.strokeStyle='#fff';g.lineWidth=1.4;for(let f=0;f<6;f++){const k=Math.floor(hr(sd+f*5.3)*(M.length-2))+1,[x,y]=M[k],an=hr(sd+f*9.1)*Math.PI*2,L=10+hr(sd+f*2.9)*16;
+  g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(an)*L*.5+(hr(sd+f)-.5)*6,y+Math.sin(an)*L*.5+(hr(sd+f*1.7)-.5)*6);g.lineTo(x+Math.cos(an)*L,y+Math.sin(an)*L);g.stroke()}   /* little forks */
+ for(let i=1;i<P.length-1;i++){const[x,y]=P[i];g.fillStyle=i%2?'#fff':PINK;for(let f=0;f<5;f++){const an=hr(sd+i*11+f*3.3)*Math.PI*2,d=4+hr(sd+i*5+f)*10;g.fillRect(x+Math.cos(an)*d-1.5,y+Math.sin(an)*d-1.5,3,3)}}}   /* sparks at the bounces */
 function drawPancy(pure,hurt,low){const t=performance.now()/1000,RF=SET.reduceFlash;let ox=0,oy=0,al=1,sin=false;
  if(S=='dodge'&&bi==8)for(const h of hz){if(h.dead)continue;const a=bt-h.b;
   if(h.t=='pmove'){const[sx,sy]=pancySide(),e=sm2(Math.min(1,a/1.5))*(a>h.dur-1.5?sm2(Math.max(0,(h.dur-a)/1.5)):1);ox=(sx-W/2)*e;oy=(sy-95-PANCY_DY)*e}
