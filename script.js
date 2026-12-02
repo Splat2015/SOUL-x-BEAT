@@ -1374,7 +1374,8 @@ function drawDummy(pu,pure,hurt,low,hy){const sk='#c9a36b',   /* keeps its color
    1 Spike Volley: it leaps out of sight, then 3 times pokes its head in through the bottom or top of the board (alternating) and fires its
      spikes at once; each spike bounces off the walls 3 times, then flies out. Then it hops back down into its spot (8 beats before the turn ends). The middle spike is tilted so it zigzags too.
    2 Spider Zip: it crawls along the floor or ceiling of the board and zips across to the other side 4 times, at see-through pink walls
-     (warnings only, they never hurt) in random spots; only its body hurts. Four passes per turn, alternating left and right (the user's call);
+     (warnings only, they never hurt) in random spots; only its body hurts. Four passes per turn, alternating left and right (the user's call); at low HP it zips 6 times a pass
+     instead of 4 (the user's call);
      that turn runs longer than 44 beats (about 55, tcpLen). Then it hops back down into its spot, like after the Spike Volley.
    ACTs: Offer Bolt (+35), Tickle (+25; its next attack is slower; replaced Hum Along), Rattle Spikes (0; its next attack is faster, but one spike comes off
    for the rest of the fight: the Spike Volley fires two). */
@@ -1455,8 +1456,8 @@ function tcpGen(e,r){const opts=[0,1,2].filter(k=>k!==lastTcpAtk),k=opts[Math.fl
    const ax=sd<2?'h':'v',lo=sd<2?BY+22:BX+22,hi=sd<2?BY+BH-22:BX+BW-22;let lane,t=0;do{lane=lo+r()*(hi-lo);t++}while(t<30&&last[ax].some(l=>Math.abs(l-lane)<60));
    last[ax].push(lane);if(last[ax].length>3)last[ax].shift();e.push({b,t:'tcm',sd,lane,sp,ph:r()})}}}
  else if(k==1){e.push({b:0,t:'tcj',ret:TL2-8});let top=r()<.5;for(let j=0;j<3;j++){e.push({b:2+13*j,t:'tch',top:top?1:0,x:BX+80+r()*(BW-160),sp,tilt:r()<.5?1:-1,n:tcpSpikes});top=!top}}
- else{const J={b:0,t:'tcj'};e.push(J);const dur=(BW+100)/(TCZ.v*sp),d0=r()<.5?1:-1;let end=0;
-  for(let j=0,b=2;j<4;j++,b+=dur+2){end=b+dur;const xs=[];let t=0;while(xs.length<4&&t<200){const x=BX+80+r()*(BW-160);if(xs.every(q=>Math.abs(q-x)>=90))xs.push(x);t++}
+ else{const J={b:0,t:'tcj'};e.push(J);const dur=(BW+100)/(TCZ.v*sp),d0=r()<.5?1:-1,lo=lowHp(),nz=lo?6:4,mg=lo?60:80,gap=lo?75:90;let end=0;   /* low HP: 6 zips a pass (walls a bit closer together) */
+  for(let j=0,b=2;j<4;j++,b+=dur+2){end=b+dur;const free=BW-2*mg-(nz-1)*gap,u=[];for(let q=0;q<nz;q++)u.push(r()*free);u.sort((a,c)=>a-c);const xs=u.map((v,q)=>BX+mg+v+q*gap);   /* always nz walls, at least gap apart, random spots */
    xs.sort((a,c)=>a-c);e.push({b,t:'tcz',d:j%2?-d0:d0,top:r()<.5?1:0,xs,sp})}   /* passes alternate sides */
   J.ret=end+.5;tcpLen=Math.max(TL2,Math.ceil(J.ret+TCJ.fall+TCJ.land+1))}}   /* then it hops back down; 4 passes don't fit in 44 beats, so this turn runs longer */
 /* minis: centre at age a (null once it is off the board) */
