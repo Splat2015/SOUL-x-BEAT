@@ -1375,7 +1375,7 @@ function drawDummy(pu,pure,hurt,low,hy){const sk='#c9a36b',   /* keeps its color
      spikes at once; each spike bounces off the walls 3 times, then flies out. Then it hops back down into its spot (8 beats before the turn ends). The middle spike is tilted so it zigzags too.
    2 Spider Zip: it crawls along the floor or ceiling of the board and zips across to the other side 4 times, at see-through pink walls
      (warnings only, they never hurt) in random spots; only its body hurts. Four passes per turn, alternating left and right (the user's call);
-     that turn runs longer than 44 beats (about 54, tcpLen).
+     that turn runs longer than 44 beats (about 55, tcpLen). Then it hops back down into its spot, like after the Spike Volley.
    ACTs: Offer Bolt (+35), Tickle (+25; its next attack is slower; replaced Hum Along), Rattle Spikes (0; its next attack is faster, but one spike comes off
    for the rest of the fight: the Spike Volley fires two). */
 BOSSES.push({n:'TRICEPOD',d:'NORMAL',dc:'#ff0',hp:160,bpm:200,mp3:'tricepod',off:.0556,introBeats:0,loopBeats:384,song:'Space Battle',artist:'F-777',dmg:10,warn:2,bn:10,rs:200,rn:8,act:35,story:1,tl:44,
@@ -1455,10 +1455,10 @@ function tcpGen(e,r){const opts=[0,1,2].filter(k=>k!==lastTcpAtk),k=opts[Math.fl
    const ax=sd<2?'h':'v',lo=sd<2?BY+22:BX+22,hi=sd<2?BY+BH-22:BX+BW-22;let lane,t=0;do{lane=lo+r()*(hi-lo);t++}while(t<30&&last[ax].some(l=>Math.abs(l-lane)<60));
    last[ax].push(lane);if(last[ax].length>3)last[ax].shift();e.push({b,t:'tcm',sd,lane,sp,ph:r()})}}}
  else if(k==1){e.push({b:0,t:'tcj',ret:TL2-8});let top=r()<.5;for(let j=0;j<3;j++){e.push({b:2+13*j,t:'tch',top:top?1:0,x:BX+80+r()*(BW-160),sp,tilt:r()<.5?1:-1,n:tcpSpikes});top=!top}}
- else{e.push({b:0,t:'tcj'});const dur=(BW+100)/(TCZ.v*sp),d0=r()<.5?1:-1;let end=0;
+ else{const J={b:0,t:'tcj'};e.push(J);const dur=(BW+100)/(TCZ.v*sp),d0=r()<.5?1:-1;let end=0;
   for(let j=0,b=2;j<4;j++,b+=dur+2){end=b+dur;const xs=[];let t=0;while(xs.length<4&&t<200){const x=BX+80+r()*(BW-160);if(xs.every(q=>Math.abs(q-x)>=90))xs.push(x);t++}
    xs.sort((a,c)=>a-c);e.push({b,t:'tcz',d:j%2?-d0:d0,top:r()<.5?1:0,xs,sp})}   /* passes alternate sides */
-  tcpLen=Math.max(TL2,Math.ceil(end+2))}}   /* 4 passes don't fit in 44 beats: this turn runs longer */
+  J.ret=end+.5;tcpLen=Math.max(TL2,Math.ceil(J.ret+TCJ.fall+TCJ.land+1))}}   /* then it hops back down; 4 passes don't fit in 44 beats, so this turn runs longer */
 /* minis: centre at age a (null once it is off the board) */
 function tcmPos(h){const a=bt-h.b,d=a*TCM.v*h.sp-24,sd=h.sd;if(a<0)return null;const span=(sd<2?BW:BH)+48;if(d>span)return null;
  return sd==0?[BX+d,h.lane]:sd==1?[BX+BW-d,h.lane]:sd==2?[h.lane,BY+d]:[h.lane,BY+BH-d]}
