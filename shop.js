@@ -17,6 +17,11 @@ const shopMenu = () => !ST.shop ? MAIN_MENU : ST.shop.menu == 'buy' ? BUY_MENU :
 /* special deals: after each won fight there's a DEAL_CHANCE chance he gets one of his weapons / armor with a random Skill Trinket on it.
    One at a time (a new one replaces it), kept until bought; it costs the gear's BC price + DEAL_SR Soul Relics. */
 const DEAL_CHANCE = .25, DEAL_SR = 5, DEAL_GEAR = ['tslinger', 'slap', 'bbonnet', 'wcloak'];
+/* once you've traveled to Triangle Village: his new gear joins the deals, and the weaker Slap Strap and Block Bonnet drop out (the user's call) */
+const DEAL_GEAR3 = ['tslinger', 'wcloak', 'synth', 'nwind'];
+const dealGear = () => { const s = ST.slot >= 0 && cur(); return s && s.seen.been3 ? DEAL_GEAR3 : DEAL_GEAR; };
+/* a deal he no longer offers (Slap Strap / Block Bonnet, after Triangle Village) is swapped for a new one when you open his shop */
+function shopDealCheck(s) { if (s.deal && !dealGear().includes(baseId(s.deal))) { s.deal = newDeal(); storySave(); } }
 function shopDealRoll(s) {
   if (!shopOpen(s, 0) || Math.random() >= DEAL_CHANCE) return;
   s.deal = newDeal();
@@ -24,7 +29,8 @@ function shopDealRoll(s) {
 /* a random deal (gear + trinket), never the same as `old` */
 function newDeal(old) {
   let d, n = 0;
-  do { d = withTrinket(DEAL_GEAR[Math.floor(Math.random() * DEAL_GEAR.length)], TRINKET_IDS[Math.floor(Math.random() * TRINKET_IDS.length)]); n++; } while (d == old && n < 20);
+  const G = dealGear();
+  do { d = withTrinket(G[Math.floor(Math.random() * G.length)], TRINKET_IDS[Math.floor(Math.random() * TRINKET_IDS.length)]); n++; } while (d == old && n < 20);
   return d;
 }
 const DEAL_REFRESH = 10;   // BC to swap the current deal for a new one
@@ -215,6 +221,7 @@ function enterShop1() {
   ST.scr = 'shop1';
   ST.shop = { mode: 'menu', menu: 'main', m: 0, cat: null, li: 0, top: 0, line: '', t0: 0, pages: null, pi: 0, after: null };
   AC && sfxGo();
+  shopDealCheck(s);
   const geno = squareGeno(s), greet = geno ? DANIEL.genoGreet : DANIEL.greet;   // genocide route: scared greetings
   if (!s.seen.daniel) shopTalk(geno ? DANIEL.genoIntro : DANIEL.intro, () => { s.seen.daniel = 1; if (s.seen.been3) s.seen.dan3 = 1; storySave(); shopSay(''); });   // the welcome stays in his talk box only (not repeated above the menu)
   else if (s.seen.been3 && !s.seen.dan3) shopTalk(geno ? DANIEL.genoNew3 : DANIEL.new3, () => { s.seen.dan3 = 1; storySave(); shopSay(''); });   // once, after you've been to Triangle Village: the new stock
