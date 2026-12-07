@@ -144,6 +144,7 @@ const VILLAGES = {
   3: {
     name: 'TRIANGLE VILLAGE', tname: 'Triangle Village',
     shop: false, slots: 9, soulName: 'TRIANGLE SOULCERER',   // soulName: the locked Soulcerer card before its boss exists
+    extras: [{ id: 'sewer', x: 560, label: 'SEWERS' }],   // the sewer grate right of BACK (sewer.js): the Crowbar pries it open
     soon: 1,   // still being built: no genocide route here yet (villageGone), so killing Tricepod 3 times doesn't count as wiping the village out
     foes: [
       { id: 'tricepod', bi: 14, def: 9, bc: 38, exp: 105, sr: 3 },   // Tricepod (2026-12-02, NORMAL): DEF 9, 38 BC, 105 EXP, 3 SR (drafted by Claude, approved; HP 160)
@@ -178,6 +179,7 @@ const STANDS = {
     { n: 'STRAP', pickup: 'slap', seen: 'strap' },
     { n: 'WELL', well: 1 },   // the well (well.js): Lucaster is trapped inside
   ],
+  3: [],   // Triangle Village: no stands, but its bottom row has the sewer grate (VILLAGES[3].extras)
 };
 /* Genocide route: after the genocide scene the vendors are gone. SNACKS / GEAR are empty stalls that
    give items away ("Take it.", 0 BC); the POTIONS stand is replaced by a NOTE and a broken flask. */
@@ -234,10 +236,17 @@ const ITEMS_RAW = {
   smelon: { name: 'Squaremelon', type: 'food', heal: 6, sp: 9, info: 'Grown in a box. Tastes like summer.', eat: "* It's crunchy and perfectly cubed." },   // Daniel's shop
   jerky: { name: 'Beat Jerky', type: 'food', heal: 15, sp: 0, info: 'Chewy strips of meat, pounded flat to the beat.', eat: '* Chewy. Very chewy. It has a nice rhythm.' },   // Daniel's shop
   /* Daniel's new stock once you've traveled to Triangle Village (2026-12-02): the Syntheseizer is the user's weapon; the rest drafted by Claude, approved */
+  axel: { name: 'The Axel', type: 'weapon', atk: 15, dur: 40, bar: 1.3, bnc: 6, info: "A replica of a certain shopkeeper's axe.\n* The blade's edge glows pink." },   // the sewers' back room (sewer.js r8); bar 1.8 -> 1.5 -> 1.3 (slower, user 2026-12-05); bnc: the white line bounces back and forth, 6 swings then a miss (script.js bncStep)
   synth: { name: 'Syntheseizer', type: 'weapon', atk: 10, dur: 40, keys: 1, info: 'A purple keyboard with knobs and a glowing screen. It fights with notes.' },   // keys: the note attack (4 random notes fall onto 4 keys; press the matching arrow as each lands), script.js
   nwind: { name: 'Neon Windbreaker', type: 'armor', def: 7, dur: 45, info: 'A retro jacket with glowing trim. It crackles when you move.' },
   ssoda: { name: 'Sine Soda', type: 'food', drink: 1, heal: 10, sp: 12, info: 'Fizzes in perfect sine waves.', eat: '* It fizzes. Your ears ring a little.' },
   pwedge: { name: 'Pizza Wedge', type: 'food', heal: 22, sp: 0, info: 'A perfect triangle of cheese. Still warm.', eat: '* The cheese stretches for miles.' },
+  /* Lucia's shop (Triangle Village, 2026-12-03): cure = clears every bad effect on the drinker in battle (poison for now, see cureBad) */
+  milk: { name: 'Milk', type: 'food', drink: 1, heal: 5, sp: 0, cure: 1, info: 'Fresh and cold. Cures any bad effects.', eat: "* It's cold and creamy." },
+  /* Lucia's Cheese (2026-12-05): offer it to a sewer rat to try to tame it (sewer.js), or give it to her cat when it dreams of a snack */
+  cheese: { name: 'Cheese', type: 'food', heal: 4, sp: 0, info: "A wedge of pungent cheese.\n* Rats can't resist it.", eat: "* It's sharp and a little smelly." },
+  /* a sewer rat tamed with Cheese: just lives in your bag (USE = a squeak); give it to Lucia's cat. Nobody buys it. */
+  rat: { name: 'Tame Rat', type: 'pet', info: 'A small gray rat, tamed with cheese.\n* It naps in your bag.' },
   sshades: { name: 'Shattered Shades', type: 'armor', def: 3, dur: 30, info: "Cracked and blurry. You can hardly see out of these things." },   // left behind by $lug Thug (killed 3 times)
   /* Potions (Lucaster, the well in Square Village). Drunk in battle or in the village; cost = SP the drinker pays.
      fx: what it does in a fight (in the village it waits for the next fight): regen = +10 HP at the end of each of 3 turns, atk / def = +3 for that fight. */
@@ -250,17 +259,25 @@ const ITEMS_RAW = {
   speed: { name: 'Speed Trinket', type: 'trinket', col: '#2a45e0', info: 'The wearer moves 30% faster.' },
   regen: { name: 'Regen Trinket', type: 'trinket', col: '#1fbf6b', info: 'The wearer heals 2 HP at the end of every turn.' },
   thorns: { name: 'Thorns Trinket', type: 'trinket', col: '#d6203a', info: 'Whenever the wearer gets hit, the enemy takes 2 damage.' },
+  /* four more (user 2026-12-06; names, colors and texts my drafts, approved). Saved for the next village: Medic, Lock, Vampire, Guard. */
+  dash: { name: 'Dash Trinket', type: 'trinket', col: '#5ff0ff', info: "The wearer's dash recharges twice as fast." },
+  charm: { name: 'Charm Trinket', type: 'trinket', col: '#ff9ad5', info: "The wearer's ACTs raise mercy by 5 more." },
+  lucky: { name: 'Lucky Trinket', type: 'trinket', col: '#ffd23f', info: "Each of the wearer's hits has a 20% chance to deal double damage." },
+  focus: { name: 'Focus Trinket', type: 'trinket', col: '#ff9d00', info: 'The wearer recovers 2 SP at the end of every turn.' },
 };
-const TRINKET_IDS = ['poison', 'speed', 'regen', 'thorns'];
+const TRINKET_IDS = ['poison', 'speed', 'regen', 'thorns', 'dash', 'charm', 'lucky', 'focus'];
 /* Key items (the KEY tab in ITEM, s.keys): story items. They don't use item slots and can't be dropped, sold, stored or used in battle (INFO only).
    Kept apart from ITEMS so no shop, battle or item list ever sees them. */
 const KEY_ITEMS = {
   smask: { name: 'Spare Smiley Mask', info: "Jack's spare mask, with a big painted smile.\n* It still smells a little like paint." },   // from Jack (Square Village), the very first key item
+  crowbar: { name: 'Crowbar', info: "A heavy iron crowbar. Good for prying open\n  things that don't want to be opened." },   // sold once by Lucia (25 SR); opens the sewers (not built yet)
+  photo: { name: 'Faded Photo', info: 'A water-stained photo of smiling yellow masks.\n* The smallest one, at the edge, looks oddly familiar.' },   // 2 lines: the KEY tab adds a name line on top, and the text box holds 3   // the Smiley hideout's chest (sewer.js, side branch B4)
 };
 const POT_HEAL = 10, POT_TURNS = 3, POT_BOOST = 3, POT_DEF = 1;   // HP Potion: +10 HP x 3 turns; ATK Potion: +3 ATK, DEF Potion: +1 DEF, for one battle
 const potBoost = fx => fx == 'def' ? POT_DEF : POT_BOOST;
 const REGEN_HP = 2, FOE_REGEN = 3, THORNS_DMG = 2, FOE_THORNS = 1;   // player Regen / enemy Regen per turn; player Thorns / enemy Thorns damage
-const TRINKET_AURA = .1, POISON_DMG = 6, POISON_TURNS = 3, SPEED_MUL = 1.3;   // 10% of enemies carry a trinket (never a Soulcerer)
+const TRINKET_AURA = .15, POISON_DMG = 6, POISON_TURNS = 3, SPEED_MUL = 1.3;   // 15% of enemies carry a trinket (never a Soulcerer; 10% until 2026-12-06)
+const DASH_CD = .6, CHARM_MERCY = 5, LUCKY_CHANCE = .2, FOCUS_SP = 2, FOE_DASH_SP = 2;   // Dash: cooldown halved (enemy: a dash costs 2 SP); Charm: +5 mercy per ACT (enemy: -5); Lucky: 20% double damage (both ways); Focus: +2 SP a turn (enemy: -2)
 const THEFT_CHANCE = .3;   // each lost story fight: 30% chance one carried item is stolen (see storyLost)
 /* A weapon / armor you own is stored as its id plus its current DUR, e.g. 'ndagger:37' (a plain 'ndagger' = full DUR).
    It travels that way between the slots, the shared items, drops and the fight snapshot, so its wear is never lost.
@@ -284,7 +301,7 @@ const maxHp = lv => 16 + 4 * lv;
    Carries between fights like HP, +4 after every won fight; food gives back half its HP as SP. */
 const maxSp = lv => 28 + 2 * lv, SP_PER_FIGHT = 4;   // 30 at LV1, +2 per LV
 const foodSp = it => it.sp != null ? it.sp : Math.floor(it.heal / 2);   // it.sp overrides (Squaremelon 9, Beat Jerky 0)
-const foodTxt = it => 'Heals ' + it.heal + ' HP' + (foodSp(it) ? ', +' + foodSp(it) + ' SP' : '');
+const foodTxt = it => 'Heals ' + it.heal + ' HP' + (foodSp(it) ? ', +' + foodSp(it) + ' SP' : '') + (it.cure ? ', cures bad effects' : '');
 const baseAtk = lv => 2 * (lv - 1);
 const baseDef = lv => Math.floor((lv - 1) / 6);   // +1 DEF every 6 levels (LV 7, 13, 19, 25)
 const itemAtk = id => (ITEMS[id] && ITEMS[id].atk) || 0;
@@ -381,6 +398,7 @@ function cleanSave(s) {
     stock: cleanStock(s.stock),   // abandoned-stand items taken so far, e.g. { pcandy: 2 }
     well: cleanWell(s.well),   // the well in Square Village (well.js)
     deal: (d => d && slotOf(d) && trinketOf(d) ? d : null)(okItem(s.deal)),   // Daniel's special deal: gear with a Skill Trinket on it, e.g. 'tslinger:45:poison' (shop.js)
+    luTr: (L => L && nInt(L.at, 0) && Array.isArray(L.ids) ? { at: L.at, ids: L.ids.filter(id => ITEMS[id] && ITEMS[id].type == 'trinket').slice(0, 8) } : null)(s.luTr),   // Lucia's trinket shelf: when it was stocked + what (shop.js)
     held: Array.isArray(s.held) ? s.held.map(t => okItem(t)).filter(Boolean).slice(0, 8) : [],   // items waiting for an item slot (dropped trinkets, a removed player's gear)
     left: cleanLeft(s.left, maxHp(lv), maxSp(lv)),   // HP / SP of removed players by slot ("2" = P3), given back when that slot is added again
     keys: Array.isArray(s.keys) ? [...new Set(s.keys.filter(k => KEY_ITEMS[k]))] : [],   // key items (KEY tab in ITEM): story items you keep, e.g. 'smask'
@@ -507,7 +525,7 @@ function tickPlaytime() {
   const now = performance.now(), dt = Math.min(.25, Math.max(0, (now - (ST.last || now)) / 1000));
   ST.last = now;
   if (ST.msgT > 0) ST.msgT -= dt;
-  const inFile = ST.fight || (S == 'story' && (ST.scr == 'hub' || ST.scr == 'nobody' || ST.scr == 'road' || inShop()));
+  const inFile = ST.fight || (S == 'story' && (ST.scr == 'hub' || ST.scr == 'nobody' || ST.scr == 'road' || ST.scr == 'sewer' || inShop()));
   const s = inFile && cur();
   if (!s) return;
   s.time += dt; ST.sinceSave += dt;
@@ -518,11 +536,11 @@ function tickPlaytime() {
 /* ---------- story battles (called from script.js) ---------- */
 const storyFighting = () => !!ST.fight;
 const villageFoes = v => [...v.foes, v.soulcerer].filter(Boolean);   // mini bosses + the Soulcerer (if the village has one yet)
-const fightFoe = () => ST.fight && villageFoes(VILLAGES[cur().village]).find(f => f.id == ST.fight.id);
+const fightFoe = () => ST.fight && (GRP ? GRP.es[GRP.cur] : villageFoes(VILLAGES[cur().village]).find(f => f.id == ST.fight.id));   // a group fight: the enemy loaded right now (group.js)
 /* Genocide route for a village: every mini boss killed 3 times */
 const genoRoute = s => villageGone(s);
 /* a foe's DEF for this file's route (the Soulcerer is tougher on the genocide route) */
-const foeDef = (s, f) => !f ? 0 : Math.max(0, (f.genoDef != null && genoRoute(s) ? f.genoDef : f.def) - (f.id == 'neutlin' ? neutDefDrop : f.id == 'turret' ? trDefDrop : 0));   // Neutlin's Tug Hood / the Turret's Crank It Up lower its DEF for the rest of the fight
+const foeDef = (s, f) => !f ? 0 : Math.max(0, (f.genoDef != null && genoRoute(s) ? f.genoDef : f.def) - (f.id == 'neutlin' ? neutDefDrop : f.id == 'turret' ? trDefDrop : 0) - (f.defDrop || 0));   // Neutlin's Tug Hood / the Turret's Crank It Up lower its DEF for the rest of the fight; group members keep their own (defDrop: a Smiley's Splash)
 const soulcererDone = s => { const f = s.foes[VILLAGES[s.village].soulcerer.id]; return f.k > 0 || f.sp; };
 function restoreFightSnap() {
   const s = cur(), f = ST.fightItems;
@@ -550,7 +568,8 @@ function storyHit(k, d) {
   if (ST.fight.tr == 'speed' && Math.random() < FOE_DODGE) return 0;
   if (ST.fight.id == 'dummy') { const dm = Math.max(1, d + baseAtk(s.lv) + itemAtk(pl.weapon) + potOf(k, 'atk')); storyWear(k, 'weapon'); return Math.min(dm, bhp - 1); }   // the Training Dummy can't be destroyed (stops at 1 HP)   // a Speed enemy dodges: 0 damage, and the weapon doesn't hit anything so it costs no DUR (and no poison)
   if (ST.fight.tr == 'thorns' && players[k] && players[k].hp > 1) { players[k].hp -= FOE_THORNS; ST.thornsTaken[k] = (ST.thornsTaken[k] || 0) + FOE_THORNS; }   // a Thorns enemy pricks whoever lands a hit (never knocks them out)
-  const dmg = Math.max(1, d + baseAtk(s.lv) + itemAtk(pl.weapon) + potOf(k, 'atk') - foeDef(s, fightFoe()));   // + ATK Potion
+  let dmg = Math.max(1, d + baseAtk(s.lv) + itemAtk(pl.weapon) + potOf(k, 'atk') - foeDef(s, fightFoe()));   // + ATK Potion
+  if (hasTrinket(pl, 'lucky') && Math.random() < LUCKY_CHANCE) { dmg *= 2; (ST.lucky = ST.lucky || []).push(k); }   // Lucky Trinket: a double hit (atkFx shows LUCKY! when it lands)
   if (hasTrinket(pl, 'poison')) ST.poison = POISON_TURNS;   // a Poison Trinket in either slot: every hit (re)poisons for 3 turns
   storyWear(k, 'weapon');   // every attack you actually press costs the weapon 1 DUR (after this hit's damage is worked out)
   return dmg;
@@ -568,6 +587,17 @@ function storyThorns(p) {
   bhp = Math.max(0, bhp - THORNS_DMG); ST.thornsOut += THORNS_DMG;
 }
 const hasTrinket = (pl, t) => trinketOf(pl.weapon) == t || trinketOf(pl.armor) == t;
+/* does any enemy still standing in this fight carry trinket t? (a group fight: the current one in ST.fight, the rest in GRP.es) */
+const foeHas = t => !!ST.fight && (ST.fight.tr == t || (typeof GRP != 'undefined' && !!GRP && GRP.es.some(e => !e.out && e.k != GRP.cur && e.tr == t)));
+/* Dash Trinket: player k's dash cooldown (story fights + the sewers); a Dash enemy makes every dash cost 2 SP */
+function storyDashCd(k) { const s = cur(), pl = s && (s.players[k] || s.players[0]); return pl && hasTrinket(pl, 'dash') ? DASH_CD / 2 : DASH_CD; }
+const storyDashCost = () => foeHas('dash') ? FOE_DASH_SP : 1;
+/* Charm Trinket: an ACT that raises mercy gives player k's wearer +5 more; a Charm enemy takes 5 off (never below 0) */
+function storyCharm(k, m) {
+  if (!(m > 0) || !storyFighting()) return m;
+  const pl = cur().players[k] || cur().players[0];
+  return Math.max(0, m + (hasTrinket(pl, 'charm') ? CHARM_MERCY : 0) - (ST.fight.tr == 'charm' ? CHARM_MERCY : 0));
+}
 /* Speed Trinket: the wearer's walking speed multiplier (the dash is left alone) */
 function storySpeed(k) { const pl = cur().players[k] || cur().players[0]; return hasTrinket(pl, 'speed') ? SPEED_MUL : 1; }
 /* End of a turn (after the dodge): poison ticks. Returns the text boxes to show before the boss's line; may leave the boss at 0 HP. */
@@ -576,11 +606,12 @@ function storyTurnEnd() {
   if (ST.thornsOut > 0) { out.push('* The thorns deal ' + ST.thornsOut + ' damage.'); ST.thornsOut = 0; }
   Object.keys(ST.thornsTaken).forEach(k => { out.push('* ' + (solo ? 'You were' : 'P' + (+k + 1) + ' was') + ' pricked by the thorns for ' + ST.thornsTaken[k] + '.'); });
   ST.thornsTaken = {};
-  if (ST.poison > 0) {
+  grpEach(() => {   // a group fight: every standing enemy's own poison (group.js)
+    if (!(ST.poison > 0)) return;
     ST.poison--;
     bhp = Math.max(0, bhp - POISON_DMG);
-    out.push('* The poison deals ' + POISON_DMG + ' damage.');
-  }
+    out.push('* The poison deals ' + POISON_DMG + ' damage' + (GRP ? ' to ' + (FOE_NAMES[ST.fight.id] || 'it') : '') + '.');
+  });
   players.forEach((p, i) => {   // players poisoned by a Poison enemy
     if (!(p.pois > 0) || p.down || p.gone) return;
     p.pois--;
@@ -595,6 +626,21 @@ function storyTurnEnd() {
     const g2 = Math.min(REGEN_HP, p.max - p.hp); p.hp += g2;
     out.push('* ' + (solo ? 'You recovered ' : 'P' + (i + 1) + ' recovered ') + g2 + ' HP.');
   });
+  /* Focus: wearers recover 2 SP; a Focus enemy drains 2 SP from everyone (never below 0) */
+  players.forEach((p, i) => {
+    const pl = s.players[i] || s.players[0];
+    if (!hasTrinket(pl, 'focus') || p.sp == null || p.down || p.gone || p.sp >= p.spMax) return;
+    const g5 = Math.min(FOCUS_SP, p.spMax - p.sp); p.sp += g5;
+    out.push('* ' + (solo ? 'You recovered ' : 'P' + (i + 1) + ' recovered ') + g5 + ' SP.');
+  });
+  grpEach(() => {
+    if (ST.fight.tr != 'focus' || bhp <= 0) return;
+    players.forEach((p, i) => {
+      if (p.sp == null || p.down || p.gone || p.sp <= 0) return;
+      const l = Math.min(FOCUS_SP, p.sp); p.sp -= l;
+      out.push('* ' + (FOE_NAMES[ST.fight.id] || 'It') + ' drained ' + l + ' SP' + (solo ? '.' : ' from P' + (i + 1) + '.'));
+    });
+  });
   /* HP Potion: +10 HP at the end of each of its 3 turns */
   players.forEach((p, i) => {
     const P = ST.pot && ST.pot[i];
@@ -604,10 +650,11 @@ function storyTurnEnd() {
     const g4 = Math.min(POT_HEAL, p.max - p.hp); p.hp += g4;
     out.push('* ' + (solo ? 'You recovered ' : 'P' + (i + 1) + ' recovered ') + g4 + ' HP.');
   });
-  if (ST.fight.tr == 'regen' && bhp > 0 && bhp < BO.hp) {
+  grpEach(() => {
+    if (!(ST.fight.tr == 'regen' && bhp > 0 && bhp < BO.hp)) return;
     const g3 = Math.min(FOE_REGEN, BO.hp - bhp); bhp += g3;
     out.push('* ' + (FOE_NAMES[ST.fight.id] || 'It') + ' recovered ' + g3 + ' HP.');
-  }
+  });
   return out.concat(storyBreaks(), ST.fight.id == 'dummy' ? storyTutPages() : []);   // the tutorial: the dummy's pages about what you just did
 }
 /* DUR: take 1 off player k's weapon / armor. At 0 it breaks: the slot becomes none and the text waits in ST.breaks
@@ -636,6 +683,12 @@ function storyBarSpeed(k) {
   if (!ST.fight) return 1;
   const pl = cur().players[k] || cur().players[0], w = ITEMS[pl.weapon];
   return (w && w.bar) || 1;
+}
+/* how many swings player k's white line bounces back and forth before it misses (The Axel: 6); 0 = the normal single pass */
+function storyBounce(k) {
+  if (!ST.fight) return 0;
+  const pl = cur().players[k] || cur().players[0], w = ITEMS[pl.weapon];
+  return (w && w.bnc) || 0;
 }
 /* player k's weapon uses the note attack (Syntheseizer) instead of the white bar */
 function storyKeys(k) {
@@ -674,7 +727,8 @@ function storyTaken(k, d) {
   const sc = VILLAGES[s.village].soulcerer;
   if (sc && ST.fight.id == sc.id && !genoRoute(s)) d -= 2;
   if (starRage(s) && !(sc && ST.fight.id == sc.id)) d += STAR_RAGE;   // a mini boss, after Star Village was wiped out
-  return Math.max(1, d - baseDef(s.lv) - itemDef(pl.armor) - potOf(k, 'def'));   // - DEF Potion
+  const r = Math.max(1, d - baseDef(s.lv) - itemDef(pl.armor) - potOf(k, 'def'));   // - DEF Potion
+  return ST.fight.tr == 'lucky' && Math.random() < LUCKY_CHANCE ? r * 2 : r;   // a Lucky enemy's hit can land double
 }
 /* $lug Thug's lucky gold coins (Make It Rain): +1 Beat Coin each, for the whole party, kept even if the fight is lost */
 function storyBonusCoin() {
@@ -716,6 +770,7 @@ const killExp = (s, foe) => anySpared(s) ? Math.round(foe.exp * (1 - SPARE_EXP_C
 /* Battle won: sp = spared. Records the result, gives rewards, returns the win text. */
 function storyWin(sp) {
   if (ST.fight && ST.fight.id == 'dummy') return sp ? '* TRAINING COMPLETE!\n* "Great job, recruit! You\'re ready for the real thing."' : '* TRAINING COMPLETE!';   // no rewards, nothing recorded
+  if (GRP) return grpStoryWin(cur());   // a group fight: rewards add up per enemy (group.js)
   const s = cur(), foe = fightFoe(), f = foe && s.foes[foe.id];
   if (!f) return '* YOU WON!';
   if (sp) { if (starRage(s)) s.seen.rageoff = 1; f.sp = 1; } else f.k = Math.min(3, f.k + 1);   // a spare ends the mini bosses' extra ATK for good
@@ -776,7 +831,7 @@ function storyLost() {
   if (!its.length) return;
   const e = its.splice(Math.floor(Math.random() * its.length), 1)[0], foe = fightFoe();
   s.thefts.push(e);
-  if (ITEMS[e].type == 'trinket' && foe && foe !== VILLAGES[s.village].soulcerer) {
+  if (ITEMS[e].type == 'trinket' && foe && s.foes[foe.id] && foe !== VILLAGES[s.village].soulcerer) {   // (group-fight enemies without a record keep nothing)
     s.foes[foe.id].st.push(e);
     if (!ST.fight.tr) { ST.fight.tr = e; ST.fight.stolen = 1; }   // RETRY: it already has it
   }
@@ -821,6 +876,17 @@ function storyReturn() {
     return true;
   }
   if (!ST.fight) return false;
+  if (ST.fight.sewer) {   // a fight in the sewers (sewer.js): back to the sewer room, not the hub
+    const res = S == 'win' ? (GRP && GRP.es.every(e => e.out == 's') ? 's' : 'k') : S == 'flee' ? 'flee' : 'lost';
+    if (S == 'flee') keepHp(0);
+    else if (S == 'lexit' && ST.fightItems) restoreFightSnap();   // game over: items and equipment back to what they were
+    ST.fightItems = null;
+    const id = ST.fight.sewer;
+    ST.fight = null; GRP = null; ST.cut = null;
+    sewerBack(id, res);
+    return true;
+  }
+  GRP = null;   // a group fight is over (group.js)
   if (ST.fight.id == 'dummy') {   // training: HP, gear DUR and items go back to how they were, back at the dummy
     if (ST.fightItems) { restoreFightSnap(); cur().players.forEach((p, k) => { p.next = (ST.fightItems.pot && ST.fightItems.pot[k]) || null; }); }   // and a potion drunk for the next fight still waits for a real one
     ST.fightItems = null; ST.fight = null;
@@ -932,6 +998,17 @@ function storyTutPages() {
    thanks you and gives you the Spare Smiley Mask (the first key item, s.keys). He only hears "Daniel says hi"
    if Daniel has told you about him (seen.jackname, set in Daniel's VILLAGE RESIDENTS talk; seen.jackhi = passed on).
    Genocide route: the door hangs open and the house is empty. */
+/* showing Jack the Faded Photo (locked 2026-12-04): once (seen.jackph), after his greeting; the Smileys were his old scout troop.
+   Then he asks to keep it: yes = it leaves your KEY tab (seen.jackpg) and he gets one more greeting (JACK_PHOTO_LATER). */
+const JACK_PHOTO = ['* You hold up the Faded Photo.', '* "...Where did you find this?"', '* "The sewers? ...So that\'s where they went."',
+  '* "These were the Smileys. My old scout troop."', '* "We all painted the same smile on our masks.\n  Our troop\'s whole thing."',
+  '* "That little one at the edge? That\'s me.\n* I was the youngest. Always tagging along."',
+  '* "When things started turning pink,\n  they all went underground."', '* "They told me I was too little to come.\n  Said they\'d come back for me."', '* "...They never did."'];
+const JACK_PHOTO_OK = ['* "Wait. You met them? Are they okay?"', '* You tell him the muck came off their masks.', '* "...They\'re okay."', '* His voice cracks a little.'];
+const JACK_PHOTO_NONE = ['* "I hope they\'re okay down there."'];
+const JACK_PHOTO_GIVE = ['* "Thanks. Really."', '* "I\'ll put it up by the door.\n  So it\'s the first thing I see."'];
+const JACK_PHOTO_KEEP = ['* "No, yeah. Totally. You found it."', '* "Just... take good care of it, okay?"'];
+const JACK_PHOTO_LATER = '* "I look at that photo every morning.\n  All of us, smiling for real."';
 const JACK_LATER = ['* "Oh, hey! It\'s you again."\n* "I\'m still getting used to not pretending."', '* "I washed the last of the pink paint\n  out of my cloak today."\n* "Feels good to be brown again. Weird, but good."', '* "Thanks for stopping by.\n  Not many people knock anymore."'];
 function openJackDoor() {
   const s = cur(), f = s.foes.pretender;
@@ -961,6 +1038,19 @@ function openJackDoor() {
       hubSay(['* "...Daniel?"', '* "He still remembers me?"', "* The mask can't smile any wider.\n* But somehow, it looks like it's trying.", '* "...Tell him I said hi back.\n* And that I\'ll come by the shop soon. Promise."']);
     });
   };
+  const photo = after => {   // the Faded Photo (from the sewer hideout chest): once, then "Daniel says hi" if it's waiting
+    if (!s.keys.includes('photo') || s.seen.jackph) { after(); return; }
+    askYesNo('', ['Show him the Faded Photo?'], () => {
+      s.seen.jackph = 1; storySave();
+      const okay = ['sm1', 'sm2', 'sm3', 'sm4'].some(id => s.seen[id + 's']) || !!s.seen.sm1m;   // spared any Smiley (or the first one walked off calm)
+      hubSay([...JACK_PHOTO, ...(okay ? JACK_PHOTO_OK : JACK_PHOTO_NONE), '* "Could I... keep it?"'], () =>
+        askYesNo('', ['Give him the photo?'], () => {
+          s.keys = s.keys.filter(k => k != 'photo'); s.seen.jackpg = 1; storySave();
+          hubSay(JACK_PHOTO_GIVE, after);
+        }, () => hubSay(JACK_PHOTO_KEEP, after)));
+    }, after);
+  };
+  const next = () => photo(hi);
   const giveMask = (pages, after) => {   // his thank-you: the Spare Smiley Mask, the very first key item
     hubSay(pages, () => {
       s.keys.push('smask'); storySave();
@@ -982,11 +1072,12 @@ function openJackDoor() {
       '* "...The pink paint was the worst part,\n  honestly. It took forever to put on."',
       '* "And it itches. A LOT."',
       '* "But under all of it, I\'m just... me.\n* A scout with a silly mask."',
-      ...MASK], hi);
+      ...MASK], next);
     return;
   }
-  if (!s.keys.includes('smask')) { giveMask(['* "Oh! It\'s you again."', '* "I almost forgot to give you something."', ...MASK], hi); return; }   // met him before the mask existed
-  hubSay(JACK_LATER[Math.floor(Math.random() * JACK_LATER.length)], hi);
+  if (!s.keys.includes('smask')) { giveMask(['* "Oh! It\'s you again."', '* "I almost forgot to give you something."', ...MASK], next); return; }   // met him before the mask existed
+  const later = s.seen.jackpg ? [...JACK_LATER, JACK_PHOTO_LATER] : JACK_LATER;   // + the photo line once he has it
+  hubSay(later[Math.floor(Math.random() * later.length)], next);
 }
 /* the plaque at the Square Soulcerer's statue: the inscription; spared = flowers and a chalk THANK YOU, killed = cracked, genocide kill = smashed */
 function readPlaque() {
@@ -1177,6 +1268,7 @@ function hubActivate() {
     if (e.id == 'dummy') askYesNo('', ['Would you like to learn', 'the basics of FIGHTing?'], startTutorial);   // the Training Dummy asks first
     else if (e.id == 'door') openJackDoor();
     else if (e.id == 'plaque') readPlaque();
+    else if (e.id == 'sewer') sewerGrate();   // sewer.js
   }
   else { AC && sfxSel(); storyGo('slots', ST.slot); }
 }
@@ -1240,6 +1332,7 @@ function useItem(k) {
   ST.iopt = null;
   const food = ITEMS[id].type == 'food';
   if (ITEMS[id].type == 'trinket') { trinketTarget(k); return; }   // APPLY IT TO? (outside battle only: trinkets never show in the battle ITEM menu)
+  if (ITEMS[id].type == 'pet') { AC && sfxSel(); hubSay(['* The rat squeaks at you.\n* It goes back to napping.']); return; }   // the Tame Rat: not used up
   if (ITEMS[id].type == 'potion') { if (s.np == 1) drinkItem(k, 0); else { ST.who = { k, sel: 0, act: 'drink' }; AC && sfxSel(); } return; }
   if (!food && !slotOf(id)) { storyErr("That can't be used here."); return; }
   if (s.np == 1) (food ? eatItem : equipItem)(k, 0);
@@ -1394,8 +1487,11 @@ function storyFeed(i, t, it) {
   sfxPie(was);
   const ate = it.drink ? ' drank the ' : ' ate the ', l1 = solo ? '* You' + ate + it.name + '.' : t == i ? '* ' + nm + ate + it.name + '.' : '* P' + (i + 1) + (it.drink ? ' gave the ' : ' fed the ') + it.name + ' to ' + nm + '.';   // drinks are drunk, not eaten
   const l3 = was ? nm + ' gets back up!' : recLine(solo, nm, b4 + it.heal > T.max, it.heal, b4s + foodSp(it) > T.spMax, foodSp(it));
-  return l1 + '\n' + it.eat + '\n* ' + l3;
+  const cured = it.cure && cureBad(T) ? '\n* ' + (solo ? 'You feel' : nm + ' feels') + ' all better.' : '';   // Milk
+  return l1 + '\n' + it.eat + '\n* ' + l3 + cured;
 }
+/* Milk: clears every bad effect on battle player T (only poison exists so far; add new ones here). true if anything was cured. */
+function cureBad(T) { const had = T.pois > 0; T.pois = 0; return had; }
 function storyUseSolo(idx) { const it = storyTake(idx); return storyUsePicked(0, 0, it); }
 /* ITEM panel tabs: ST.itab 0 = your items, then KEY (once you own a key item), then BOX I, BOX II (only the boxes you own) */
 const hasKeyTab = () => (cur().keys || []).length > 0;   // the KEY tab shows once you own a key item (right after ITEM)
@@ -1642,6 +1738,7 @@ function storyPress(c, is) {
   }
   if (ST.scr == 'road') { if (ST.tb && (is(OK) || is(NO))) tbNext(); return; }   // travel scene: only the text box
   if (inShop()) { shopPress(c, is); return; }   // shop.js
+  if (ST.scr == 'sewer') { sewPress(c, is); return; }   // sewer.js (walking is polled every frame there)
   if (ST.scr == 'hub') {
     if (ST.tb) { if (is(OK) || is(NO)) tbNext(); return; }   // text box: finish the page, next page, close
     if (ST.panel) { panelPress(c, is); return; }
@@ -1682,6 +1779,7 @@ function storyTap(x, y, inR) {
   const pick = i => { if (ST.i == i) storyActivate(); else { ST.i = i; AC && sfxSel(); } };
   if (ST.scr == 'nobody' || ST.scr == 'road') { storyPress(OK[0], a => a === OK); return; }
   if (inShop()) { shopTap(x, y, inR); return; }   // shop.js
+  if (ST.scr == 'sewer') { sewTap(x, y, inR); return; }   // sewer.js
   if (ST.scr == 'hub') {
     if (ST.tb) { storyPress(OK[0], a => a === OK); return; }
     if (ST.panel) { panelTap(x, y, inR); return; }
@@ -1691,7 +1789,7 @@ function storyTap(x, y, inR) {
     { const v = VILLAGES[cur().village]; for (let j = 0; j < hubCols(1); j++) { const b = cardBox(v, j); if (inR(b.x, b.y, b.w, b.h)) { pick2(1, j); return; } } }
     const stands = standsHere();
     if (stands) {
-      for (let k = 0; k < stands.length; k++) if (inR(STAND_X(k) - 2, STAND_Y, 90, 90)) { pick2(2, k); return; }
+      for (let k = 0; k < stands.length; k++) if (inR(standXAt(k) - 2, STAND_Y, 90, 90)) { pick2(2, k); return; }
       if (inR(BACK2_X - 65, BACK_Y - 22, 130, 44)) pick2(2, backCol());   // 130 wide: clear of the third stand (Star Village's POTIONS) and Square Village's house
       else hubExtras().forEach((e, k) => { if (inR(e.x - 45, STAND_Y, 90, 90)) pick2(2, backCol() + 1 + k); });
     } else if (inR(W / 2 - 100, BACK_Y - 22, 200, 44)) pick2(2, 0);
@@ -1804,6 +1902,8 @@ const whoX = (k, np) => W / 2 + (k - (np - 1) / 2) * 90;
 const OPT_Y = PAN.y + PAN.h - 48, optX = (j, n) => W / 2 + (j - ((n || 3) - 1) / 2) * (n > 3 ? 100 : 120);   // INFO / USE / DROP (/ STORE) row
 const tabX = (k, n) => W / 2 + (k - (n - 1) / 2) * (n > 3 ? 108 : 130);   // ITEM panel tabs: ITEM / BOX I / BOX II / KEY (closer together when there are 4)
 const STAND_X = k => 28 + k * 100, STAND_Y = 446, BACK2_X = W / 2;  // hub stands (bottom left), BACK (centred); extra spots go right of BACK (VILLAGES[n].extras, x = their centre)
+/* x of the k-th stand still here: it keeps its own spot, so the well doesn't slide left once the Slap Strap is taken */
+const standXAt = k => STAND_X(Math.max(0, (STANDS[cur().village] || []).indexOf(standsHere()[k])));
 const STAND_ROW_Y = 130;                                                  // first row in a stand's menu
 const TRAVEL_ROW_Y = 110, TRAVEL_GAP = 52;                                // TRAVEL list rows
 /* a little market stall: striped awning in the stand's color, a counter, and what it sells */
@@ -1989,7 +2089,7 @@ function drawHub() {
     const on = ST.i == 0 && ST.j == j, x = hubBtnX(j, btns.length);
     g.strokeStyle = on ? '#ff0' : '#888'; g.lineWidth = on ? 3 : 2; g.strokeRect(x, 22, 110, 40);
     txt(b, x + 55, 49, 18, on ? '#ff0' : '#888', 'center', 0, true);
-    if ((b == 'TRAVEL' && newVillageReady(s)) || (b == 'SHOP' && shopOpen(s, 0) && !s.seen.daniel)) {   // yellow "!" on the corner: the next village is open but not visited yet / Daniel's shop is open but you haven't been in
+    if ((b == 'TRAVEL' && newVillageReady(s)) || (b == 'SHOP' && ((shopOpen(s, 0) && !s.seen.daniel) || (shopOpen(s, 1) && !s.seen.lucia)))) {   // yellow "!" on the corner: the next village is open but not visited yet / Daniel's shop is open but you haven't been in
       const bx = x + 104, by = 20 - bounce * 3;
       g.fillStyle = '#000'; g.beginPath(); g.arc(bx, by, 13, 0, 7); g.fill();
       g.strokeStyle = '#ff0'; g.lineWidth = 2.5; g.beginPath(); g.arc(bx, by, 13, 0, 7); g.stroke();
@@ -2030,12 +2130,13 @@ function drawHub() {
     }
   }  const stands = standsHere();
   if (stands) {
-    stands.forEach((st, k) => drawStand(STAND_X(k), STAND_Y, st, ST.i == 2 && ST.j == k));
+    stands.forEach((st, k) => drawStand(standXAt(k), STAND_Y, st, ST.i == 2 && ST.j == k));
     hubExtras().forEach((e, k) => {   // the extra spots right of BACK
       const on = ST.i == 2 && ST.j == backCol() + 1 + k, x = e.x;
       if (e.id == 'dummy') drawBoss(13, x, STAND_Y + 30, 0, .45, false, false, false, on);
       else if (e.id == 'door') drawJackDoor(x, STAND_Y);
       else if (e.id == 'plaque') drawPlaque(x, STAND_Y);
+      else if (e.id == 'sewer') drawSewerGrate(x, STAND_Y);   // sewer.js
       if (on) { g.strokeStyle = '#ff0'; g.lineWidth = 3; g.strokeRect(x - 45, STAND_Y + 2, 90, 62); soul(x - 57, STAND_Y + 34, '#19e3ff'); }
       txt(e.label, x, STAND_Y + 82, 13, on ? '#ff0' : '#aaa', 'center', 0, true);
     });
@@ -2236,5 +2337,6 @@ function drawStory() {
   else if (ST.scr == 'nobody') drawNobody();
   else if (ST.scr == 'road') drawRoad();
   else if (inShop()) drawShop();   // shop.js
+  else if (ST.scr == 'sewer') drawSewer();   // sewer.js
   if (ST.ask) drawAsk();
 }

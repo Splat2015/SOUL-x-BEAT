@@ -1,5 +1,8 @@
 const cv=document.getElementById('c');let g=cv.getContext('2d');
 const W=800,H=600,BX=100,BY=190,BW=600,BH=240,TL=34;
+const loseHome=()=>typeof ST!='undefined'&&ST.fight&&ST.fight.sewer?'SEWERS':'VILLAGE';   /* game-over button: a sewer fight goes back to the sewers */
+const HZX={};   /* hazard types defined in other files: HZX[type] = { u(h,age,dt) update, h(h,p) hit test, d(h) draw } */
+const ACTFX={},ACTSFX={};   /* ACT effects / ACT-animation sounds defined in other files: ACTFX[fx](o,a) edits the ACT copy o; ACTSFX[an](t) plays at time t */
 /* An enemy carrying the Poison Trinket draws ALL its attacks purple (the trinket's color): while its hazards are drawn, PINK is swapped
    for violet and pkCol(color) turns the attacks' own pink shades (leaves, slime, cars...) violet too. PKA = 1 only during that loop. */
 let PINK='#ff2d75',PKA=0;const PKC='#b45bff',PKD='#7a2fc0',pkCol=(c,dark)=>PKA?(dark?PKD:PKC):c;
@@ -427,8 +430,7 @@ function bgSoulStar(o){const d=o.dim*bgMenuDim(),corr=soulCorr('star'),pure=corr
  [[7,.12],[2.2,.6]].forEach(([w,a])=>{g.strokeStyle=bgRgba(255,210,63,a*glow*fade*d);g.lineWidth=w;g.beginPath();g.moveTo(P[0][0],P[0][1]);
   for(let k=1;k<=Math.ceil(segs);k++){const A=P[k-1],B=P[k%10],f=Math.min(1,segs-(k-1));g.lineTo(A[0]+(B[0]-A[0])*f,A[1]+(B[1]-A[1])*f)}g.stroke()});
  P.forEach((q,k)=>{if(k>segs+.01)return;const a=(.55+.4*o.pu)*fade*d,rr=(k%2?3:5)*(1+.3*o.pu);g.fillStyle=bgRgba(255,224,120,a);g.beginPath();g.arc(q[0],q[1],rr,0,7);g.fill();g.fillStyle=bgRgba(255,210,63,a*.25);g.beginPath();g.arc(q[0],q[1],rr*3,0,7);g.fill()});
- g.restore();
- drawCracks('star',corr,d,[0,0,W,H],26)}
+ g.restore()}   // (pink cracks removed 2026-12-05, user's call; drawCracks kept unused)
 /* Square Soulcerer: a dim stone throne hall in one-point perspective: pillars, hanging banners, a checkered floor, flickering torches (all static parts drawn once) */
 const HALL={vx:W/2,vy:250};
 function bgSoulSquare(o){const d=o.dim*bgMenuDim(),corr=soulCorr('square'),pure=corr<0,t=o.now,V=HALL;
@@ -454,15 +456,33 @@ function bgSoulSquare(o){const d=o.dim*bgMenuDim(),corr=soulCorr('square'),pure=
  [.95,.62,.4].forEach((s,k)=>[-1,1].forEach(side=>{const px=V.vx+side*(150+520*s)-side*(30*s+8),py=V.vy-60*s,fl=.75+.25*Math.sin(t*9+k*2+side)*Math.sin(t*5.3+k),R=70*s*(pure?1:fl);
   const gg=g.createRadialGradient(px,py,0,px,py,R);gg.addColorStop(0,pure?bgRgba(190,220,255,.35*d):bgRgba(255,170,70,.4*fl*d));gg.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gg;g.fillRect(px-R,py-R,R*2,R*2);
   g.fillStyle=pure?bgRgba(220,240,255,.7*d):bgRgba(255,210,120,.8*fl*d);g.beginPath();g.ellipse(px,py,4*s+2,9*s+3,0,0,7);g.fill()}));
- g.restore();
- drawCracks('square',corr,d,[0,V.vy,W,H-V.vy],28)}
-/* 'Default': only the Soulcerer fights get a background */
-function bgDefault(o){const id=SOUL_BG[bi];if(!BO||!id||S=='mode'||S=='boss'||S=='lobby'||S=='story')return;(id=='star'?bgSoulStar:bgSoulSquare)(o)}
+ g.restore()}   // (pink cracks removed 2026-12-05)
+/* Sewers (picked 2026-12-05, mock-up B without the writing): a dim brick wall covered in faded pink / yellow smileys (one in four glows on each beat),
+   a big pipe along the top with a downpipe, a murky water channel along the bottom, two drips falling on the beat. Static parts drawn once. */
+function bgSewer(o){const d=o.dim*bgMenuDim(),t=o.now;
+ const sw=bgScene.sewer||(bgScene.sewer=(()=>{let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.fillStyle='#16201c';x.fillRect(0,0,W,H);x.strokeStyle='#23332c';x.lineWidth=1.5;x.beginPath();
+  for(let y=0;y<H;y+=22){x.moveTo(0,y+.5);x.lineTo(W,y+.5);for(let xx=(y/22)%2?24:0;xx<W;xx+=48){x.moveTo(xx,y);x.lineTo(xx,y+22)}}x.stroke();
+  x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,0,W,H);
+  const sm=[...Array(22)].map(()=>({x:40+rnd()*720,y:40+rnd()*420,r:18+rnd()*26,c:rnd()<.55?[255,95,168]:[255,210,63],a:.12+rnd()*.3,ph:Math.floor(rnd()*4)}));
+  x.fillStyle='#3a4a44';x.fillRect(0,90,W,26);x.fillStyle='#4a5c55';x.fillRect(0,90,W,6);[140,420,690].forEach(px=>{x.fillStyle='#2e3b36';x.fillRect(px,84,16,38)});   // the big pipe and its clamps
+  x.fillStyle='#3a4a44';x.fillRect(60,116,30,380);x.fillStyle='#4a5c55';x.fillRect(60,116,7,380);   // a downpipe
+  x.fillStyle='#0f1613';x.fillRect(0,500,W,100);x.fillStyle='#1d3527';x.fillRect(0,520,W,80);x.fillStyle='#2a3b33';x.fillRect(0,500,W,8);   // ledge + water
+  return{c,sm}})());
+ g.globalAlpha=.75*d;g.drawImage(sw.c,0,0);g.globalAlpha=1;
+ const beat=mus?bt:t*2,b=Math.floor(beat);   // the song's beat in a fight, else 120 BPM
+ sw.sm.forEach(s=>{const a=(s.a+(s.ph==b%4?.35*o.pu:0))*d,[r,gg,bb]=s.c;g.strokeStyle=bgRgba(r,gg,bb,a);g.fillStyle=bgRgba(r,gg,bb,a);g.lineWidth=3;
+  g.beginPath();g.arc(s.x,s.y,s.r,0,7);g.stroke();[-1,1].forEach(e=>{g.beginPath();g.ellipse(s.x+e*s.r*.33,s.y-s.r*.2,s.r*.1,s.r*.22,0,0,7);g.fill()});
+  g.beginPath();g.arc(s.x,s.y+s.r*.05,s.r*.55,.35,Math.PI-.35);g.stroke()});
+ g.strokeStyle=bgRgba(63,107,80,.5*d);g.lineWidth=2;for(let k=0;k<12;k++){const x=(k*71+t*30)%W,y=540+Math.sin(t*2+k)*3;g.beginPath();g.moveTo(x,y);g.lineTo(x+30,y);g.stroke()}   // ripples drifting along
+ const ph=((beat%1)+1)%1;[180,520].forEach((dx,i)=>{const p=(ph+i*.5)%1,y=116+p*p*390;g.fillStyle=bgRgba(120,190,150,.6*(1-p)*d);g.beginPath();g.ellipse(dx,y,2.5,5,0,0,7);g.fill()})}
+/* 'Default': only the Soulcerer fights (and the sewer fights) get a background */
+function bgDefault(o){if(S=='mode'||S=='boss'||S=='lobby'||S=='story')return;if(typeof ST!='undefined'&&ST.fight&&ST.fight.sewer){bgSewer(o);return}const id=SOUL_BG[bi];if(!BO||!id)return;(id=='star'?bgSoulStar:bgSoulSquare)(o)}
 BGS.splice(1,0,{id:'default',name:'Default',pulse:1,draw:bgDefault});
-BGS.push({id:'soulstar',name:'Star Soulcerer',pulse:1,draw:bgSoulStar},{id:'soulsquare',name:'Square Soulcerer',pulse:0,draw:bgSoulSquare});
+BGS.push({id:'soulstar',name:'Star Soulcerer',pulse:1,draw:bgSoulStar},{id:'soulsquare',name:'Square Soulcerer',pulse:0,draw:bgSoulSquare},{id:'sewer',name:'Sewers',pulse:1,draw:bgSewer});
 /* The two Soulcerer styles unlock once that Soulcerer is beaten (spared or killed) in Story Mode, in any save file. Kept in their own
    localStorage key so erasing / overwriting a file never locks them again; saves that already beat one count too (seen.done1 / done2). */
-const BG_LOCK={soulstar:['star','done1'],soulsquare:['square','done2']},BG_UNLOCK_KEY='soulxbeat-unlocks';
+const BG_LOCK={soulstar:['star','done1'],soulsquare:['square','done2'],sewer:['sewer','sewdone']}   /* Sewers: all 4 sewer fights cleared (sewer.js sets seen.sewdone) */,BG_UNLOCK_KEY='soulxbeat-unlocks';
 function bgUnlocks(){let u={};try{u=JSON.parse(localStorage.getItem(BG_UNLOCK_KEY))||{}}catch(e){}return u}
 function bgUnlocked(id){const L=BG_LOCK[id];if(!L)return true;if(bgUnlocks()[L[0]])return true;
  try{const d=JSON.parse(localStorage.getItem('soulxbeat-story'));if(Array.isArray(d)&&d.some(f=>f&&f.seen&&f.seen[L[1]])){unlockSoulBg(L[0]);return true}}catch(e){}return false}
@@ -959,9 +979,9 @@ const sp=mus.spb,ls=b.introBeats!=null?(b.off||0)+b.introBeats*sp:0/* introBeats
 const s=AC.createBufferSource();s.buffer=buf;s.loop=true;s.loopStart=Math.max(0,ls);s.loopEnd=le;s.connect(typeof trackOut=='function'?trackOut(b.mp3):mG)/* each song's loudness gain (music.js) */;s.start(at,pos);mus.src=s;mus.srcT0=mus.t0}
 function sched2(){if(!mus||!AC)return;const{b,spb,t0}=mus,key=b.key;
 while(t0+mus.step*spb/4<AC.currentTime+.15){const k=mus.step,t=t0+k*spb/4,st=k%16,bar=k>>4,ch=(b.gen=='chip'?CHM:CHN)[bar%4],r=key-24+ch[0];
-if(b.gen=='orch'&&st==0)orchBar(bar);if(b.gen=='march'&&st==0)marchBar(bar);
+if(b.gen=='orch'&&st==0)orchBar(bar);if(b.gen=='march'&&st==0)marchBar(bar);if(b.gen=='smile'&&st==0)smileBar(bar);
 if(t<AC.currentTime-.1){mus.step++;continue}
-if(b.gen=='orch')orchStep(b,t,st,spb);else if(b.gen=='march')marchStep(b,t,st,spb);
+if(b.gen=='orch')orchStep(b,t,st,spb);else if(b.gen=='march')marchStep(b,t,st,spb);else if(b.gen=='smile')smileStep(b,t,st,spb)/* the Smileys' song (smiley.js) */;
 else if(b.gen=='chip'){
 if(st%4==0)tone(150,t,.15,'sine',.8,45);if(st==4||st==12)noise(t,.12,.3,1800);noise(t,.03,st%2?.05:.09,8000);
 if(st%2==0)tone(mtof(r+(st%8==6?12:0)),t,spb*.4,'triangle',.3);
@@ -1216,11 +1236,13 @@ let src=solo?SLOTSRC.slice(0,2):[SLOTSRC[p.i]];
 if(solo||p.i==(SLOTSRC.includes('v')?SLOTSRC.indexOf('v'):0))src=[...src,'v'];
 new Set(src).forEach(s=>srcInput(s,o));
 let x=Math.max(-1,Math.min(1,o.x)),y=Math.max(-1,Math.min(1,o.y));const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}return[x,y,!!o.d]}
+/* Charm Trinket (story.js storyCharm); guarded so a stale cached story.js can't break ACTs */
+const chm=(k,m)=>typeof storyCharm=='function'?storyCharm(k,m):m;
 function upd(p,dt){p.inv=Math.max(0,p.inv-dt);p.dcd=Math.max(0,p.dcd-dt);if(p.down)return;
 if(p.rem){if(p.rdi===dodgeId){p.x=Math.min(BX+BW-12,Math.max(BX+12,p.rx));p.y=Math.min(BY+BH-12,Math.max(BY+12,p.ry))}
 const rd=performance.now()-(p.rt||0)<400?p.rd:0;if(rd&&!p.rdp)p.inv=Math.max(p.inv,.2);p.rdp=rd;p.dash=rd?.05:0;if(p.dash>0)p.tr.push({x:p.x,y:p.y,a:.6});p.tr.forEach(t=>t.a-=dt*4);p.tr=p.tr.filter(t=>t.a>0);return}
 const[x,y,d]=input(p);if(x||y){p.fx=x;p.fy=y}
-if(d&&!p.dp&&p.dcd<=0){if(p.sp!=null&&p.sp<=0){p.spF=performance.now();sfxNoSp()}/* story: 0 SP = no dash */else{if(p.sp!=null)p.sp--;p.dash=.14;p.dcd=.6;p.inv=Math.max(p.inv,.2);sfxDash()}}p.dp=d;
+if(d&&!p.dp&&p.dcd<=0){if(p.sp!=null&&p.sp<=0){p.spF=performance.now();sfxNoSp()}/* story: 0 SP = no dash */else{const sf=storyFighting()&&typeof storyDashCd=='function';if(p.sp!=null)p.sp=Math.max(0,p.sp-(sf?storyDashCost():1))/* a Dash enemy: 2 SP */;p.dash=.14;p.dcd=sf?storyDashCd(p.i):.6/* Dash Trinket: .3 */;p.inv=Math.max(p.inv,.2);sfxDash()}}p.dp=d;
 const spm=storyFighting()?storySpeed(p.i):1;/* Speed Trinket: +30% walking speed */let vx=x*250*spm,vy=y*250*spm;
 if(p.dash>0){p.dash-=dt;const l=Math.hypot(p.fx,p.fy)||1;vx=p.fx/l*760;vy=p.fy/l*760;p.tr.push({x:p.x,y:p.y,a:.6})}
 p.x=Math.min(BX+BW-12,Math.max(BX+12,p.x+vx*dt));p.y=Math.min(BY+BH-12,Math.max(BY+12,p.y+vy*dt));
@@ -1232,7 +1254,7 @@ function hurtSP(p){if(p.sp==null){hurt(p);return}
  p.sp=Math.max(0,p.sp-storyTaken(p.i,BO.dmg+dmgNow));if(storyFighting()){storyWear(p.i,'armor');storyThorns(p)}
  p.inv=1.2;p.hit=performance.now();p.spH=performance.now();shake=5;sfxSpHit()}
 function sfxSpHit(){if(!AC)return;tone(700,T0(),.14,'square',.1,240);noise(T0(),.06,.08,3000)}
-function hurt(p){if(p.inv>0||p.dash>0||p.down)return;p.hp=Math.max(0,p.hp-storyTaken(p.i,BO.dmg+dmgNow));if(storyFighting()){storyWear(p.i,'armor');/* each landed hit costs the armor 1 DUR */storyFoePoison(p)/* a Poison enemy's hit poisons you */;storyThorns(p)/* your Thorns Trinket pricks the enemy */}if(bi==12)sqHit=1;p.inv=1.2;p.hit=performance.now();shake=10;sfxHit();if(!p.hp){p.down=1;p.rev=0;lastDn=p.i}}
+function hurt(p){if(p.inv>0||p.dash>0||p.down)return;if(GRP&&hitFrom!=null&&!GRP.es[hitFrom].out)grpUse(hitFrom)/* the hit uses that enemy's ATK / trinket */;p.hp=Math.max(0,p.hp-storyTaken(p.i,BO.dmg+dmgNow));if(storyFighting()){storyWear(p.i,'armor');/* each landed hit costs the armor 1 DUR */storyFoePoison(p)/* a Poison enemy's hit poisons you */;storyThorns(p)/* your Thorns Trinket pricks the enemy */}if(bi==12)sqHit=1;p.inv=1.2;p.hit=performance.now();shake=10;sfxHit();if(!p.hp){p.down=1;p.rev=0;lastDn=p.i}}
 /* ---------- battle flow ---------- */
 function wrapTxt(t){const cw=ch=>ch.charCodeAt(0)>0x2e7f?1.75:1,vw=q=>{let w=0;for(const ch of q)w+=cw(ch);return w},cut=(q,n)=>{let w=0,k=0;for(const ch of q){w+=cw(ch);if(w>n)break;k+=ch.length}return k};return t.split('\n').map(l=>{const o=[];let c=l;while(vw(c)>43){const n=cut(c,43),cj=/[\u2e80-\uffff]/.test(c.slice(0,n));let k=cj?n:c.lastIndexOf(' ',n);if(k<2)k=n;o.push(c.slice(0,k));c=(cj?'':'  ')+c.slice(k).trim()}o.push(c);return o.join('\n')}).join('\n')}
 function showMsg(t,fn){S='msg';TXT=t;tc=0;nextFn=fn;msgWho=-1}
@@ -1246,16 +1268,16 @@ function menuAgain(){S='menu';TXT=curFl;tc=TXT.length}
 function advance(){let n=pk+1;while(n<players.length&&players[n].down)n++;if(n<players.length){pk=n;S='menu';mi=0;tc=TXT.length}else resolve()}
 function rec(o){picks[pk]=o;if(o.k=='i'){if(storyFighting())o.it=storyTake(subI);else items--}advance()}
 function backPick(){let j=pk-1;while(j>=0&&players[j].down)j--;if(j<0)return;const o=picks[j];if(o&&o.k=='i'){if(o.it)storyGiveBack(o.it);else items++}picks[j]=null;pk=j;S='menu';mi=0;tc=TXT.length}
-function coSub(){if(mi==1)rec({k:'a',s:subI});else if(mi==2){if(storyFighting()&&storyIsGear(subI))rec({k:'i',t:pk});/* gear: equipped by whoever picks it */else{ptI=pk;S='ptg'}}else rec({k:'m',s:subI})}
+function coSub(){if(mi==1)rec({k:'a',s:subI,e:grpT()});else if(mi==2){if(storyFighting()&&storyIsGear(subI))rec({k:'i',t:pk});/* gear: equipped by whoever picks it */else{ptI=pk;S='ptg'}}else rec({k:'m',s:subI})}
 function ptStep(d){let j=ptI,n=0;do{j=(j+d+players.length)%players.length;n++}while(players[j].gone&&n<9);return j}
 function resolve(){fleeMsg=0;const q=[],f=[];players.forEach((p,i)=>{const k=picks[i];if(!k||p.gone)return;if(k.k=='f')f.push(i);else q.push(i)});runQ(q,0,f)}
 function runQ(q,j,f){if(j>=q.length){if(f.length)startBars(f);else startDodge();return}
-const i=q[j],k=picks[i],nx=()=>runQ(q,j+1,f),N=players.length,P=(t,fn)=>showMsgP(i,t,fn);
+const i=q[j],k=picks[i],nx=()=>runQ(q,j+1,f),N=players.length,P=(t,fn)=>showMsgP(i,t,fn);if(k.k=='a')grpAim(k)/* group fight: this player's ACT target */;
 if(k.k=='a'){
 if(k.s==0)P(BO.chk,nx);
-else if(bi){const A0=ACTS[bi][k.s-1],a=slugAct(A0,A0.m<0?A0.m:shareOf(A0.m,i,N)),go=a.kill?()=>win(0):nx;hapT=a.fx=='salt'||((bi==3||bi==12)&&!(a.m>0))?[]:[a.t,a.t2];angT=(bi==3||bi==12)&&a.adj>0?[a.t,a.t2]:[]/* Soulcerer's Mock: angry visor */;spare=Math.max(0,Math.min(100,spare+(a.m<0?a.m:shareOf(a.m,i,N))));if(a.adj)dmgAdj=a.adj;if(a.gr)greenTooth=1;P(a.t,a.t2?()=>P(a.t2,go):go)}
-else if(k.s==1){spare=Math.min(100,spare+shareOf(BO.act,i,N));hapT=['* You dance! Prism sways.'];P('* You dance! Prism sways.',nx)}
-else{spare=Math.min(100,spare+shareOf(BO.hum||BO.act/2,i,N));players.forEach(p=>{if(!p.down)p.hp=Math.min(p.max,p.hp+4)});hapT=['* You hum along. Prism starts to feel a little better.'];P('* You hum along. Prism starts to feel a little better.',nx)}}
+else if(bi){const A0=ACTS[bi][k.s-1],a=slugAct(A0,A0.m<0?A0.m:shareOf(A0.m,i,N)),go=a.kill?()=>GRP?(bhp=0,grpDone(nx)):win(0):nx;if(GRP)GRP.actK=GRP.cur;hapT=a.fx=='salt'||((bi==3||bi==12)&&!(a.m>0))?[]:[a.t,a.t2];angT=(bi==3||bi==12)&&a.adj>0?[a.t,a.t2]:[]/* Soulcerer's Mock: angry visor */;spare=Math.max(0,Math.min(100,spare+(a.m<0?a.m:chm(i,shareOf(a.m,i,N)))))/* Charm Trinket */;if(a.adj)dmgAdj=a.adj;if(a.gr)greenTooth=1;P(a.t,a.t2?()=>P(a.t2,go):go)}
+else if(k.s==1){spare=Math.min(100,spare+chm(i,shareOf(BO.act,i,N)));hapT=['* You dance! Prism sways.'];P('* You dance! Prism sways.',nx)}
+else{spare=Math.min(100,spare+chm(i,shareOf(BO.hum||BO.act/2,i,N)));players.forEach(p=>{if(!p.down)p.hp=Math.min(p.max,p.hp+4)});hapT=['* You hum along. Prism starts to feel a little better.'];P('* You hum along. Prism starts to feel a little better.',nx)}}
 else if(k.k=='i'){const t=players[k.t];
 if(k.it)P(storyUsePicked(i,k.t,k.it),nx);/* story: the food / gear this player picked from the shared items */
 else if(!t||t.gone)P('* The Pink Pie goes to waste...',nx);
@@ -1263,7 +1285,7 @@ else{const was=t.down,b4=t.hp;sfxPie(was);if(was){t.down=0;t.hp=Math.min(t.max,1
 const self=k.t==i,nm='P'+(k.t+1),rc=b4+12<=t.max;
 const l3=was?nm+' gets back up!':self?(rc?'You recovered 12 HP.':'Your HP was maxed out.'):(rc?nm+' recovered 12 HP.':nm+"'s HP was maxed out.");
 P((self?'* You ate the Pink Pie.':'* P'+(i+1)+' fed the Pink Pie to '+nm+'.')+'\n* It tastes a little... Corrupted?\n* '+l3,nx)}}
-else{if(k.s==0){if(spare>=100||lowHp())win(1);else{mbT=performance.now();nx()}}
+else{if(k.s==0){if(GRP)grpSpare(nx,P);else if(spare>=100||lowHp())win(1);else{mbT=performance.now();nx()}}
 else{const liv=players.filter(p=>!p.down&&!p.gone).length,vt=players.filter((p,x)=>picks[x]&&picks[x].k=='m'&&picks[x].s==1).length,need=net.role?Math.floor(liv/2)+1:1;
 if(vt>=need)doFlee();else if(!fleeMsg){fleeMsg=1;P('* Not enough players want to flee!\n* ('+vt+' out of '+liv+')',nx)}else nx()}}}
 function rndStarts(n){const R=100,gap=26,L=R-(n-1)*gap,o=[];for(let i=0;i<n;i++)o.push(Math.random()*L);o.sort((a,b)=>a-b);return o.map((v,i)=>v+i*gap).sort(()=>Math.random()-.5)}
@@ -1277,10 +1299,10 @@ const newAtk=k=>{if(storyFighting()&&storyKeys(k))return{x:0,syn:synMk(k)};if(st
    note its score (25 = perfect, within SYN.perfect s), the wrong arrow or a note let past is a miss. Each hit plays a random synth note.
    Scoring works like the Slap Strap: the average over the 4 notes (misses count 0), and the damage is split over the notes that landed.
    Solo: atk.syn; co-op: a bar object with .syn (each player their own panel). */
-const SYN={n:4,perfect:.045,win:.18,lead:1.1,gap:.42,pop:.5},SYN_PITCH=[523,587,659,784,880,1047];
+const SYN={n:4,perfect:.045,win:.18,lead:1.7,gap:.42,pop:.5}   /* lead: each note falls for exactly this long (s), at any tempo; was 1.1 rounded up to whole beats (1.2-1.5 s); a bit slower per user 2026-12-05 */,SYN_PITCH=[523,587,659,784,880,1047];
 function synMk(k){const spb=60/((BO&&BO.bpm)||120),lead=Math.ceil(SYN.lead/spb),gp=Math.max(1,Math.ceil(SYN.gap/spb)),b0=Math.ceil(bt)+lead,ns=[];
  for(let i=0;i<SYN.n;i++)ns.push({lane:Math.floor(Math.random()*4),at:b0+i*gp,done:0,miss:0,q:0,hz:SYN_PITCH[Math.floor(Math.random()*SYN_PITCH.length)],t:0});
- return{k,ns,F:lead,spb,fl:[0,0,0,0]}}
+ return{k,ns,F:SYN.lead/spb,spb,fl:[0,0,0,0]}}   /* F: the fall in beats (not rounded: the same speed at every tempo; the notes still land on beats) */
 const synQ=e=>e<=SYN.perfect?25:Math.max(2,Math.round(25*(1-(e-SYN.perfect)/(SYN.win-SYN.perfect))));
 /* an arrow press on lane ln: scores the next note (a press well before it lands does nothing) */
 function synPress(o,ln){const n=o.ns.find(q=>!q.done);o.fl[ln]=performance.now();if(!n)return;const e=(bt-n.at)*o.spb;if(e<-SYN.win)return;
@@ -1356,11 +1378,19 @@ const sq=hit.reduce((a,l)=>a+l.q,0);let left=d;const h=hit.map((l,i)=>{const di=
 atkFx(h,d,'* '+d+' damage!')}
 function startBars(f){fb=[];const st=rndStarts(f.length);f.forEach((i,j)=>{const b={k:i,x:st[j],done:0,d:0,miss:0},n=storyFighting()?storyBarLines(i):1;if(storyFighting()&&storyKeys(i))b.syn=synMk(i);else if(storyFighting()&&storyAims(i))b.bull=mkBull(i);else if(n>1)b.ls=mkLines(n,st[j]);fb.push(b)});fbDone=0;S='atk'}
 function stopBar(w){let b=fb.find(q=>!q.done&&q.k===w&&!q.syn);if(!b&&w<0)b=fb.find(q=>!q.done&&!q.syn);   /* confirm does nothing on the note attack */if(b){if(b.bull){bullShoot(b.bull);b.q=b.bull.q;b.miss=b.bull.miss;b.done=1}else if(b.ls){lineStop(b);if(linesDone(b))finishLines(b)}else b.done=1}}
-function finishBars(){const N=players.length;let tot=0;const Ln=fb.map(b=>{if(b.miss)return'* P'+(b.k+1)+': Miss...';const dx=Math.abs(b.x-260),base=b.bull?b.bull.q:b.ls||b.syn?b.qm:dx<=6?25:Math.min(24,Math.round(25*(1-(dx-6)/254))),d=storyHit(b.k,Math.max(1,Math.round(base*shareOf(25,b.k,N)/25)));b.d=d;b.q=base;tot+=d;return'* P'+(b.k+1)+': '+(d>0?d+' damage!':'dodged!')});
-atkFx(fb.filter(b=>!b.miss&&b.d>0).map(b=>({k:b.k,d:b.d,q:b.q})),tot,Ln.join('\n'))}
+function finishBars(){const N=players.length;let tot=0;const Ln=fb.map(b=>{if(b.miss)return'* P'+(b.k+1)+': Miss...';const dx=Math.abs(b.x-260),base=b.bull?b.bull.q:b.ls||b.syn?b.qm:dx<=6?25:Math.min(24,Math.round(25*(1-(dx-6)/254))),d=(grpAim(picks[b.k]),b.e=grpCur(),storyHit)(b.k,Math.max(1,Math.round(base*shareOf(25,b.k,N)/25)));b.d=d;b.q=base;tot+=d;return'* P'+(b.k+1)+': '+(d>0?d+' damage!':'dodged!')});
+atkFx(fb.filter(b=>!b.miss&&b.d>0).map(b=>({k:b.k,d:b.d,q:b.q,e:b.e})),tot,Ln.join('\n'))}
+/* The Axel (story.js storyBounce): the white line bounces back and forth, n swings, then it's a miss. b = atk or a co-op bar; b.bd = direction, b.sw = swings done */
+function bncN(k){return storyFighting()&&typeof storyBounce=='function'?storyBounce(k):0}
+function bncStep(b,spd,dt,n){if(!b.bd)b.bd=1;b.x+=b.bd*spd*dt;if(b.x>=520){b.x=Math.max(0,1040-b.x);b.bd=-1;b.sw=(b.sw||0)+1}else if(b.x<=0&&b.bd<0){b.x=Math.min(520,-b.x);b.bd=1;b.sw=(b.sw||0)+1}return(b.sw||0)>=n}   /* a bounce carries the frame's leftover distance back the other way (smoother turns, 2026-12-05) */
+/* motion blur for the bouncing line (smoother, 2026-12-05): fading white ghosts where it just was, folded back at the walls; x0 = the bar's left edge, sc = drawn scale */
+function bncGhost(b,x0,sc,y,h){if(b.done)return;const d=b.bd||1;for(let i=4;i>=1;i--){let p=b.x-d*i*5;if(p>520)p=1040-p;if(p<0)p=-p;g.globalAlpha=.32*(1-i/5);g.fillRect(x0+p*sc-4,y,8,h)}g.globalAlpha=1}
+/* its pink trail behind the line + the swings left (pink squares); x0/y/h = the bar's box, sc = drawn scale */
+function bncDraw(b,x0,y,h,sc,n,small){const x=x0+b.x*sc,L=60*sc,a=Math.max(x0,b.bd<0?x:x-L),z=Math.min(x0+520*sc,b.bd<0?x+L:x);g.fillStyle='rgba(255,95,168,.18)';if(z>a)g.fillRect(a,y+4,z-a,h-8);
+const left=n-(b.sw||0);for(let k=0;k<n;k++){g.fillStyle=k<left?'#ff5fa8':'#333';if(small)g.fillRect(x0+520*sc+8+(k%3)*9,y+h/2-9+Math.floor(k/3)*10,6,6);else g.fillRect(x0+260*sc-((n-1)*22+14)/2+k*22,y+h+20,14,14)}}
 function drawBars(){const bars=fb.filter(b=>!b.bull&&!b.syn),aims=fb.filter(b=>b.bull),syns=fb.filter(b=>b.syn),n=bars.length,bw=aims.length||syns.length?300:520,sc=bw/520,hb=Math.min(52,Math.floor((176-8*(n-1))/Math.max(1,n)));
 /* players aiming with the Twinkle Slinger share the target on the right; the others' bars shrink to the left half (bar logic stays 0-520, drawn scaled) */
-bars.forEach((b,i)=>{const p=players[b.k],y=BY+54+i*(hb+8);g.fillStyle='#222';g.fillRect(BX+40,y,bw,hb);g.strokeStyle=p.col;g.lineWidth=3;g.strokeRect(BX+40,y,bw,hb);g.fillStyle=PINK;g.fillRect(BX+40+260*sc-6,y,12,hb);g.fillStyle='#fff';if(b.ls)b.ls.forEach(l=>{if(l.x<0)return;g.globalAlpha=l.done?.55:1;g.fillRect(BX+40+l.x*sc-4,y-6,8,hb+12)});else{g.globalAlpha=b.done?.55:1;g.fillRect(BX+40+b.x*sc-4,y-6,8,hb+12)}g.globalAlpha=1;txt('P'+(b.k+1),BX+8,y+hb/2+6,16,p.col)});
+bars.forEach((b,i)=>{const p=players[b.k],y=BY+54+i*(hb+8);g.fillStyle='#222';g.fillRect(BX+40,y,bw,hb);g.strokeStyle=p.col;g.lineWidth=3;g.strokeRect(BX+40,y,bw,hb);g.fillStyle=PINK;{const pw=!b.ls&&bncN(b.k)?18:12;g.fillRect(BX+40+260*sc-pw/2,y,pw,hb)}if(!b.ls&&bncN(b.k))bncDraw(b,BX+40,y,hb,sc,bncN(b.k),1);g.fillStyle='#fff';if(b.ls)b.ls.forEach(l=>{if(l.x<0)return;g.globalAlpha=l.done?.55:1;g.fillRect(BX+40+l.x*sc-4,y-6,8,hb+12)});else{if(bncN(b.k))bncGhost(b,BX+40,sc,y-6,hb+12);g.globalAlpha=b.done?.55:1;g.fillRect(BX+40+b.x*sc-4,y-6,8,hb+12)}g.globalAlpha=1;txt('P'+(b.k+1),BX+8,y+hb/2+6,16,p.col)});
 if(aims.length)drawBull(aims.map(b=>b.bull));if(syns.length)synArea(syns);
 txt(n?'Press your confirm key near the center!':aims.length?'Shoot when your crosshair is over the center!':'Press your arrows as the notes land!',BX+BW/2,BY+30,16,'#fff','center')}
 let curFl='',flLast=-1,flRep=0;
@@ -1560,19 +1590,19 @@ function doFlee(){if(bi==13&&storyFighting()&&typeof TUT_FLEE!='undefined')showC
 const showChain=(l,fn)=>l.length?showMsg(l[0],()=>showChain(l.slice(1),fn)):fn();
 function toMenu(){S='menu';mi=0;if(typeof storyTutLesson=='function'&&storyTutLesson()>=0)mi=storyTutLesson();TXT=curFl;tc=0;if(players.length>1){picks=players.map(()=>null);pk=Math.max(0,players.findIndex(p=>!p.down&&!p.gone))}}
 function startDodge(){if(bi==13&&storyFighting()){if(typeof storyTutDid=='function')storyTutDid(mi);if(tutReact){const r=tutReact;tutReact=null;showChain(r,startDodge);return}if(!tutDodged){tutDodged=1;showChain(TUT_DODGE,startDodge);return}}   /* the tutorial: explain dodging before the first attack */
-dodgeId++;if(neutSulk==2)neutSulk=0;if(bi==8){pancySpd=pancySlow?.8:1;pancyWarn=pancyRush?.6:1;pancySlow=0;pancyRush=0}if(bi==12){sqDuel=sqChal;sqChal=0;sqHit=0}   /* Square Soulcerer: this turn is the duel */if(bi==11){prSpd=prFast&&!prSlow?1.25:prSlow&&!prFast?.75:1;prSlow=0;prFast=0}if(bi==TCP_BI){tcpSpd=tcpFast&&!tcpSlow?1.25:tcpSlow&&!tcpFast?.75:1;tcpSlow=0;tcpFast=0}   /* Tricepod: Tickle / Rattle Spikes, this turn only */   /* The Pretender: Play Along / Scratch the Paint, this turn only */if(bi==10){trX=null;trLook=null;trQ=trLoud&&!trQuiet?2:trQuiet&&!trLoud?1:0;trQuiet=0;trLoud=0}   /* Tourette Turret: Turn Down / Crank It Up, this turn only (both at once cancel out) */if(bi==9){dkSpd=kiptoSlow?.75:1;dkMad=dariusMad;kiptoSlow=0;dariusMad=0}   /* Darius & Kipto: Scratch Chin / Mess Up Hair, this turn only */   /* Pancy: this turn only, after Straighten Halo / Ruffle Feathers */slugCaught=0;S='dodge';hz=[];dmgNow=dmgAdj;dmgAdj=0;ev=genA(bi,Math.random()<.5);ei=0;tb=(Math.floor(bt/4)+2)*4;players.forEach((p,i)=>{if(!(p.down&&!p.gone)){p.x=spx(i,players.length);p.y=BY+BH/2}p.inv=0;p.dash=0;p.dp=1;p.tr=[];p.rd=0;p.rdp=0})}/* dp=1: the confirm key (often also Dash) may still be held, so a fresh press is needed to dash */
-function startBattle(){BO=BOSSES[bi];tutDodged=0;tutReact=null;slugLuck=0;saltKill=0;slugMad=0;tangaNoPom=0;tangaAngry=0;tangaPomDrop=null;neutSulk=0;neutDefDrop=0;trQuiet=0;trLoud=0;trQ=0;trDefDrop=0;prSlow=0;prFast=0;prSpd=1;prKnown=0;tcpSlow=0;tcpFast=0;tcpSpd=1;tcpSpikes=3;lastTcpAtk=-1;sqChal=0;sqDuel=0;sqHit=0;BOSSES[10].chk=BOSSES[10].chk.replace(/\d+ DEF/,'8 DEF');pancySlow=0;pancyRush=0;pancySpd=1;pancyWarn=1;BOSSES[7].chk=BOSSES[7].chk.replace(/\d+ DEF/,'7 DEF');if(net.role=='host')netAssign();players=[...Array(mode)].map((_,i)=>mkP(i));if(storyFighting())storySetup(players);if(net.role=='host')players.forEach(p=>{if(p.i)p.rem=1});bhp=BO.hp;spare=0;items=storyFighting()?0:2;turn=0;dmgAdj=0;dmgNow=0;greenTooth=0;stopMusic();curFl=BO.intro+(storyFighting()?storyIntroExtra():'')/* a thief holding your trinket */;flLast=-1;flRep=0;S='intro';introT=performance.now();introSn=0}
+dodgeId++;if(neutSulk==2)neutSulk=0;if(bi==8){pancySpd=pancySlow?.8:1;pancyWarn=pancyRush?.6:1;pancySlow=0;pancyRush=0}if(bi==12){sqDuel=sqChal;sqChal=0;sqHit=0}   /* Square Soulcerer: this turn is the duel */if(bi==11){prSpd=prFast&&!prSlow?1.25:prSlow&&!prFast?.75:1;prSlow=0;prFast=0}if(bi==TCP_BI){tcpSpd=tcpFast&&!tcpSlow?1.25:tcpSlow&&!tcpFast?.75:1;tcpSlow=0;tcpFast=0}   /* Tricepod: Tickle / Rattle Spikes, this turn only */   /* The Pretender: Play Along / Scratch the Paint, this turn only */if(bi==10){trX=null;trLook=null;trQ=trLoud&&!trQuiet?2:trQuiet&&!trLoud?1:0;trQuiet=0;trLoud=0}   /* Tourette Turret: Turn Down / Crank It Up, this turn only (both at once cancel out) */if(bi==9){dkSpd=kiptoSlow?.75:1;dkMad=dariusMad;kiptoSlow=0;dariusMad=0}   /* Darius & Kipto: Scratch Chin / Mess Up Hair, this turn only */   /* Pancy: this turn only, after Straighten Halo / Ruffle Feathers */slugCaught=0;S='dodge';hz=[];dmgNow=dmgAdj;dmgAdj=0;ev=GRP?grpGen():genA(bi,Math.random()<.5);ei=0;hitFrom=null;tb=(Math.floor(bt/4)+2)*4;players.forEach((p,i)=>{if(!(p.down&&!p.gone)){p.x=spx(i,players.length);p.y=BY+BH/2}p.inv=0;p.dash=0;p.dp=1;p.tr=[];p.rd=0;p.rdp=0})}/* dp=1: the confirm key (often also Dash) may still be held, so a fresh press is needed to dash */
+function startBattle(){BO=BOSSES[bi];tutDodged=0;tutReact=null;slugLuck=0;saltKill=0;slugMad=0;tangaNoPom=0;tangaAngry=0;tangaPomDrop=null;neutSulk=0;neutDefDrop=0;trQuiet=0;trLoud=0;trQ=0;trDefDrop=0;prSlow=0;prFast=0;prSpd=1;prKnown=0;tcpSlow=0;tcpFast=0;tcpSpd=1;tcpSpikes=3;lastTcpAtk=-1;sqChal=0;sqDuel=0;sqHit=0;BOSSES[10].chk=BOSSES[10].chk.replace(/\d+ DEF/,'8 DEF');pancySlow=0;pancyRush=0;pancySpd=1;pancyWarn=1;BOSSES[7].chk=BOSSES[7].chk.replace(/\d+ DEF/,'7 DEF');if(net.role=='host')netAssign();players=[...Array(mode)].map((_,i)=>mkP(i));if(storyFighting())storySetup(players);if(net.role=='host')players.forEach(p=>{if(p.i)p.rem=1});bhp=BO.hp;spare=0;items=storyFighting()?0:2;turn=0;dmgAdj=0;dmgNow=0;greenTooth=0;stopMusic();curFl=BO.intro+(storyFighting()?storyIntroExtra():'')/* a thief holding your trinket */;flLast=-1;flRep=0;S='intro';introT=performance.now();introSn=0;grpStart()/* group fights (group.js) */}
 function win(sp){stopMusic();jingle();S='win';tc=0;winInit(sp);if(storyFighting()){winTxt=storyWin(sp);return}const bk='  (Enter: back to boss select)';winTxt=sp?'* YOU WON!\n* You spared '+BO.n+'.\n\n'+bk:'* YOU WON!\n* '+BO.n+' fades away...\n\n'+bk}
 function endAtk(miss){let d=0,q=0;if(!miss){q=atk.bull?atk.bull.q:Math.max(2,Math.abs(atk.x-260)<=6?25:Math.min(24,Math.round(25*(1-(Math.abs(atk.x-260)-6)/254))));d=storyHit(0,q)}
 /* q = timing score (25 = perfect): it picks the slash size, so ATK bonuses don't turn an imperfect hit into a double slash */
-atkFx(d>0?[{k:0,d,q}]:[],d,miss?'* Miss...':d>0?'* '+d+' damage!':storyDodgeMsg()/* a Speed enemy dodged */)}
+atkFx(d>0?[{k:0,d,q,e:grpCur()}]:[],d,miss?'* Miss...':d>0?'* '+d+' damage!':storyDodgeMsg()/* a Speed enemy dodged */)}
 function doSub(){
 if(players.length>1){coSub();return}
-if(mi==1){if(subI==0)showMsg(BO.chk,startDodge);else if(bi){const A0=ACTS[bi][subI-1],a=slugAct(A0,A0.m),go=a.kill?()=>win(0):startDodge;hapT=a.fx=='salt'||((bi==3||bi==12)&&!(a.m>0))?[]:[a.t,a.t2];angT=(bi==3||bi==12)&&a.adj>0?[a.t,a.t2]:[]/* Soulcerer's Mock: angry visor */;spare=Math.max(0,Math.min(100,spare+a.m));if(a.adj)dmgAdj=a.adj;if(a.gr)greenTooth=1;showMsg(a.t,a.t2?()=>showMsg(a.t2,go):go)}
-else if(subI==1){spare=Math.min(100,spare+BO.act);hapT=['* You dance! Prism sways.'];showMsg('* You dance! Prism sways.',startDodge)}else{spare=Math.min(100,spare+(BO.hum||BO.act/2));players.forEach(p=>{if(!p.down)p.hp=Math.min(p.max,p.hp+4)});hapT=['* You hum along. Prism starts to feel a little better.'];showMsg('* You hum along. Prism starts to feel a little better.',startDodge)}}
+if(mi==1){if(subI==0)showMsg(BO.chk,startDodge);else if(bi){const A0=ACTS[bi][subI-1],a=slugAct(A0,A0.m),go=a.kill?()=>GRP?(bhp=0,grpDone(startDodge)):win(0):startDodge;if(GRP)GRP.actK=GRP.cur;hapT=a.fx=='salt'||((bi==3||bi==12)&&!(a.m>0))?[]:[a.t,a.t2];angT=(bi==3||bi==12)&&a.adj>0?[a.t,a.t2]:[]/* Soulcerer's Mock: angry visor */;spare=Math.max(0,Math.min(100,spare+chm(0,a.m)))/* Charm Trinket */;if(a.adj)dmgAdj=a.adj;if(a.gr)greenTooth=1;showMsg(a.t,a.t2?()=>showMsg(a.t2,go):go)}
+else if(subI==1){spare=Math.min(100,spare+chm(0,BO.act));hapT=['* You dance! Prism sways.'];showMsg('* You dance! Prism sways.',startDodge)}else{spare=Math.min(100,spare+chm(0,BO.hum||BO.act/2));players.forEach(p=>{if(!p.down)p.hp=Math.min(p.max,p.hp+4)});hapT=['* You hum along. Prism starts to feel a little better.'];showMsg('* You hum along. Prism starts to feel a little better.',startDodge)}}
 else if(mi==2&&storyFighting())showMsg(storyUseSolo(subI),startDodge);/* story: food or gear from the shared items */
 else if(mi==2){items--;const rev=players.some(p=>p.down&&!p.gone),low=rev||players.some(p=>!p.gone&&p.hp<p.max-12);players.forEach(p=>{if(p.gone)return;if(p.down){p.down=0;p.hp=Math.min(p.max,8)}else p.hp=Math.min(p.max,p.hp+12)});sfxPie(rev);showMsg('* You ate the Pink Pie.\n* It tastes a little... Corrupted?\n* '+(low?'You recovered 12 HP.':'Your HP was maxed out.')+(rev?'\n* Fallen allies get up!':''),startDodge)}
-else{if(subI==1)doFlee();else if(spare>=100||lowHp())win(1);else{mbT=performance.now();startDodge()}}}
+else{if(subI==1)doFlee();else if(GRP)grpSpare(startDodge);else if(spare>=100||lowHp())win(1);else{mbT=performance.now();startDodge()}}}
 function press(c){const is=a=>a.includes(c);
 if(ctlPop){popPress(c,is);return}
 if(lvOpen&&!fromG){if(net.role){lvPress(is);return}lvOpen=0}
@@ -1591,9 +1621,9 @@ if(dn>=0||is(OK)){if(dn>=0)ms=dn;if(ms==0)openStory();else if(ms==3)openLobby();
 else if(is(L)||is(R)){ms=(ms+(is(L)?3:1))%4;AC&&sfxSel()}}
 else if(S=='boss'){if(fromG){}else if(is(L)){bi=(bi+2)%3;sfxNav()}else if(is(R)){bi=(bi+1)%3;sfxNav()}else if(/^(Digit|Numpad)[1-3]$/.test(c)){bi=+c.slice(-1)-1;sfxGo();startBattle()}else if(is(OK)){sfxGo();startBattle()}else if(is(NO)){if(!net.role){S='mode';npOn=mode>1?1:0;npI=Math.max(0,mode-2)}else if(!fromG)askLeave()}}
 else if(S=='msg'){if(is(OK)){if(tc<TXT.length)tc=TXT.length;else nextFn()}}
-else if(S=='menu'){const tl=typeof storyTutLesson=='function'?storyTutLesson():-1;if(tl>=0)mi=tl;/* the tutorial: only the lesson's button can be picked */if(tl>=0&&(is(L)||is(R))){}else if(is(L)){mi=(mi+3)%4;sfxNav()}else if(is(R)){mi=(mi+1)%4;sfxNav()}else if(is(OK)){if(mi<2)S='tgt';else{subI=0;sub=mi==2?(storyFighting()?storyItemList():items>0?['Pink Pie x'+items]:[]):['Spare','Flee'];if(!sub.length)showMsg('* No items left.',players.length>1?menuAgain:toMenu);else S='sub'}}else if(is(NO)&&players.length>1)backPick()}
+else if(S=='menu'){const tl=typeof storyTutLesson=='function'?storyTutLesson():-1;if(tl>=0)mi=tl;/* the tutorial: only the lesson's button can be picked */if(tl>=0&&(is(L)||is(R))){}else if(is(L)){mi=(mi+3)%4;sfxNav()}else if(is(R)){mi=(mi+1)%4;sfxNav()}else if(is(OK)){if(mi<2){S='tgt';if(GRP)grpTgtOpen()}else{subI=0;sub=mi==2?(storyFighting()?storyItemList():items>0?['Pink Pie x'+items]:[]):['Spare','Flee'];if(!sub.length)showMsg('* No items left.',players.length>1?menuAgain:toMenu);else S='sub'}}else if(is(NO)&&players.length>1)backPick()}
 else if(S=='ptg'){if(is(U)||is(L)){ptI=ptStep(-1);sfxNav()}else if(is(Dn)||is(R)){ptI=ptStep(1);sfxNav()}else if(is(OK))rec({k:'i',t:ptI});else if(is(NO))S='sub'}
-else if(S=='tgt'){if(is(OK)){if(mi==0){if(players.length>1)rec({k:'f'});else{S='atk';atk=newAtk(0)}}else{subI=0;sub=bi?['Check',...ACTS[bi].map(a=>a.n)]:['Check','Dance','Hum'];S='sub'}}else if(is(NO))S='menu'}
+else if(S=='tgt'){if(GRP&&(is(U)||is(Dn)))grpTgtMove(is(U)?-1:1);else if(is(OK)){if(GRP)grpUse(GRP.ti);if(mi==0){if(players.length>1)rec({k:'f',e:grpT()});else{S='atk';atk=newAtk(0)}}else{subI=0;sub=bi?['Check',...ACTS[bi].map(a=>a.n)]:['Check','Dance','Hum'];S='sub'}}else if(is(NO))S='menu'}
 else if(S=='sub'){if(subGrid()&&(is(U)||is(Dn)||is(L)||is(R))){const b=subI;subGridMove(is(L)||is(R),is(U)?-1:is(Dn)?1:0);if(subI!=b)sfxNav()}else if(is(U)){subI=(subI+sub.length-1)%sub.length;if(sub.length>1)sfxNav()}else if(is(Dn)){subI=(subI+1)%sub.length;if(sub.length>1)sfxNav()}else if(is(OK))doSub();else if(is(NO))S=mi==1?'tgt':'menu'}
 else if(S=='atk'){const ln=is(L)?0:is(Dn)?1:is(U)?2:is(R)?3:-1;   /* the Syntheseizer's 4 keys: left, down, up, right */
 if(players.length>1){if(is(OK))stopBar(pressOwner(c));else if(ln>=0){const w=pressOwner(c),b=fb.find(q=>!q.done&&q.k===w&&q.syn);if(b)synPress(b.syn,ln)}}else if(atk.syn){if(ln>=0)synPress(atk.syn,ln)}else if(is(OK)){if(atk.bull)bullShoot(atk.bull);else if(atk.ls)lineStop(atk);else endAtk(0)}}
@@ -1607,11 +1637,12 @@ if(S=='intro'&&(performance.now()-introT)/1000>=2){startMusic(BO);if(bi==13&&sto
 if(S=='slash')slashStep();if(S=='win'&&wxT&&net.role!='guest'&&performance.now()-wxT>=600){wxT=0;if(!storyReturn())S='boss';fiT=performance.now()}
 if(net.role!='host')players.forEach(p=>{p.rem=0});
 if(mus){if(AC&&AC.state=='running')bt=musBt((AC.currentTime-mus.t0)/mus.spb);else{bt+=dt/mus.spb;if(AC)mus.t0=AC.currentTime-musRaw(bt)*mus.spb}}else bt=0;tc+=dt*36;if(S=='win')wanim+=dt;
-if(S=='atk'){if(players.length>1){fb.forEach(b=>{if(b.syn){if(!b.done){synStep(b.syn);if(synDone(b.syn))finishLines(b,b.syn.ns)}return}if(b.bull){bullStep(b.bull,dt);if(b.bull.end&&!b.done){b.done=1;b.miss=1}return}if(b.done)return;if(b.ls){linesMove(b,347*storyBarSpeed(b.k),dt);if(linesDone(b))finishLines(b)}else{b.x+=dt*347*storyBarSpeed(b.k);if(b.x>=520){b.x=520;b.done=1;b.miss=1}}});if(fb.length&&fb.every(b=>b.done)){fbDone+=dt;if(fbDone>.45){fbDone=0;finishBars()}}}else if(atk.syn){synStep(atk.syn);if(synDone(atk.syn))endAtkLines(atk.syn.ns)}else if(atk.bull){bullStep(atk.bull,dt);if(atk.bull.end)endAtk(atk.bull.miss?1:0)}else if(atk.ls){linesMove(atk,480*storyBarSpeed(0),dt);if(linesDone(atk))endAtkLines()}else{atk.x+=dt*480*storyBarSpeed(0);if(atk.x>=520){atk.x=520;endAtk(1)}}return}
+if(S=='atk'){if(players.length>1){fb.forEach(b=>{if(b.syn){if(!b.done){synStep(b.syn);if(synDone(b.syn))finishLines(b,b.syn.ns)}return}if(b.bull){bullStep(b.bull,dt);if(b.bull.end&&!b.done){b.done=1;b.miss=1}return}if(b.done)return;if(b.ls){linesMove(b,347*storyBarSpeed(b.k),dt);if(linesDone(b))finishLines(b)}else if(bncN(b.k)){if(bncStep(b,347*storyBarSpeed(b.k),dt,bncN(b.k))){b.done=1;b.miss=1}}else{b.x+=dt*347*storyBarSpeed(b.k);if(b.x>=520){b.x=520;b.done=1;b.miss=1}}});if(fb.length&&fb.every(b=>b.done)){fbDone+=dt;if(fbDone>.45){fbDone=0;finishBars()}}}else if(atk.syn){synStep(atk.syn);if(synDone(atk.syn))endAtkLines(atk.syn.ns)}else if(atk.bull){bullStep(atk.bull,dt);if(atk.bull.end)endAtk(atk.bull.miss?1:0)}else if(atk.ls){linesMove(atk,480*storyBarSpeed(0),dt);if(linesDone(atk))endAtkLines()}else if(bncN(0)){if(bncStep(atk,480*storyBarSpeed(0),dt,bncN(0)))endAtk(1)}else{atk.x+=dt*480*storyBarSpeed(0);if(atk.x>=520){atk.x=520;endAtk(1)}}return}
 if(S!='dodge')return;
 while(ei<ev.length&&tb+ev[ei].b<=bt){const e=ev[ei++];hz.push({...e,b:tb+e.b})}
 for(const h of hz){const age=bt-h.b;
-if(h.t=='burst'&&age>=h.warn){h.dead=1;const a0=Math.random()*6.28,sp=BO.rs*.75;for(let i=0;i<h.n;i++){const a=a0+i*6.2832/h.n;hz.push({t:'b',x:h.x,y:h.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:7})}}
+if(HZX[h.t])HZX[h.t].u(h,age,dt);   /* hazards from other files (smiley.js) */
+else if(h.t=='burst'&&age>=h.warn){h.dead=1;const a0=Math.random()*6.28,sp=BO.rs*.75;for(let i=0;i<h.n;i++){const a=a0+i*6.2832/h.n;hz.push({t:'b',x:h.x,y:h.y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:7})}}
 else if(h.t=='rect'&&age>=h.warn+h.dur)h.dead=1;
 else if(h.t=='sq'&&age>=h.warn+h.dur)h.dead=1;
 else if(h.t=='hs'&&age>=h.life+JR)h.dead=1;
@@ -1747,7 +1778,7 @@ else if(h.t=='b'){if(h.dr){const d=Math.pow(h.dr,dt);h.vx*=d;h.vy=h.vy*d+h.fl*(1
  if(!h.dead&&h.bur!=null&&age>=h.bur){h.dead=1;for(let k=0;k<6;k++){const a=k*Math.PI/3+Math.random()*.3,v=110+Math.random()*30;hz.push({t:'b',x:h.x,y:h.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:8,st:11,spin:6,gy:60,lf:2})}}}}
 hz=hz.filter(h=>!h.dead);
 for(const p of players){upd(p,dt);if(p.down)continue;
-for(const h of hz){if(h.t=='rect'&&bt-h.b>=h.warn){if(p.x+7>h.x&&p.x-7<h.x+h.w&&p.y+7>h.y&&p.y-7<h.y+h.h)hurt(p)}
+for(const h of hz){hitFrom=h.o/* group fight: whose hazard */;if(HZX[h.t])HZX[h.t].h(h,p);else if(h.t=='rect'&&bt-h.b>=h.warn){if(p.x+7>h.x&&p.x-7<h.x+h.w&&p.y+7>h.y&&p.y-7<h.y+h.h)hurt(p)}
 else if(h.t=='hs')hsTouch(h,p);
 else if(h.t=='beam'){const a=bt-h.b;if(h.ex!=null&&a>=h.track+h.lock&&a<h.track+h.lock+h.fire-.3&&segDist(p.x,p.y,{x1:SV_X,y1:SV_Y,x2:h.ex,y2:h.ey})<20)hurt(p)}
 else if(h.t=='con'){const a=bt-h.b;if(h.cs&&a>=h.warn&&a<h.warn+h.dur-.3&&h.cs.some(C=>C.e.some(([i,j])=>segDist(p.x,p.y,{x1:C.pts[i][0],y1:C.pts[i][1],x2:C.pts[j][0],y2:C.pts[j][1]})<13)))hurt(p)}
@@ -1788,7 +1819,7 @@ else if(h.t=='b'&&Math.hypot(h.x-p.x,h.y-p.y)<h.r+6)hurt(p)}}
 for(const p of players)if(p.down&&!p.gone){const o=players.find(q=>q!==p&&!q.down&&Math.hypot(q.x-p.x,q.y-p.y)<36);
 if(o){p.rev+=dt;if(p.rev>=5){p.down=0;p.hp=10;p.inv=1.5;sfxUp()}}else p.rev=Math.max(0,p.rev-dt)}
 if(players.every(p=>p.down)){if(storyFighting())storyLost()/* 30%: an item is stolen */;loseInit(lastDn);S='lose';stopMusic();return}
-if(bt>=tb+turnLen()){hz=[];turn++;curFl=pickFl();if(slugCaught>0)curFl='* You caught '+slugCaught+' BC!';slugCaught=0;slugMad=0;if(tangaNoPom)tangaPomsReturn();tangaNoPom=0;if(bi==12&&sqDuel){sqDuel=0;if(!sqHit){spare=Math.min(100,spare+35);curFl='* You took no hits.\n* The Soulcerer bows its crown in respect.'}}   /* Challenge won: +35 mercy */const bk=storyFighting()?storyTurnEnd():[];/* story: poison damage + "Your X broke..." boxes come before the boss's line; poison can finish the boss */const showBk=l=>l.length?showMsg(l[0],()=>showBk(l.slice(1))):bhp<=0?win(0):toMenu();showBk(bk)}}   /* $lug Thug's lucky coins */
+if(bt>=tb+turnLen()){hz=[];turn++;curFl=GRP?grpFl():pickFl();if(slugCaught>0)curFl='* You caught '+slugCaught+' BC!';slugCaught=0;slugMad=0;if(tangaNoPom)tangaPomsReturn();tangaNoPom=0;if(bi==12&&sqDuel){sqDuel=0;if(!sqHit){spare=Math.min(100,spare+35);curFl='* You took no hits.\n* The Soulcerer bows its crown in respect.'}}   /* Challenge won: +35 mercy */const bk=storyFighting()?storyTurnEnd():[];/* story: poison damage + "Your X broke..." boxes come before the boss's line; poison can finish the boss */const showBk=l=>l.length?showMsg(l[0],()=>showBk(l.slice(1))):grpDone(toMenu);showBk(bk)}}   /* $lug Thug's lucky coins */
 /* ---------- drawing ---------- */
 function txt(s,x,y,sz,col,al,mx,raw){s=raw?String(s):lx(s);al=al||'left';const f=n=>'bold '+n+'px monospace'+(FONTS[SET.lang]?','+FONTS[SET.lang]:'')+',sans-serif';g.font=f(sz);g.fillStyle=col||'#fff';g.textAlign=al;const mw=mx||(al=='center'?2*Math.min(x,W-x)-24:al=='right'?x-12:W-x-12),w=g.measureText(s).width;if(w>mw&&mw>40)g.font=f(sz*mw/w);g.fillText(s,x,y)}
 function lines(t,x,y,sz,col){t.split('\n').forEach((l,i)=>txt(l,x,y+i*34,sz,col))}
@@ -2353,7 +2384,7 @@ let actAn={id:'',t0:0};const ACTAN_DUR=2.4;
 function actAnStart(id){actAn={id,t0:performance.now()/1000};sfxActAn(id)}
 /* progress 0..1 of the animation `id`, or -1 when it isn't playing (it also stops as soon as the text box is closed) */
 function actAnU(id){if(actAn.id!=id||S!='msg')return -1;const u=(performance.now()/1000-actAn.t0)/ACTAN_DUR;if(u<0||u>1){if(u>1)actAn.id='';return -1}return u}
-function sfxActAn(id){if(!AC)return;const t=T0();
+function sfxActAn(id){if(!AC)return;const t=T0();if(ACTSFX[id]){ACTSFX[id](t);return}
  if(id=='bump'){tone(140,t+.25,.15,'sine',.3,70);noise(t+.25,.06,.2,1500);tone(1568,t+.3,.12,'square',.07);tone(2093,t+.36,.16,'square',.06);return}   /* Fist Bump: thud + sparkle */
  if(id=='chin'){for(let k=0;k<10;k++)tone(70+k%2*8,t+k*.08,.09,'sawtooth',.06);tone(523,t+.9,.25,'sine',.1);return}   /* Scratch Chin: a rumbly purr */
  if(id=='jack'){tone(523,t+.1,.18,'sine',.1);tone(440,t+.35,.35,'sine',.1);return}   /* Inquiry once found out: a soft "oh..." ('silent' plays no sound) */
@@ -2379,7 +2410,7 @@ function sfxActAn(id){if(!AC)return;const t=T0();
  else if(id=='ruffle'){for(let k=0;k<6;k++)noise(t+k*.05,.04,.12,5000);tone(900,t+.35,.12,'square',.05,1400)}
  else if(id=='pay'){[0,.09,.18].forEach(d=>{tone(2093,t+.15+d,.07,'square',.06);tone(2637,t+.17+d,.1,'sine',.08)})}}
 function slugAct(a,d){const o=slugAct0(a,d);if(o.an&&(o.m>0||o.anx)&&!o.kill)actAnStart(o.an);return o}
-function slugAct0(a,d){if(!a.fx)return a;const o={...a};
+function slugAct0(a,d){if(!a.fx)return a;const o={...a};if(ACTFX[a.fx]){ACTFX[a.fx](o,a);return o}
  /* Neutlin's Share the Hood: everyone under the hood recovers SP. Tug Hood: it sulks (next turn's flavor line, hood stays down until the next attack). */
  if(a.fx=='share'||a.fx=='bump'){let any=0;players.forEach(p=>{if(!p.down&&!p.gone&&p.sp!=null){p.sp=Math.min(p.spMax,p.sp+SHARE_SP);any=1}});if(any){if(typeof sfxHeal=='function')sfxHeal();o.t=a.t+'\n* '+(players.length>1?'Everyone recovered ':'You recovered ')+SHARE_SP+' SP.'}}
  else if(a.fx=='tug'){neutSulk=1;neutDefDrop=2;BO.chk=BO.chk.replace(/\d+ DEF/,Math.max(0,7-neutDefDrop)+' DEF')}   /* DEF 7 -> 5 until the fight ends (the CHECK text follows) */
@@ -2721,14 +2752,20 @@ function sfxGo(){if(!AC)return;tone(660,T0(),.08,'sine',.16);tone(990,T0()+.07,.
 function sfxPie(rev){if(!AC)return;noise(T0(),.05,.12,1800);noise(T0()+.09,.05,.1,1800);tone(523,T0()+.22,.2,'sine',.16);tone(659,T0()+.3,.2,'sine',.16);tone(784,T0()+.38,.3,'sine',.16);tone(1047,T0()+.46,.45,'sine',.14);if(rev){tone(1568,T0()+.62,.5,'sine',.1);tone(2093,T0()+.7,.5,'sine',.08)}}
 let slL=[],slMsg='',slT=0,slHit=0,slAll=[];const slSeen=new Set();
 function sfxSlash(st){if(!AC)return;noise(T0(),.14,.14,4000);tone(2200,T0(),.12,'sawtooth',.07,500);if(st>1){tone(140,T0()+.06,.3,'sine',.3,50);tone(2600,T0()+.1,.1,'sawtooth',.05,700)}}
-function atkFx(h,tot,msg){if(bi==13&&storyFighting()&&bhp>1&&typeof TUT_HIT!='undefined')tutReact=h.length?TUT_HIT:TUT_MISS;   /* the tutorial: the dummy reacts to your hit / miss before its turn (not at 1 HP: that line already speaks for it) */
-if(!h.length){flash=.5;shake=0;showMsg(msg,bhp<=0?()=>win(0):startDodge);return}
-slL=h.map((x,i)=>({d:x.d,at:i*.25}));slMsg=msg;slT=performance.now();slHit=0;
-h.forEach((x,i)=>slAll.push({id:Math.floor(Math.random()*1e9),t0:slT+i*250,col:PCOL[x.k],st:((q)=>q>=25?2:q>=12?1:0)(x.q==null?x.d:x.q),snd:0,w:wKind(x.k),m:i%2?-1:1}));S='slash'}
-/* which hit animation player k's weapon gets: 'strap' (Slap Strap, the 4-line weapon), 'star' (Twinkle Slinger, the Bullseye weapon), else '' = the slash */
-const wKind=k=>!storyFighting()?'':storyAims(k)?'star':storyBarLines(k)>1?'strap':'';
-function slashStep(){const e=(performance.now()-slT)/1000;while(slHit<slL.length&&e>=slL[slHit].at+.12){bhp=Math.max(0,bhp-slL[slHit].d);flash=.5;shake=6;bhurt=1;slHit++}
-if(e>=slL[slL.length-1].at+.55)showMsg(slMsg,bhp<=0?()=>win(0):startDodge)}
+function atkFx(h,tot,msg){const LK=typeof ST!='undefined'&&ST.lucky||[];if(typeof ST!='undefined')ST.lucky=[];/* players whose hit was a Lucky Trinket double (story.js storyHit) */if(bi==13&&storyFighting()&&bhp>1&&typeof TUT_HIT!='undefined')tutReact=h.length?TUT_HIT:TUT_MISS;   /* the tutorial: the dummy reacts to your hit / miss before its turn (not at 1 HP: that line already speaks for it) */
+if(!h.length){flash=.5;shake=0;showMsg(msg,()=>grpDone(startDodge));return}
+slL=h.map((x,i)=>{const wk=wKind(x.k),ax=wk=='axel';return{d:x.d,at:i*.25,e:x.e,hd:ax?AXEL_HIT:wk=='synth'?SYNTH_HIT:.12,sh:ax?13:6,lk:LK.includes(x.k)}});   /* hd: when the hit lands (The Axel's chop and the Syntheseizer's notes land later), sh: screen shake */slMsg=msg;slT=performance.now();slHit=0;
+h.forEach((x,i)=>slAll.push({id:Math.floor(Math.random()*1e9),t0:slT+i*250,col:PCOL[x.k],st:((q)=>q>=25?2:q>=12?1:0)(x.q==null?x.d:x.q),snd:0,w:wKind(x.k),m:i%2?-1:1,x:grpX(x.e)}));S='slash'}
+/* which hit animation player k's weapon gets: 'strap' (Slap Strap, the 4-line weapon), 'star' (Twinkle Slinger, the Bullseye weapon),
+   'synth' (Syntheseizer, the note weapon), 'axel' (The Axel, the bouncing-line weapon), else '' = the slash */
+const wKind=k=>!storyFighting()?'':storyAims(k)?'star':storyKeys(k)?'synth':storyBounce(k)>0?'axel':storyBarLines(k)>1?'strap':'';
+/* LUCKY! (user 2026-12-06): gold text pops up over the enemy as a Lucky Trinket double hit lands, with a little chime */
+const luckyPops=[];
+function sfxLucky(){if(!AC)return;const t=T0();tone(1318,t,.07,'square',.07);tone(1760,t+.06,.09,'square',.07);tone(2637,t+.12,.16,'triangle',.07)}
+function drawLucky(){const n=performance.now();for(let i=luckyPops.length-1;i>=0;i--){const p=luckyPops[i],u=(n-p.t0)/900;if(u>=1){luckyPops.splice(i,1);continue}
+const y=166-u*26,a=u<.7?1:1-(u-.7)/.3,sc=u<.12?.6+u/.12*.5:1.1-Math.min(.1,u-.12);g.save();g.globalAlpha=a;g.translate(p.x,y);g.scale(sc,sc);g.font='bold 30px monospace';g.textAlign='center';g.lineJoin='round';g.lineWidth=6;g.strokeStyle='#000';g.strokeText('LUCKY!',0,0);g.fillStyle='#ffd23f';g.fillText('LUCKY!',0,0);g.restore()}}
+function slashStep(){const e=(performance.now()-slT)/1000;while(slHit<slL.length&&e>=slL[slHit].at+(slL[slHit].hd||.12)){if(GRP){grpUse(slL[slHit].e);GRP.hitK=GRP.cur}bhp=Math.max(0,bhp-slL[slHit].d);if(slL[slHit].lk){luckyPops.push({t0:performance.now(),x:grpX(slL[slHit].e)});sfxLucky()}flash=.5;shake=slL[slHit].sh||6;bhurt=1;slHit++}
+if(slHit>=slL.length&&e>=Math.max(...slL.map(l=>l.at+(l.hd||.12)))+.43)showMsg(slMsg,()=>grpDone(startDodge))}
 function slSnap(){const n=performance.now();return slAll.filter(s=>n-s.t0<700).map(s=>({i:s.id,e:+((n-s.t0)/1000).toFixed(2),c:s.col,s:s.st,w:s.w,m:s.m}))}
 function slApply(a){if(!a)return;a.forEach(x=>{if(!slSeen.has(x.i)){slSeen.add(x.i);slAll.push({id:x.i,t0:performance.now()-x.e*1000,col:x.c,st:x.s,snd:0,w:x.w||'',m:x.m||1})}});if(slSeen.size>80)slSeen.clear()}
 /* ---------- Slap Strap hit: a leather strap whips in from the side (m = 1 left, -1 right) and cracks on the boss ---------- */
@@ -2768,10 +2805,66 @@ else{const k=cl(e,.12,.55),ia=1-k,n=s.st>1?16:10;
  for(let j=0;j<n;j++){const an=j*2*Math.PI/n+(s.id%10)*.06,d=(18+(s.st>1?85:65)*(1-Math.pow(1-k,2)))*(j%2?.75:1);
   g.globalAlpha=ia;g.fillStyle=j%3?'#fff6a8':s.col;spinStar(cx+Math.cos(an)*d,cy+Math.sin(an)*d+k*k*18,8*(1-k*.5),k*8+j);g.fill()}}
 g.restore()}
-function drawSlash(){const now=performance.now(),cl=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a)));slAll=slAll.filter(s=>now-s.t0<900);if(!slAll.length)return;
+/* ---------- Syntheseizer hit (2026-12-05): glowing music notes fly up from the battle box into the enemy and burst into soundwave rings + little notes.
+   Perfect: more notes, and a second, bigger white ring ---------- */
+const SYNTH_HIT=.36;   // when the Syntheseizer's notes reach the enemy (s); slashStep applies its damage then (slowed down 2026-12-05)
+function sfxSynthHit(st){if(!AC)return;tone(420,T0(),SYNTH_HIT,'triangle',.045,980);   // the notes rising
+const t=T0()+SYNTH_HIT+.01,ch=st>1?[523,659,784,1046]:[523,659,784];ch.forEach((f,i)=>{tone(f,t+i*.035,.32-i*.03,'square',.11);tone(f*2,t+i*.035,.18,'triangle',.06)});tone(131,t,.25,'sawtooth',.12,90)}   // chord volumes doubled per user (2026-12-05)
+function noteGlyph(x,y,sz,rot,st){   /* an eighth note: tilted head, stem, flag; st = stem length (x sz, default 1.9) */
+const L=st||1.9,k=L/1.9;g.save();g.translate(x,y);g.rotate(rot);g.beginPath();g.ellipse(0,0,sz*.62,sz*.44,-.45,0,7);g.fill();
+g.fillRect(sz*.46,-sz*L,sz*.2,sz*L);g.beginPath();g.moveTo(sz*.66,-sz*L);g.quadraticCurveTo(sz*1.5,-sz*1.3*k,sz*1.1,-sz*.7*k);g.quadraticCurveTo(sz*1.2,-sz*1.25*k,sz*.66,-sz*1.4*k);g.closePath();g.fill();g.restore()}
+const SYN_FLY_STEM=1.35;   /* the notes flying up to the enemy have shorter stems (user 2026-12-05); the burst's little notes keep 1.9 */
+function drawSynthHit(s,e){const SH=SYNTH_HIT,D=SH-.15;if(e>.65+D)return;const cl=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a))),cx=W/2,cy=100,y0=BY+BH-20,n=s.st>1?5:3,PUR='#c78bff';
+g.save();
+for(let j=0;j<n;j++){const t=cl(e,j*.04,SH);if(t<=0||t>=1)continue;   // the notes, floating up (staggered starts, all arriving together, wobbling)
+ const x0=cx+(j-(n-1)/2)*62+s.m*10,u=t*t,x=x0+(cx-x0)*u+Math.sin(t*Math.PI*3+j*1.7)*16*(1-t),y=y0+(cy-y0)*u,sz=20+s.st*2;
+ for(let k=3;k>=1;k--){const tt=Math.max(0,t-k*.07),uu=tt*tt;g.globalAlpha=.25*(1-k/4);g.fillStyle=s.col;noteGlyph(x0+(cx-x0)*uu+Math.sin(tt*Math.PI*3+j*1.7)*16*(1-tt),y0+(cy-y0)*uu,sz,Math.sin(e*12+j)*.25,SYN_FLY_STEM)}   // trail
+ g.globalAlpha=1;g.shadowColor=s.col;g.shadowBlur=SET.reduceFlash?0:12;g.fillStyle=j%2?PUR:s.col;noteGlyph(x,y,sz,Math.sin(e*12+j)*.25,SYN_FLY_STEM);g.shadowBlur=0;g.fillStyle='#fff';g.beginPath();g.arc(x-sz*.15,y-sz*.12,sz*.17,0,7);g.fill()}
+if(e>=SH){const k=cl(e,SH,.65+D),ia=1-k;   // the burst
+ g.globalAlpha=ia*.85;g.fillStyle='#fff';g.beginPath();g.arc(cx,cy,22*(1-k),0,7);g.fill();
+ for(let r=0;r<3;r++){const kr=cl(e,SH+r*.06,.6+D+r*.03);if(kr<=0||kr>=1)continue;g.globalAlpha=(1-kr)*.9;g.strokeStyle=r%2?PUR:s.col;g.lineWidth=5*(1-kr)+1;   // soundwave rings, a little wobbly
+  g.beginPath();for(let i=0;i<=48;i++){const an=i/48*Math.PI*2,rr=16+(70+r*14)*kr+Math.sin(an*8+e*30)*3*(1-kr);g[i?'lineTo':'moveTo'](cx+Math.cos(an)*rr,cy+Math.sin(an)*rr*.8)}g.stroke()}
+ if(s.st>1){const kr=cl(e,.2+D,.65+D);g.globalAlpha=1-kr;g.strokeStyle='#fff';g.lineWidth=3*(1-kr)+.5;g.beginPath();g.ellipse(cx,cy,30+120*kr,(30+120*kr)*.8,0,0,7);g.stroke()}   // perfect: a big white ring
+ const m=s.st>1?10:6;for(let j=0;j<m;j++){const an=j*2*Math.PI/m+(s.id%10)*.07,d=(14+(s.st>1?90:65)*(1-Math.pow(1-k,2)))*(j%2?.8:1);   // little notes scattering
+  g.globalAlpha=ia;g.fillStyle=j%3==0?'#fff':j%3==1?s.col:PUR;noteGlyph(cx+Math.cos(an)*d,cy+Math.sin(an)*d-k*14,13*(1-k*.4),Math.sin(k*6+j)*.5)}}
+g.restore()}
+/* ---------- The Axel hit (2026-12-05): an overhead chop. The axe swings down from behind in a big arc (pink trail off its glowing edge),
+   bites into the enemy with a pink slash, white spikes and flying wood chips, holds a moment, then fades. Perfect: a second chop from the other side ---------- */
+function sfxAxelHit(st){if(!AC)return;const H=AXEL_HIT,chop=t=>{tone(180,t,.13,'triangle',.04,140);noise(t+.15,.15,.09,700);   // a creak on the wind-up, a low whoosh on the fall,
+ noise(t+H,.1,.9,2500);noise(t+H,.3,.5,500);tone(85,t+H,.45,'square',.35,38);tone(55,t+H,.6,'sine',.45,30);tone(1200,t+H,.07,'square',.05,500)};   // then a deep, heavy THUNK
+chop(T0());if(st>1)chop(T0()+.15)}
+function axelLook(){   /* The Axel drawn in its own frame: grip at 0,0, handle up along -y, head at the top with its glowing edge facing +x */
+const Lh=122;g.lineJoin='round';
+g.fillStyle='#3e2412';g.fillRect(-6,-Lh-8,12,Lh+8);g.fillStyle='#8a5a35';g.fillRect(-4,-Lh-6,8,Lh+4);g.fillStyle='#b07a4c';g.fillRect(-3,-Lh-6,2,Lh+4);   // handle
+g.save();g.translate(4,-Lh+2);g.scale(1.25,1.25);
+if(typeof danAxeHead=='function')danAxeHead(1);
+else{g.fillStyle='#b9bec7';g.beginPath();g.moveTo(-3,-12);g.lineTo(16,-20);g.quadraticCurveTo(30,-2,16,30);g.lineTo(-3,10);g.closePath();g.fill();g.strokeStyle='#ff5fa8';g.lineWidth=4;g.beginPath();g.moveTo(16,-20);g.quadraticCurveTo(30,-2,16,30);g.stroke()}
+g.restore()}
+const AXEL_HIT=.3;   // when The Axel's chop lands (s); slashStep applies its damage then, not at the usual .12
+function drawAxelHit(s,e,m){if(e<0||e>.75)return;const cl=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a))),cx=W/2,cy=100,
+GX=cx-m*70,GY=cy+84,TE=Math.atan2(70,84)+.1,TS=TE-1.75,   // the grip, below and to the side; the swing ends with the head on the enemy
+w=cl(e,0,.13),wu=1-Math.pow(1-w,2.5),t=cl(e,.15,AXEL_HIT),u=Math.pow(t,3),rc=cl(e,AXEL_HIT,AXEL_HIT+.22),   // heavy (2026-12-05): a slow wind-up back, a beat at the top, a slamming fall, then a sunk-in shudder
+th=e<.15?.1+(TS-.1-.1)*wu:(TS-.1)+(TE-(TS-.1))*u-Math.sin(rc*Math.PI)*.05+(rc>0&&rc<1?Math.sin(rc*40)*.02*(1-rc):0),a=1-cl(e,.55,.75);
+g.save();g.translate(GX,GY);g.scale(m,1);
+if(e>.17&&e<AXEL_HIT+.25){const ta=e<AXEL_HIT?1:1-cl(e,AXEL_HIT,AXEL_HIT+.25);g.strokeStyle='#ff5fa8';g.lineCap='butt';   // the pink trail off the edge (only on the way down)
+ for(let i=0;i<3;i++){g.lineWidth=20-i*6;g.globalAlpha=(.22+i*.12)*ta*a;g.beginPath();g.arc(0,0,150-i*3,Math.max(TS-.2,th-1.4)-Math.PI/2,th-Math.PI/2);g.stroke()}}
+g.globalAlpha=a;g.save();g.rotate(th);axelLook();g.fillStyle=s.col;g.fillRect(-7,-30,14,30);g.restore();   // the axe (grip in the player's color)
+g.restore();
+if(e>=AXEL_HIT-.01){const k=cl(e,AXEL_HIT-.01,AXEL_HIT+.42),ia=1-k;g.save();
+ if(k<.25&&!SET.reduceFlash){g.globalAlpha=(1-k/.25)*.35;g.fillStyle='#fff';g.fillRect(-W,0,W*3,BY)}   // a heavy white thud-flash over the enemy area
+ const sl=1-k*.25,P0=[cx-m*100*sl,cy-90*sl],P1=[cx+m*92*sl,cy+84*sl];g.lineCap='round';   // the pink slash (made bigger per user 2026-12-05): a soft glow, the band, a white core
+ g.globalAlpha=ia*.35;g.strokeStyle='#ff5fa8';g.lineWidth=34*ia+4;g.beginPath();g.moveTo(...P0);g.lineTo(...P1);g.stroke();
+ g.globalAlpha=ia;g.lineWidth=18*ia+2;g.beginPath();g.moveTo(...P0);g.lineTo(...P1);g.stroke();
+ g.strokeStyle='#fff';g.lineWidth=5*ia+1;g.beginPath();g.moveTo(cx-m*80,cy-72);g.lineTo(cx+m*74,cy+67);g.stroke();
+ g.strokeStyle='#fff';g.lineWidth=4*ia+.5;for(let j=0;j<6;j++){const an=j*Math.PI/3+.5+((s.id>>j)%5-2)*.08,r1=14+20*k,r2=30+(j%2?28:46)*k;g.beginPath();g.moveTo(cx+Math.cos(an)*r1,cy+Math.sin(an)*r1);g.lineTo(cx+Math.cos(an)*r2,cy+Math.sin(an)*r2);g.stroke()}   // impact spikes
+ for(let j=0;j<9;j++){const an=-Math.PI/2+(j-4)*.32*m-m*.4,sp=60+((s.id>>j)%6)*14,x=cx+Math.cos(an)*sp*k,y=cy+Math.sin(an)*sp*k+110*k*k;   // wood chips, falling
+  g.fillStyle=j%3?'#c08a5a':'#8a5a35';g.save();g.translate(x,y);g.rotate(k*10+j);g.fillRect(-5,-2.5,10,5);g.restore()}
+ g.restore()}}
+function drawSlash(){const now=performance.now(),cl=(v,a,b)=>Math.max(0,Math.min(1,(v-a)/(b-a)));slAll=slAll.filter(s=>now-s.t0<1000);if(!slAll.length)return;
 g.save();g.setTransform(1,0,0,1,0,0);
-slAll.forEach(s=>{const e=(now-s.t0)/1000;if(e<0)return;if(!s.snd){s.snd=1;if(e<.3)(s.w=='strap'?sfxStrap:s.w=='star'?sfxStar:sfxSlash)(s.st)}
+slAll.forEach(s=>{const e=(now-s.t0)/1000;if(e<0)return;g.setTransform(1,0,0,1,(s.x||W/2)-W/2,0)/* group fight: over the enemy that was hit */;if(!s.snd){s.snd=1;if(e<.3)(s.w=='strap'?sfxStrap:s.w=='star'?sfxStar:s.w=='synth'?sfxSynthHit:s.w=='axel'?sfxAxelHit:sfxSlash)(s.st)}
 if(s.w=='strap'){drawStrap(s,e,s.m);if(s.st>1)drawStrap(s,e-.08,-s.m);return}if(s.w=='star'){drawStar(s,e);return}
+if(s.w=='synth'){drawSynthHit(s,e);return}if(s.w=='axel'){drawAxelHit(s,e,s.m);if(s.st>1)drawAxelHit(s,e-.15,-s.m);return}
 const L=[80,105,120][s.st],wd=[7,9,11][s.st],cx=W/2,cy=100,
 stroke=(m,e0)=>{if(e0<0||e0>.35)return;const hd=1-Math.pow(1-cl(e0,0,.12),3),tl=Math.min(hd,Math.pow(cl(e0,.1,.3),2)),a=1-cl(e0,.22,.35),N=14,top=[],bot=[],ix=[];
 for(let i=0;i<=N;i++){const p=tl+(hd-tl)*i/N,x=cx+m*(L*.8-1.6*L*.8*p),y=cy-L*.75+1.5*L*.75*p,hw=wd*Math.sin(Math.PI*i/N)*(.6+.4*(1-p)),nx=.9*m,ny=.8;const nl=Math.hypot(nx,ny);top.push([x+nx/nl*hw,y+ny/nl*hw]);bot.push([x-nx/nl*hw,y-ny/nl*hw]);ix.push([x,y,hw])}
@@ -2821,7 +2914,7 @@ const sl=[P[0],P[2]].filter(Boolean).join(jn)==orig,a0=W/2-wo/2,c0=a0+(P[0]?w[0]
 if(sl){dr(P[0],a0+(xs[0]-a0)*u,'#19e3ff',tAl);dr(P[2],c0+(xs[2]-c0)*u,'#19e3ff',tAl)}else{g.globalAlpha=(1-tt)*tAl;txt("IT'S OVER",W/2,150,72,'#19e3ff','center',640);dr(P[0],xs[0],'#19e3ff',tt*tAl);dr(P[2],xs[2],'#19e3ff',tt*tAl)}dr(P[1],xs[1],'#fff',tt*tAl)}
 else{g.globalAlpha=tAl;txt("IT'S OVER",W/2,150,72,'#19e3ff','center',640)}
 g.globalAlpha=cl(t,3.3,3.8)*uf;txt('Stay determined...',W/2,340,22,'#fff','center',640);
-g.globalAlpha=cl(t,3.8,4.2)*uf;(storyOnlyVillage()?[['VILLAGE',W/2-95]]:[['RETRY',W/2-215],[storyFighting()?'VILLAGE':'BOSS SELECT',W/2+25]]).forEach((b,i)=>{const on=storyOnlyVillage()||loseI==i,c=on?'#ff0':'#ff9d00';g.strokeStyle=c;g.lineWidth=3;g.strokeRect(b[1],410,190,46);txt(b[0],b[1]+95,441,22,c,'center',170);if(on)txt('P1',b[1]-8,441,18,PCOL[0],'right')});
+g.globalAlpha=cl(t,3.8,4.2)*uf;(storyOnlyVillage()?[[loseHome(),W/2-95]]:[['RETRY',W/2-215],[storyFighting()?loseHome():'BOSS SELECT',W/2+25]]).forEach((b,i)=>{const on=storyOnlyVillage()||loseI==i,c=on?'#ff0':'#ff9d00';g.strokeStyle=c;g.lineWidth=3;g.strokeRect(b[1],410,190,46);txt(b[0],b[1]+95,441,22,c,'center',170);if(on)txt('P1',b[1]-8,441,18,PCOL[0],'right')});
 g.globalAlpha=1;g.restore();
 if(ex>=0){while(exSn<7&&ex>=.15+exSn*.1){if(ex-(.15+exSn*.1)<.3){const f=mtof(84-exSn*2);tone(f,T0(),.25,'sine',.08,f/2)}exSn++}if(ex>=1.8&&net.role!='guest'){if(!storyReturn())S='boss';fiT=performance.now()}}if(loseGo&&tr>=3.5){if(net.role=='guest'){if(S!='lose')loseGo=0}else{if(S=='lose')startBattle();loseGo=0}}}
 function shp(x,y,s,k){g.beginPath();if(k==1){g.moveTo(x,y-s-1);g.lineTo(x+s+1,y+s);g.lineTo(x-s-1,y+s)}else if(k==2){for(let j=0;j<5;j++){const a=-Math.PI/2+j*Math.PI*.4,r=s*1.2;j?g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r):g.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}}else if(k==3){g.arc(x,y,s*1.1,0,7)}else g.rect(x-s,y-s,s*2,s*2);g.closePath()}
@@ -2881,8 +2974,8 @@ if(SET.shake)g.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
 g.fillStyle='#000';g.fillRect(BX,BY,BW,BH);
 const RF=SET.reduceFlash,pu=mus?1-(((bt%1)+1)%1):0,dodge=S=='dodge';
 if(dodge){g.strokeStyle='rgba(25,227,255,'+((RF?.06:.3)*pu)+')';g.lineWidth=3;const s=(1-pu)*260;g.strokeRect(BX-s,BY-s*.6,BW+2*s,BH+s*1.2)}
-if(storyFighting()&&ST.fight&&ST.fight.tr&&S!='win'&&S!='lose'&&S!='intro')drawAura(W/2,95,ITEMS[ST.fight.tr].col);
-if(flash>0){if(RF)g.globalAlpha=1-.35*Math.min(1,flash*2);else if(Math.floor(flash*20)%2==0)g.globalAlpha=.4}if(S=='win')drawWinBoss();else{const hy=net.role=='guest'?bhap:S=='msg'&&hapT.includes(TXT),ha=1-bhurt,bsx=SET.shake&&bhurt>0&&ha<.45?Math.sin(ha*60)*7*(1-ha/.45):0;drawBoss(bi,W/2+bsx,95,RF?pu*.3:pu,1,0,bhurt>0,lowHp()||bhp<=0,hy,S=='msg'&&angT.includes(TXT))}g.globalAlpha=1;
+if(!GRP&&storyFighting()&&ST.fight&&ST.fight.tr&&S!='win'&&S!='lose'&&S!='intro')drawAura(W/2,95,ITEMS[ST.fight.tr].col);
+if(flash>0){if(RF)g.globalAlpha=1-.35*Math.min(1,flash*2);else if(Math.floor(flash*20)%2==0)g.globalAlpha=.4}if(GRP)grpDraw(pu);else if(S=='win')drawWinBoss();else{const hy=net.role=='guest'?bhap:S=='msg'&&hapT.includes(TXT),ha=1-bhurt,bsx=SET.shake&&bhurt>0&&ha<.45?Math.sin(ha*60)*7*(1-ha/.45):0;drawBoss(bi,W/2+bsx,95,RF?pu*.3:pu,1,0,bhurt>0,lowHp()||bhp<=0,hy,S=='msg'&&angT.includes(TXT))}g.globalAlpha=1;
 g.strokeStyle=!RF&&dodge&&pu>.7?'#9ff':'#fff';g.lineWidth=4+(RF?.8:3)*pu;g.strokeRect(BX,BY,BW,BH);
 if(S=='msg'||S=='menu'){const FT=wrapTxt(lx(TXT));msgLines(FT.slice(0,Math.floor(Math.min(1,tc/Math.max(1,TXT.length))*FT.length)),FT,BX+24,BY+50,22)}
 if(S=='msg'&&msgWho>=0&&players[msgWho])txt('P'+(msgWho+1),BX+BW-16,BY+26,18,players[msgWho].col,'right');
@@ -2890,10 +2983,10 @@ if(S=='msg'&&tc>=TXT.length&&Math.floor(Date.now()/400)%2)txt('Enter / Z / Space
 if(S=='win'){const FW=wrapTxt(lx(winTxt));/* wrapped like the battle text box, so long lines (the Training Dummy's, trinket drops, broken gear) stay inside the board */lines(FW.slice(0,Math.floor(Math.min(1,tc/Math.max(1,winTxt.length))*FW.length)),BX+24,BY+50,22)}
 {const grid=subGrid(),fs=24;
 if(S=='sub')sub.forEach((s,i)=>{const[sx,sy]=grid?subXY(i):[BX+70,BY+60+i*36];txt('* '+s,sx,sy,fs,mi==3&&i==0&&(spare>=100||lowHp())?'#ff0':'#fff');if(mi==2&&storyFighting()){const c=storyItemCol(i);if(c){/* gear with a Skill Trinket: a square in the trinket's color after the name */g.font='bold '+fs+'px monospace';g.fillStyle=g.shadowColor=c;g.shadowBlur=9;g.fillRect(sx+Math.min(grid?240:BW-90,g.measureText('* '+s).width)+10,sy-fs*.6,fs*.6,fs*.6);g.shadowBlur=0;g.shadowColor='transparent'/* slight glow */}}if(i==subI)mSoul(sx-30,sy-8)});if(S=='sub'&&grid){const d=storyItemInfo(subI);if(d)txt(d,BX+24,BY+BH-16,15,'#aaa','left',0,true)/* the highlighted item's info, bottom left */}}
-if(S=='tgt'){txt('* '+BO.n,BX+70,BY+60,24,(spare>=100||lowHp())?'#ff0':'#fff');mSoul(BX+40,BY+52)}
+if(S=='tgt'){if(GRP)grpTgtDraw();else{txt('* '+BO.n,BX+70,BY+60,24,(spare>=100||lowHp())?'#ff0':'#fff');mSoul(BX+40,BY+52)}}
 if(S=='ptg')players.forEach((p,i)=>{const y=BY+60+i*36;txt('* P'+(i+1)+'   '+(p.gone?'LEFT':p.down?'DOWN':p.hp+' / '+p.max+' HP'),BX+70,y,24,p.gone?'#555':p.col);if(i==ptI)mSoul(BX+40,y-8)});
-if(S=='atk'&&players.length>1)drawBars();else if(S=='atk'&&atk.syn){synDraw(atk.syn,BX+BW/2-200,400,null);txt('Press the arrows as the notes land!',BX+BW/2,BY+30,18,'#fff','center')}else if(S=='atk'&&atk.bull){drawBull([atk.bull]);txt('Shoot when the crosshair is over the center!',BX+BW/2,BY+34,18,'#fff','center')}else if(S=='atk'){g.fillStyle='#222';g.fillRect(BX+40,BY+BH/2-26,520,52);g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(BX+40,BY+BH/2-26,520,52);g.fillStyle=PINK;g.fillRect(BX+294,BY+BH/2-26,12,52);g.fillStyle='#fff';if(atk.ls)atk.ls.forEach(l=>{if(l.x<0)return;g.globalAlpha=l.done?.55:1;g.fillRect(BX+40+l.x-4,BY+BH/2-34,8,68)});else g.fillRect(BX+40+atk.x-4,BY+BH/2-34,8,68);g.globalAlpha=1;txt('Press confirm near the center!',BX+BW/2,BY+40,18,'#fff','center')}
-const PKS=PINK;PKA=dodge&&storyFighting()&&ST.fight&&ST.fight.tr=='poison'?1:0;if(PKA)PINK=PKC;/* poison enemy: purple attacks */try{if(dodge)for(const h of hz){if(h.t=='rect'){const age=bt-h.b;if(age<h.warn){g.globalAlpha=warnA(age,h);g.fillStyle=PINK;g.fillRect(h.x,h.y,h.w,h.h);g.globalAlpha=1;g.strokeStyle=PINK;g.lineWidth=2;g.strokeRect(h.x,h.y,h.w,h.h)}else{g.fillStyle=PINK;g.fillRect(h.x,h.y,h.w,h.h);g.fillStyle='#fff';g.fillRect(h.x+8,h.y+8,h.w-16,h.h-16)}}
+if(S=='atk'&&players.length>1)drawBars();else if(S=='atk'&&atk.syn){synDraw(atk.syn,BX+BW/2-200,400,null);txt('Press the arrows as the notes land!',BX+BW/2,BY+30,18,'#fff','center')}else if(S=='atk'&&atk.bull){drawBull([atk.bull]);txt('Shoot when the crosshair is over the center!',BX+BW/2,BY+34,18,'#fff','center')}else if(S=='atk'){g.fillStyle='#222';g.fillRect(BX+40,BY+BH/2-26,520,52);g.strokeStyle='#fff';g.lineWidth=3;g.strokeRect(BX+40,BY+BH/2-26,520,52);g.fillStyle=PINK;{const pw=bncN(0)?18:12;g.fillRect(BX+300-pw/2,BY+BH/2-26,pw,52)}/* The Axel: drawn 18 px wide (user 2026-12-05); the perfect zone stays +-6 */if(!atk.ls&&bncN(0))bncDraw(atk,BX+40,BY+BH/2-26,52,1,bncN(0));g.fillStyle='#fff';if(atk.ls)atk.ls.forEach(l=>{if(l.x<0)return;g.globalAlpha=l.done?.55:1;g.fillRect(BX+40+l.x-4,BY+BH/2-34,8,68)});else{if(bncN(0))bncGhost(atk,BX+40,1,BY+BH/2-34,68);g.fillRect(BX+40+atk.x-4,BY+BH/2-34,8,68)}g.globalAlpha=1;txt('Press confirm near the center!',BX+BW/2,BY+40,18,'#fff','center')}
+const PKS=PINK;PKA=dodge&&storyFighting()&&ST.fight&&ST.fight.tr=='poison'?1:0;if(PKA)PINK=PKC;/* poison enemy: purple attacks */try{if(dodge)for(const h of hz)if(HZX[h.t]&&HZX[h.t].pre)HZX[h.t].pre(h);/* under everything else (Muck Tide) */if(dodge)for(const h of hz){if(HZX[h.t])HZX[h.t].d(h);else if(h.t=='rect'){const age=bt-h.b;if(age<h.warn){g.globalAlpha=warnA(age,h);g.fillStyle=PINK;g.fillRect(h.x,h.y,h.w,h.h);g.globalAlpha=1;g.strokeStyle=PINK;g.lineWidth=2;g.strokeRect(h.x,h.y,h.w,h.h)}else{g.fillStyle=PINK;g.fillRect(h.x,h.y,h.w,h.h);g.fillStyle='#fff';g.fillRect(h.x+8,h.y+8,h.w-16,h.h-16)}}
 else if(h.t=='sq'){const age=bt-h.b,d=h.s*.7071,PC=PINK,dia=(q)=>{g.beginPath();g.moveTo(h.x,h.y-q);g.lineTo(h.x+q,h.y);g.lineTo(h.x,h.y+q);g.lineTo(h.x-q,h.y);g.closePath()};
 if(age<h.warn){g.globalAlpha=.12+.25*Math.abs(Math.sin(age*Math.PI*2));dia(d);g.fillStyle=PC;g.fill();g.globalAlpha=1;g.strokeStyle=PC;g.lineWidth=2;dia(d);g.stroke()}
 else{g.globalAlpha=Math.max(0,Math.min(1,(h.warn+h.dur-age)/.1));dia(d);g.fillStyle=PC;g.fill();dia(d-11);g.fillStyle='#fff';g.fill();g.globalAlpha=1}}
@@ -2985,15 +3078,15 @@ if(players.length>1)txt('P'+(p.i+1),p.x,p.y-14,11,p.col,'center')}}
 {const tp=players.length>1&&(S=='menu'||S=='tgt'||S=='sub'||S=='ptg')?pk:-1;players.forEach((p,i)=>{const n=players.length;if(n<3){const x=i?BX+BW-250:BX;if(i==tp){g.strokeStyle=p.col;g.lineWidth=3;g.strokeRect(x-8,452,258,p.sp!=null?54:40)}txt('P'+(i+1),x,478,18,p.col);txt('HP',x+40,478,14,'#fff');g.fillStyle='#600';g.fillRect(x+66,462,100,18);g.fillStyle=p.col;g.fillRect(x+66,462,100*p.hp/p.max,18);txt(p.gone?'LEFT':p.hp+' / '+p.max,x+176,478,16,'#fff');if(p.sp!=null&&!p.gone)spBar(p,x+66,486,100,8,x+40,x+176,12);if(p.pois>0&&!p.gone)txt('POISONED '+p.pois,x+66,508,11,PKC)}else{const cw=W/n,x=i*cw+(cw-170)/2+8;if(i==tp){g.strokeStyle=p.col;g.lineWidth=3;g.strokeRect(x-8,452,170,p.sp!=null?54:40)}txt('P'+(i+1),x,478,16,p.col);txt('HP',x+30,478,11,'#fff');g.fillStyle='#600';g.fillRect(x+48,464,60,14);g.fillStyle=p.col;g.fillRect(x+48,464,60*p.hp/p.max,14);txt(p.gone?'LEFT':p.hp+'/'+p.max,x+114,478,13,'#fff');if(p.sp!=null&&!p.gone)spBar(p,x+48,483,60,7,x+30,x+114,11);if(p.pois>0&&!p.gone)txt('POISONED '+p.pois,x+48,504,10,PKC)}})}
 g.globalAlpha=dodge?.45:1;const tutL=typeof storyTutLesson=='function'?storyTutLesson():-1;['FIGHT','ACT','ITEM','MERCY'].forEach((s,i)=>{const x=BX+i*150,on=S=='menu'&&mi==i,c=on?'#ff0':(S=='win'&&i==3&&wsp?'#ff0':tutL>=0&&(i!=tutL||S=='dodge')&&S!='win'?'#555':'#ff9d00');/* tutorial: the buttons not being taught are greyed out (all of them while dodging) */g.strokeStyle=c;g.lineWidth=3;g.strokeRect(x,525,140,44);txt(s,x+70,555,22,c,'center');if(on)mSoul(x+22,547)});g.globalAlpha=1;
 if(net.role&&net.ok)txt(lx('ONLINE  you = P'+(net.me+1))+(players.length>1&&(S=='menu'||S=='tgt'||S=='sub'||S=='ptg')?'  -  '+(pk==net.me?lx('YOUR TURN'):lx('P'+(pk+1)+' is choosing')):''),W-12,595,12,'#888','right',0,1);
-if(BO){g.font='bold 18px monospace';const tw=g.measureText(lx(BO.n)+' ('+lx(BO.d)+')').width,ns=tw>180?18*180/tw:18;/* long names (Star Soulcerer) shrink so they don't run into the HP bar */
+if(BO){if(GRP)grpHud();else{g.font='bold 18px monospace';const tw=g.measureText(lx(BO.n)+' ('+lx(BO.d)+')').width,ns=tw>180?18*180/tw:18;/* long names (Star Soulcerer) shrink so they don't run into the HP bar */
 txt(BO.n,12,26,ns,'#fff');txt('('+BO.d+')',12+g.measureText(BO.n+' ').width,26,ns,BO.dc);g.fillStyle='#600';g.fillRect(200,10,200,16);g.fillStyle=PINK;g.fillRect(200,10,200*bhp/BO.hp,16);txt('HP',410,24,14,'#fff');
 {const lo=lowHp()&&S!='win',ga=g.globalAlpha,dim=lo&&!SET.reduceFlash&&Math.floor(performance.now()/200)%2;g.globalAlpha=ga*(dim?.25:1);const mn=mbT?performance.now()-mbT:9e9,rd=mn<1200&&(SET.reduceFlash||Math.floor(mn/200)%2==0),mc=rd?'#f33':'#ff0';g.fillStyle=rd?'#8a1c1c':'#442';g.fillRect(200,32,200,10);g.fillStyle=mc;g.fillRect(200,32,2*spare,10);const mt='MERCY '+Math.round(spare)+'%';txt(mt,410,42,12,mc);if(lo){const cx=410+g.measureText(lx(mt)).width+14;g.fillStyle='#ff0';g.beginPath();g.moveTo(cx,30);g.lineTo(cx+8,43);g.lineTo(cx-8,43);g.closePath();g.fill();g.fillStyle='#000';g.fillRect(cx-1,34,2,5);g.fillRect(cx-1,40,2,2)}g.globalAlpha=ga}
 {const info=BO.artist?'(Artist: '+BO.artist+')':'('+BO.genre+', '+BO.bpm+' BPM)',sl='Song: '+BO.song+' '+info;g.font='bold 14px monospace';/* too long for one line: split it so it doesn't cover the HP label */
 if(g.measureText(lx(sl)).width<=348)txt(sl,W-12,26,14,'#aaa','right');else{txt('Song: '+BO.song,W-12,26,14,'#aaa','right',348,1);
 /* the second part sits beside the MERCY label, so it gets less room; long credits wrap onto more lines */
 g.font='bold 14px monospace';const rows=[];let cur='';info.split(' ').forEach(w=>{const t=cur?cur+' '+w:w;if(cur&&g.measureText(t).width>270){rows.push(cur);cur=w}else cur=t});rows.push(cur);
-rows.forEach((r,k)=>txt(r,W-12,44+k*18,14,'#aaa','right',270,1))}}
-if(dodge){g.fillStyle='#19e3ff';g.fillRect(0,0,Math.min(1,Math.max(0,(bt-tb)/turnLen()))*W,4);if(bt<tb+2)txt('DODGE!',W/2,170,24,'#19e3ff','center')}}if(S=='lose'||S=='lexit'||loseGo)drawLose();if(S=='intro')drawIntro();if(S=='flee')drawFlee();if(storyFighting()&&ST.poison>0&&BO&&['menu','tgt','sub','ptg','atk','slash','msg','dodge'].includes(S))txt('POISONED  '+ST.poison,12,46,13,'#b45bff');/* battle screens only: not on the game-over (RETRY / VILLAGE fade), flee or win screens */drawSlash();drawLens();if(S=='win'&&wxT)drawWx()}
+rows.forEach((r,k)=>txt(r,W-12,44+k*18,14,'#aaa','right',270,1))}}}/* end of the single-enemy HUD */
+if(dodge){g.fillStyle='#19e3ff';g.fillRect(0,0,Math.min(1,Math.max(0,(bt-tb)/turnLen()))*W,4);if(bt<tb+2)txt('DODGE!',W/2,170,24,'#19e3ff','center')}}if(S=='lose'||S=='lexit'||loseGo)drawLose();if(S=='intro')drawIntro();if(S=='flee')drawFlee();if(!GRP&&storyFighting()&&ST.poison>0&&BO&&['menu','tgt','sub','ptg','atk','slash','msg','dodge'].includes(S))txt('POISONED  '+ST.poison,12,46,13,'#b45bff');/* battle screens only: not on the game-over (RETRY / VILLAGE fade), flee or win screens */drawSlash();drawLucky();drawLens();if(S=='win'&&wxT)drawWx()}
 
 /* ---------- online co-op (PeerJS): host runs the game, guest sends its own position + button presses ---------- */
 const net={role:null,peer:null,conn:null,slots:[null,null,null,null],ok:0,code:'',me:0},ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',PFX='soulxbeat-',SIGERR=['network','server-error','socket-error','socket-closed','disconnected'];
