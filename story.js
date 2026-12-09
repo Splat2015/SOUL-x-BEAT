@@ -144,10 +144,11 @@ const VILLAGES = {
   3: {
     name: 'TRIANGLE VILLAGE', tname: 'Triangle Village',
     shop: false, slots: 9, soulName: 'TRIANGLE SOULCERER',   // soulName: the locked Soulcerer card before its boss exists
-    extras: [{ id: 'sewer', x: 560, label: 'SEWERS' }],   // the sewer grate right of BACK (sewer.js): the Crowbar pries it open
-    soon: 1,   // still being built: no genocide route here yet (villageGone), so killing Tricepod 3 times doesn't count as wiping the village out
+    extras: [{ id: 'sewer', x: 500, label: 'SEWERS' }],   // the sewer grate just right of BACK (sewer.js; moved in from x 560, user 2026-12-06): the Crowbar pries it open
+    soon: 1,   // still being built: no genocide route here yet (villageGone), so killing Tricepod / Tupperscare 3 times doesn't count as wiping the village out
     foes: [
       { id: 'tricepod', bi: 14, def: 9, bc: 38, exp: 105, sr: 3 },   // Tricepod (2026-12-02, NORMAL): DEF 9, 38 BC, 105 EXP, 3 SR (drafted by Claude, approved; HP 160)
+      // slot 2: Tupperscare (DEF 9, 42 BC, 115 EXP, 3 SR) is added by tupperscare.js, which loads later (his BOSSES index lives there)
     ],
     arrive: [
       '* You leave Square Village behind.',
@@ -179,7 +180,10 @@ const STANDS = {
     { n: 'STRAP', pickup: 'slap', seen: 'strap' },
     { n: 'WELL', well: 1 },   // the well (well.js): Lucaster is trapped inside
   ],
-  3: [],   // Triangle Village: no stands, but its bottom row has the sewer grate (VILLAGES[3].extras)
+  /* Triangle Village (user 2026-12-06): Daxter's REPAIR stand left of BACK (at = which stand spot it uses); the SEWERS grate sits just right of BACK (VILLAGES[3].extras) */
+  3: [
+    { n: 'REPAIR', repair: 1, awn: '#ff9d00', at: 1 },
+  ],
 };
 /* Genocide route: after the genocide scene the vendors are gone. SNACKS / GEAR are empty stalls that
    give items away ("Take it.", 0 BC); the POTIONS stand is replaced by a NOTE and a broken flask. */
@@ -218,7 +222,7 @@ const potionRoast = sr => [
   '* "HAHAHAHA! You walked up to a POTION stand\n* with ZERO Soul Relics?!"\n* "You have to be joking me."',
   "* \"Come back when you're a little...\n* hmm, RICHER!\"",
 ];   // HP a downed player comes back with after a won (or fled) fight
-const FOE_IDS = ['prism', 'pulsar', 'maw', 'star', 'racer', 'tanga', 'slug', 'neutlin', 'pancy', 'darius', 'turret', 'pretender', 'square', 'tricepod'];
+const FOE_IDS = ['prism', 'pulsar', 'maw', 'star', 'racer', 'tanga', 'slug', 'neutlin', 'pancy', 'darius', 'turret', 'pretender', 'square', 'tricepod', 'tupperscare'];
 
 /* Items. type: 'weapon' | 'armor' | 'food' | 'potion' | 'trinket'. Shop stock and prices are in shop.js. */
 /* dur = DUR (durability): a weapon loses 1 per attack, armor loses 1 per hit taken; at 0 it breaks (slot becomes none). */
@@ -247,7 +251,12 @@ const ITEMS_RAW = {
   cheese: { name: 'Cheese', type: 'food', heal: 4, sp: 0, info: "A wedge of pungent cheese.\n* Rats can't resist it.", eat: "* It's sharp and a little smelly." },
   /* a sewer rat tamed with Cheese: just lives in your bag (USE = a squeak); give it to Lucia's cat. Nobody buys it. */
   rat: { name: 'Tame Rat', type: 'pet', info: 'A small gray rat, tamed with cheese.\n* It naps in your bag.' },
+  bshades: { name: "Boomin' Shades", type: 'armor', def: 10, dur: 35, info: 'These killer glasses make you look like a badass.' },   // Daxter fixes up the Shattered Shades (user 2026-12-06)
   sshades: { name: 'Shattered Shades', type: 'armor', def: 3, dur: 30, info: "Cracked and blurry. You can hardly see out of these things." },   // left behind by $lug Thug (killed 3 times)
+  /* Gadgets (user 2026-12-07): used from the battle ITEM menu but never used up; each use spends a charge (stored like DUR:
+     'metro:2', and 'metro:0' = empty). Daxter recharges them. broken = can't be used until Daxter fixes it. Never stolen. */
+  jmetro: { name: 'Jammed Metronome', type: 'gadget', broken: 1, info: "Its arm is stuck mid-swing. It won't tick at all." },   // behind a cracked brick in the sewers' Rust Nook (sewer.js r6a)
+  metro: { name: 'Metronome', type: 'gadget', dur: 3, info: 'Tick, tock. Everything around you slows to its beat.' },   // in battle: the next METRO_TURNS dodge turns run at half speed (script.js)
   /* Potions (Lucaster, the well in Square Village). Drunk in battle or in the village; cost = SP the drinker pays.
      fx: what it does in a fight (in the village it waits for the next fight): regen = +10 HP at the end of each of 3 turns, atk / def = +3 for that fight. */
   spot: { name: 'SP Potion', type: 'potion', sp: 10, short: 'Recovers 10 SP', info: 'Recovers 10 SP.' },
@@ -343,7 +352,7 @@ const okItem = (id, type) => {
   const [b, d, t] = id.split(':'), it = ITEMS[b];
   if (!it || (type && it.type != type)) return null;
   if (!it.dur) return b;
-  const n = nInt(+d, 1, it.dur) ? +d : it.dur, tr = t && ITEMS[t] && ITEMS[t].type == 'trinket' ? t : null;
+  const n = nInt(+d, it.type == 'gadget' ? 0 : 1, it.dur) ? +d : it.dur, /* (a gadget can sit at 0 charges) */ tr = t && ITEMS[t] && ITEMS[t].type == 'trinket' ? t : null;
   return tr ? b + ':' + n + ':' + tr : n < it.dur ? b + ':' + n : b;   // full DUR with no trinket is just the plain id
 };
 /* Each player keeps their own current HP; the max is shared (from the party's LV). */
@@ -396,6 +405,7 @@ function cleanSave(s) {
     box,     // what's in them: [Box I items, Box II items], 8 each
     seen: cleanSeen(s.seen),   // one-time events already shown, e.g. { geno1: 1 }
     stock: cleanStock(s.stock),   // abandoned-stand items taken so far, e.g. { pcandy: 2 }
+    dax: nInt(s.dax, 0, 5) ? s.dax : 0,   /* (5 = DAX_MAX, written out: saves can load before that const is defined) */   // Daxter's repairs used so far (he only has DAX_MAX for the whole game)
     well: cleanWell(s.well),   // the well in Square Village (well.js)
     deal: (d => d && slotOf(d) && trinketOf(d) ? d : null)(okItem(s.deal)),   // Daniel's special deal: gear with a Skill Trinket on it, e.g. 'tslinger:45:poison' (shop.js)
     luTr: (L => L && nInt(L.at, 0) && Array.isArray(L.ids) ? { at: L.at, ids: L.ids.filter(id => ITEMS[id] && ITEMS[id].type == 'trinket').slice(0, 8) } : null)(s.luTr),   // Lucia's trinket shelf: when it was stocked + what (shop.js)
@@ -540,7 +550,7 @@ const fightFoe = () => ST.fight && (GRP ? GRP.es[GRP.cur] : villageFoes(VILLAGES
 /* Genocide route for a village: every mini boss killed 3 times */
 const genoRoute = s => villageGone(s);
 /* a foe's DEF for this file's route (the Soulcerer is tougher on the genocide route) */
-const foeDef = (s, f) => !f ? 0 : Math.max(0, (f.genoDef != null && genoRoute(s) ? f.genoDef : f.def) - (f.id == 'neutlin' ? neutDefDrop : f.id == 'turret' ? trDefDrop : 0) - (f.defDrop || 0));   // Neutlin's Tug Hood / the Turret's Crank It Up lower its DEF for the rest of the fight; group members keep their own (defDrop: a Smiley's Splash)
+const foeDef = (s, f) => !f ? 0 : Math.max(0, (f.genoDef != null && genoRoute(s) ? f.genoDef : f.def) - (f.id == 'neutlin' ? neutDefDrop : f.id == 'turret' ? trDefDrop : 0) - (f.defDrop || 0) - (!GRP && f.bi != null && BOSSES[f.bi] && BOSSES[f.bi].defDrop || 0));   /* bosses from other files keep their own drop (Tupperscare's Pull a Straw; reset each fight) */   // Neutlin's Tug Hood / the Turret's Crank It Up lower its DEF for the rest of the fight; group members keep their own (defDrop: a Smiley's Splash)
 const soulcererDone = s => { const f = s.foes[VILLAGES[s.village].soulcerer.id]; return f.k > 0 || f.sp; };
 function restoreFightSnap() {
   const s = cur(), f = ST.fightItems;
@@ -551,7 +561,7 @@ function restoreFightSnap() {
 /* Battle start: each player's bar gets the party's max HP and their saved current HP. */
 function storySetup(ps) {
   const s = cur(), max = maxHp(s.lv);
-  ST.breaks = []; ST.poison = 0; ST.thornsOut = 0; ST.thornsTaken = {};
+  ST.breaks = []; ST.poison = 0; ST.thornsOut = 0; ST.thornsTaken = {}; ST.metro = 0;   // metro: slowed dodge turns still to come (the Metronome)
   /* items and equipment: remember them at the start of a fight; RETRY after a game over starts again with the same ones */
   if (ST.fightItems) restoreFightSnap();
   else {
@@ -577,7 +587,7 @@ function storyHit(k, d) {
 /* Enemies carrying a trinket get its ability: Poison = its hits poison the player (3 damage at the end of each of 3 turns, never below 1 HP);
    Speed = each attack you press has a 15% chance to be dodged. */
 const FOE_POISON_DMG = 3, FOE_DODGE = .15;
-const FOE_NAMES = { dummy: 'The Training Dummy', prism: 'Prism', pulsar: 'Pulsar', maw: 'Maw', star: 'The Star Soulcerer', racer: 'Racer', tanga: 'Tanga', slug: '$lug Thug', neutlin: 'Neutlin', pancy: 'Pancy', darius: 'Darius & Kipto', turret: 'Tourette Turret', pretender: 'The Pretender', square: 'The Square Soulcerer', tricepod: 'Tricepod' };
+const FOE_NAMES = { dummy: 'The Training Dummy', prism: 'Prism', pulsar: 'Pulsar', maw: 'Maw', star: 'The Star Soulcerer', racer: 'Racer', tanga: 'Tanga', slug: '$lug Thug', neutlin: 'Neutlin', pancy: 'Pancy', darius: 'Darius & Kipto', turret: 'Tourette Turret', pretender: 'The Pretender', square: 'The Square Soulcerer', tricepod: 'Tricepod', tupperscare: 'Tupperscare' };
 const storyDodgeMsg = () => ST.fight && ST.fight.id == 'dummy' ? '* The Training Dummy can\'t take any more!\n* "Easy there! I\'m for practice, not for keeps!"' : '* ' + (ST.fight && FOE_NAMES[ST.fight.id] || 'It') + ' dodged!';
 function storyFoePoison(p) { if (ST.fight && ST.fight.tr == 'poison') p.pois = POISON_TURNS; }   // called when a hit lands on player p
 /* Thorns Trinket: when a hit lands on a wearer, the enemy takes 2 damage right away (the text comes at the end of the turn) */
@@ -827,9 +837,9 @@ function resolveHeld() {
    The texts ("* Your X was stolen.") wait in s.thefts and show one by one when you're back in the village. */
 function storyLost() {
   if (!ST.fight || !ST.fightItems || Math.random() >= THEFT_CHANCE) return;
-  const s = cur(), its = ST.fightItems.items;
-  if (!its.length) return;
-  const e = its.splice(Math.floor(Math.random() * its.length), 1)[0], foe = fightFoe();
+  const s = cur(), its = ST.fightItems.items, can = its.map((_, k) => k).filter(k => ITEMS[its[k]].type != 'gadget');   // gadgets are never stolen
+  if (!can.length) return;
+  const e = its.splice(can[Math.floor(Math.random() * can.length)], 1)[0], foe = fightFoe();
   s.thefts.push(e);
   if (ITEMS[e].type == 'trinket' && foe && s.foes[foe.id] && foe !== VILLAGES[s.village].soulcerer) {   // (group-fight enemies without a record keep nothing)
     s.foes[foe.id].st.push(e);
@@ -847,6 +857,8 @@ function hubNews(after) {
   hubSay(t.map(e => '* Your ' + ITEMS[e].name + ' was stolen.'), after);
 }
 /* items full: choose an item to drop for the waiting trinket, or drop the trinket (no backing out) */
+/* dropping an item: "thrown away", except the Tame Rat, which you set free (user 2026-12-08) */
+const thrownLine = name => name == ITEMS.rat.name ? '* You set the Tame Rat free.\n* It scurries off.' : '* The ' + name + ' was thrown away.';
 function openSwap() {
   const s = cur(), t = s.held[0];
   ST.panel = 'lst'; ST.pr = 0;
@@ -854,11 +866,11 @@ function openSwap() {
     title: 'ITEMS FULL', i: 0, cancel: false,
     rows: [...s.items.map(e => ITEMS[e].name), 'DROP THE ' + ITEMS[t].name.toUpperCase()],
     pick(i) {
-      if (i == s.items.length) { s.held.shift(); closeSwap('* The ' + ITEMS[t].name + ' was thrown away.'); return; }
+      if (i == s.items.length) { s.held.shift(); closeSwap(thrownLine(ITEMS[t].name)); return; }
       const nm = ITEMS[s.items[i]].name;
       askYesNo('DROP ITEM?', ['Drop the ' + nm + '?', 'The ' + ITEMS[t].name + ' takes its place.'], () => {
         s.items.splice(i, 1); s.items.push(s.held.shift());
-        closeSwap('* The ' + nm + ' was thrown away.\n* The ' + ITEMS[t].name + ' went into your items.');
+        closeSwap(thrownLine(nm) + '\n* The ' + ITEMS[t].name + ' went into your items.');
       });
     },
   };
@@ -1332,6 +1344,7 @@ function useItem(k) {
   ST.iopt = null;
   const food = ITEMS[id].type == 'food';
   if (ITEMS[id].type == 'trinket') { trinketTarget(k); return; }   // APPLY IT TO? (outside battle only: trinkets never show in the battle ITEM menu)
+  if (ITEMS[id].type == 'gadget') { AC && sfxSel(); hubSay(ITEMS[id].broken ? "* It's jammed. It won't budge.\n* Maybe someone could fix it?" : '* You can only use it in battle.'); return; }   // the Metronome: battles only
   if (ITEMS[id].type == 'pet') { AC && sfxSel(); hubSay(['* The rat squeaks at you.\n* It goes back to napping.']); return; }   // the Tame Rat: not used up
   if (ITEMS[id].type == 'potion') { if (s.np == 1) drinkItem(k, 0); else { ST.who = { k, sel: 0, act: 'drink' }; AC && sfxSel(); } return; }
   if (!food && !slotOf(id)) { storyErr("That can't be used here."); return; }
@@ -1395,9 +1408,79 @@ function takeStrap() {
       hubSay('* You got the Slap Strap.');
     }));
 }
+/* ---------- Daxter's repair stand (Triangle Village, user 2026-12-06) ----------
+   Daxter: short, horned viking helmet, striped shirt + overalls, bubbly and eager to help. He fixes any weapon / armor
+   (equipped or carried) back to full DUR for 1 BC per 2 missing DUR (rounded up), and turns the Shattered Shades into
+   the Boomin' Shades for DAX_SHADES BC. He only has DAX_MAX repairs for the WHOLE game (s.dax = repairs used), the
+   Shades upgrade counts as one. Lines are my drafts, approved. */
+const DAX_MAX = 5, DAX_SHADES = 30;   // the Shades upgrade: 30 BC (user 2026-12-06; was 20)
+const DAX = {
+  intro: ['* Oh! Oh! A customer! Hiya!', "* I'm Daxter! I fix stuff!\n* Swords, armor, hats, you name it!", "* Anything falling apart? Hand it over!\n* I'll make it good as new!"],
+  greet: ['* Hiya! Got something for me to fix?', "* Ooh, my hammer's all warmed up!", "* Daxter's repair stand,\n  open for business!"],
+  done: '* Ta-da! Good as new!',
+  none: "* Everything's in perfect shape!\n* Nothing to fix!",
+  broke: "* Aww, you're a little short on coins.\n* Come back soon!",
+  out: "* Uh-oh... I'm all out of tools!\n* Sorry, friend. Nothing left to fix with!",
+  shades: ['* Whoa! These shades are TOTALLY busted!', '* Gimme a sec...', '* BOOM! Now THESE are some killer shades!', "* You got the Boomin' Shades!"],
+  metro: ["* Ooh, a metronome! Its arm's all\n  jammed up, but I got this!", '* The Jammed Metronome is ticking again!'],   // (approved 2026-12-07)
+};
+/* the Metronome (user 2026-12-07): fixing the Jammed one costs DAX_METRO BC; recharging costs DAX_CHARGE BC per missing charge. Both use a repair. */
+const DAX_METRO = 35, DAX_CHARGE = 5;
+const DAX_UP = { sshades: 'bshades', jmetro: 'metro' };   // broken thing -> what Daxter turns it into
+const daxCost = e => baseId(e) == 'sshades' ? DAX_SHADES : baseId(e) == 'jmetro' ? DAX_METRO : isGadget(e) ? (ITEMS[e].dur - durOf(e)) * DAX_CHARGE : Math.ceil((ITEMS[e].dur - durOf(e)) / 2);
+function openRepair() {
+  const s = cur(); AC && sfxSel();
+  if ((s.dax || 0) >= DAX_MAX) { hubSay(DAX.out); return; }
+  if (!s.seen.dax) { hubSay(DAX.intro, () => { s.seen.dax = 1; storySave(); repairList(); }); return; }
+  hubSay(DAX.greet[Math.floor(Math.random() * DAX.greet.length)], repairList);
+}
+function repairList() {
+  const s = cur(), rows = [];
+  const fix = e => e && (slotOf(e) || isGadget(e)) && (DAX_UP[baseId(e)] || durOf(e) < ITEMS[e].dur);
+  s.players.forEach((p, pi) => ['weapon', 'armor'].forEach(sl => { if (fix(p[sl])) rows.push({ pi, sl }); }));
+  s.items.forEach((e, j) => { if (fix(e)) rows.push({ j }); });
+  if (!rows.length) { hubSay(DAX.none); return; }
+  const gear = r => r.j != null ? s.items[r.j] : s.players[r.pi][r.sl];
+  const label = r => {
+    const e = gear(r), b = baseId(e), nm = ITEMS[e].name + (b == 'sshades' ? '  UPGRADE' : b == 'jmetro' ? '  FIX' : '  ' + durOf(e) + '/' + ITEMS[e].dur);
+    return (r.j != null ? '' : (s.np > 1 ? 'P' + (r.pi + 1) + ' ' : '') + (r.sl == 'weapon' ? 'WEAPON: ' : 'ARMOR: ')) + nm + '  - ' + daxCost(e) + ' BC';
+  };
+  ST.panel = 'lst';
+  ST.lst = {
+    title: 'FIX WHAT?  (' + (DAX_MAX - (s.dax || 0)) + ' LEFT)', i: 0, cancel: true, back: null,
+    rows: rows.map(label),
+    pick(i) {
+      const r = rows[i], e = gear(r), b = baseId(e), sh = b == 'sshades', cost = daxCost(e);
+      ST.lst = null; ST.panel = null;
+      if (s.coins < cost) { AC && tone(160, T0(), .18, 'square', .12, 90); hubSay(DAX.broke); return; }
+      const verb = sh ? 'Upgrade the ' : b == 'jmetro' ? 'Fix the ' : isGadget(e) ? 'Recharge the ' : 'Repair the ';
+      askYesNo('', [verb + ITEMS[e].name.replace(/^The /, ''), 'for ' + cost + ' BC?'], () => {
+        const tr = trinketOf(e), id = DAX_UP[b] || b, nw = okItem(id + ':' + ITEMS[id].dur + (tr ? ':' + tr : ''));
+        if (r.j != null) s.items[r.j] = nw; else s.players[r.pi][r.sl] = nw;
+        s.coins -= cost; s.dax = (s.dax || 0) + 1; storySave(); daxClink();
+        hubSay(sh ? DAX.shades : b == 'jmetro' ? DAX.metro : DAX.done);
+      });
+    },
+  };
+}
+function daxClink() { if (!AC) return; const t = T0(); [0, .16, .32].forEach((d, k) => { tone(1500 + k * 120, t + d, .06, 'square', .07); noise(t + d, .04, .05, 4000); }); tone(1046, t + .5, .1, 'square', .08); tone(1568, t + .6, .16, 'square', .08); }
+/* the stand in the hub: an orange-striped stall with little Daxter behind the counter (bobbing a bit while he waits) */
+function drawDaxter(cx, by) {   // cx = centre, by = where the counter hides him
+  const bob = SET.reduceFlash ? 0 : Math.round(Math.sin(performance.now() / 420) * 1);
+  g.save(); g.translate(cx, by + bob);
+  g.fillStyle = '#e2e2e2'; g.fillRect(-9, -12, 18, 12); g.fillStyle = '#2f5fa8'; g.fillRect(-9, -10, 18, 2); g.fillRect(-9, -6, 18, 2);   // striped shirt
+  g.fillStyle = '#3b6fb0'; g.fillRect(-6, -7, 12, 7); g.fillRect(-7, -12, 2, 6); g.fillRect(5, -12, 2, 6);   // overalls + straps
+  g.fillStyle = '#f0c090'; g.beginPath(); g.arc(0, -18, 6.5, 0, 7); g.fill();   // head
+  g.fillStyle = '#1a1a1a'; g.fillRect(-3, -18, 2, 2); g.fillRect(1, -18, 2, 2); g.fillRect(-2, -15, 4, 1);   // eyes, smile
+  g.fillStyle = '#9aa3ad'; g.beginPath(); g.arc(0, -20, 7, Math.PI, 0); g.fill(); g.fillStyle = '#6f7882'; g.fillRect(-7.5, -21, 15, 2);   // helmet + rim
+  g.fillStyle = '#e8d9a8'; g.strokeStyle = '#6b5a33'; g.lineWidth = .8;   // horns, joined to the helmet's sides (outlined so they read against the white awning)
+  [-1, 1].forEach(d => { g.beginPath(); g.moveTo(6 * d, -22); g.quadraticCurveTo(12 * d, -23, 12 * d, -30); g.quadraticCurveTo(9 * d, -25, 5 * d, -25); g.closePath(); g.fill(); g.stroke(); });
+  g.restore();
+}
 function openStand(k) {
   if (standsHere()[k].pickup) { takeStrap(); return; }
   if (standsHere()[k].well) { openWell(); return; }   // well.js
+  if (standsHere()[k].repair) { openRepair(); return; }   // Daxter
   if (standsAbandoned() && standsHere()[k].potions) { readPotionNote(); return; }   // the potion stand is gone: read the note
   ST.panel = 'stand'; ST.stand = k; ST.pr = 0; ST.who = null; ST.iopt = null; AC && sfxSel();
 }
@@ -1436,18 +1519,21 @@ function standPay(id, price) {
 /* ---------- items in story battles (called from script.js): food heals, weapons / armor get equipped ---------- */
 const isFood = id => ITEMS[id] && ITEMS[id].type == 'food';
 const isPotion = id => ITEMS[id] && ITEMS[id].type == 'potion';
-const battleUsable = id => isFood(id) || isPotion(id) || (ITEMS[id] && !!slotOf(id));
+const isGadget = id => !!ITEMS[id] && ITEMS[id].type == 'gadget';
+const battleUsable = id => isFood(id) || isPotion(id) || (ITEMS[id] && !!slotOf(id)) || (isGadget(id) && !ITEMS[id].broken);
 /* battle ITEM menu: every usable item gets its own line (no "x2"), in inventory order; up to 8, drawn in 2 columns of 4 (script.js) */
 const battleIdx = () => cur().items.map((_, k) => k).filter(k => battleUsable(cur().items[k]));   // inventory index of each menu line
 const battleItem = idx => cur().items[battleIdx()[idx]];
-function storyItemList() { return battleIdx().map(k => ITEMS[cur().items[k]].name); }
+function storyItemList() { return battleIdx().map(k => { const e = cur().items[k]; return ITEMS[e].name + (isGadget(e) ? ' (' + durOf(e) + ')' : ''); }); }   // a gadget shows its charges: "Metronome (2)"
 /* trinket color for line idx of that list (gear carrying a Skill Trinket), else null */
 const storyItemCol = idx => { const t = trinketOf(battleItem(idx)); return t ? ITEMS[t].col : null; };
-const storyIsGear = idx => { const id = battleItem(idx); return !!id && !!slotOf(id); };
+const storyIsGear = idx => { const id = battleItem(idx); return !!id && (!!slotOf(id) || isGadget(id)); };   // (co-op: gear and gadgets skip the "give it to whom?" pick)
+/* an empty gadget picked in battle: the line to show instead (the turn isn't spent), else null */
+const storyItemDead = idx => { const e = battleItem(idx); return e && isGadget(e) && durOf(e) <= 0 ? "* The " + ITEMS[e].name + " won't tick.\n* It's out of charges." : null; };
 /* the highlighted item's info, shown small at the bottom left of the battle box */
-const storyItemInfo = idx => { const e = battleItem(idx), it = e && ITEMS[e]; if (!it) return ''; const tr = trinketOf(e) ? ', ' + ITEMS[trinketOf(e)].name : ''; return it.type == 'food' ? foodTxt(it) : it.type == 'potion' ? it.short + (it.cost ? ' (costs ' + it.cost + ' SP)' : '') : it.type == 'weapon' ? 'Weapon, +' + it.atk + ' ATK, DUR ' + durOf(e) + tr : 'Armor, +' + it.def + ' DEF, DUR ' + durOf(e) + tr; };
+const storyItemInfo = idx => { const e = battleItem(idx), it = e && ITEMS[e]; if (!it) return ''; const tr = trinketOf(e) ? ', ' + ITEMS[trinketOf(e)].name : ''; return it.type == 'food' ? foodTxt(it) : it.type == 'potion' ? it.short + (it.cost ? ' (costs ' + it.cost + ' SP)' : '') : it.type == 'gadget' ? 'Slows bullets for ' + METRO_TURNS + ' turns, ' + durOf(e) + '/' + it.dur + ' charges' : it.type == 'weapon' ? 'Weapon, +' + it.atk + ' ATK, DUR ' + durOf(e) + tr : 'Armor, +' + it.def + ' DEF, DUR ' + durOf(e) + tr; };
 /* take the chosen item out of the shared items (co-op takes it when picked, gives it back if the pick is undone) */
-function storyTake(idx) { const s = cur(), k = battleIdx()[idx]; if (k == null) return null; const id = s.items.splice(k, 1)[0]; return { id, ...ITEMS[id] }; }
+function storyTake(idx) { const s = cur(), k = battleIdx()[idx]; if (k == null) return null; const id = s.items.splice(k, 1)[0]; return { id, at: k, ...ITEMS[id] }; }   // at: where it was (a gadget goes back there)
 /* player pi equips a weapon / armor mid-fight; the old one goes back into the shared items */
 function storyEquip(pi, it) {
   const s = cur(), p = s.players[pi], slot = slotOf(it.id), old = p[slot];
@@ -1457,7 +1543,20 @@ function storyEquip(pi, it) {
   return (players.length == 1 ? '* You' : '* P' + (pi + 1)) + ' equipped the ' + it.name + '.';
 }
 /* co-op: what a picked item does when the turn plays out */
-function storyUsePicked(i, t, it) { return it && slotOf(it.id) ? storyEquip(i, it) : it && isPotion(it.id) ? storyDrink(i, t, it) : storyFeed(i, t, it); }
+function storyUsePicked(i, t, it) { return it && slotOf(it.id) ? storyEquip(i, it) : it && isGadget(it.id) ? storyGadget(i, it) : it && isPotion(it.id) ? storyDrink(i, t, it) : storyFeed(i, t, it); }
+/* the Metronome (user 2026-12-07): spends a charge and goes back to its spot in the items; the next METRO_TURNS dodge turns
+   run at half speed (script.js startDodge asks storyMetroTurn). Using it again while it's ticking restarts the count. */
+const METRO_TURNS = 2;
+function storyGadget(i, it) {
+  const s = cur(), n = durOf(it.id), who = players.length == 1 ? '* You' : '* P' + (i + 1);
+  if (n <= 0) { s.items.splice(Math.min(it.at, s.items.length), 0, it.id); return "* The " + it.name + " won't tick.\n* It's out of charges."; }   // (co-op: picked before it ran out)
+  s.items.splice(Math.min(it.at, s.items.length), 0, okItem(baseId(it.id) + ':' + (n - 1)));
+  ST.metro = METRO_TURNS;
+  if (AC) { const t = T0(); [0, .3, .6].forEach(d => { tone(1800, t + d, .03, 'square', .08); noise(t + d, .02, .06, 6000); }); }
+  return who + ' wound up the ' + it.name + '.\n* Tick, tock... everything slows down!';
+}
+/* script.js startDodge: is this dodge turn slowed? (uses up one of the Metronome's turns) */
+function storyMetroTurn() { if (!ST.fight || !(ST.metro > 0)) return 0; ST.metro--; return 1; }
 /* player i drinks / gives a potion to player t in battle; t pays its SP cost (not enough SP or downed: it goes back to the items) */
 function storyDrink(i, t, it) {
   const T = players[t], solo = players.length == 1, nm = 'P' + (t + 1), subj = solo ? 'You' : nm, poss = solo ? 'Your' : nm + "'s", cost = it.cost || 0;
@@ -1503,7 +1602,7 @@ const itemOpts = () => isKeyTab() ? ['INFO'] : ST.itab ? ['TAKE', 'INFO', 'DROP'
 function itemInfo(k) {
   if (isKeyTab()) { const K = KEY_ITEMS[tabList()[k]]; AC && sfxSel(); hubSay('* "' + K.name + '" - Key item\n* ' + K.info); return; }
   const it = ITEMS[tabList()[k]];
-  const e = tabList()[k], tn = trinketOf(e) ? ', ' + ITEMS[trinketOf(e)].name : '', kind = it.type == 'weapon' ? 'Weapon, +' + it.atk + ' ATK, DUR ' + durOf(e) + tn : it.type == 'armor' ? 'Armor, +' + it.def + ' DEF, DUR ' + durOf(e) + tn : it.type == 'trinket' ? 'Skill Trinket' : it.type == 'food' ? foodTxt(it) : it.type == 'potion' ? 'Potion, ' + it.short.toLowerCase() : 'Item';
+  const e = tabList()[k], tn = trinketOf(e) ? ', ' + ITEMS[trinketOf(e)].name : '', kind = it.type == 'weapon' ? 'Weapon, +' + it.atk + ' ATK, DUR ' + durOf(e) + tn : it.type == 'armor' ? 'Armor, +' + it.def + ' DEF, DUR ' + durOf(e) + tn : it.type == 'trinket' ? 'Skill Trinket' : it.type == 'food' ? foodTxt(it) : it.type == 'potion' ? 'Potion, ' + it.short.toLowerCase() : it.type == 'gadget' ? (it.broken ? 'Gadget, broken' : 'Gadget, ' + durOf(e) + '/' + it.dur + ' charges') : 'Item';
   AC && sfxSel();
   hubSay('* "' + it.name + '" - ' + kind + '\n* ' + (it.info || ''));
 }
@@ -1514,7 +1613,7 @@ function dropItem(k) {
     ST.pr = Math.min(ST.pr, Math.max(0, L.length - 1));
     ST.iopt = null;
     storySave();
-    hubSay('* The ' + name + ' was thrown away.');
+    hubSay(thrownLine(name));
   });
 }
 function itemOption(j) {
@@ -1903,7 +2002,7 @@ const OPT_Y = PAN.y + PAN.h - 48, optX = (j, n) => W / 2 + (j - ((n || 3) - 1) /
 const tabX = (k, n) => W / 2 + (k - (n - 1) / 2) * (n > 3 ? 108 : 130);   // ITEM panel tabs: ITEM / BOX I / BOX II / KEY (closer together when there are 4)
 const STAND_X = k => 28 + k * 100, STAND_Y = 446, BACK2_X = W / 2;  // hub stands (bottom left), BACK (centred); extra spots go right of BACK (VILLAGES[n].extras, x = their centre)
 /* x of the k-th stand still here: it keeps its own spot, so the well doesn't slide left once the Slap Strap is taken */
-const standXAt = k => STAND_X(Math.max(0, (STANDS[cur().village] || []).indexOf(standsHere()[k])));
+const standXAt = k => { const st = standsHere()[k]; return STAND_X(st && st.at != null ? st.at : Math.max(0, (STANDS[cur().village] || []).indexOf(st))); };
 const STAND_ROW_Y = 130;                                                  // first row in a stand's menu
 const TRAVEL_ROW_Y = 110, TRAVEL_GAP = 52;                                // TRAVEL list rows
 /* a little market stall: striped awning in the stand's color, a counter, and what it sells */
@@ -1922,6 +2021,7 @@ function drawStand(x, y, st, on) {
   g.globalAlpha = 1;
   g.fillStyle = '#5d4a3a'; g.fillRect(x + 4, y + 8, 4, 52); g.fillRect(x + w - 8, y + 8, 4, 52);
   if (gone) {}
+  else if (st.repair) drawDaxter(cx, y + 50);   // Daxter behind his counter
   else if (st.icon == 'pie') { g.fillStyle = '#ff7eb3'; g.beginPath(); g.arc(cx, cy + 4, 10, Math.PI, 0); g.fill(); g.fillStyle = '#ffd0e0'; g.fillRect(cx - 11, cy + 3, 22, 4); }
   else if (st.icon == 'blade') {   // dagger: cyan blade, white crossguard, steel grip, white pommel
     g.save(); g.translate(cx + 2, cy + 2); g.rotate(-.6);
@@ -2281,7 +2381,7 @@ function drawItems() {
     const on = ST.pr == k, ry = y + ITEM_ROW_Y + k * 30;
     if (on) soul(L0 - 2, ry - 6, '#19e3ff');
     if (keyTab) { txt('* ' + KEY_ITEMS[id].name, L0 + 20, ry, 18, on ? '#ff0' : '#fff', 'left', 0, true); txt('Key item', PAN.x + PAN.w - 40, ry, 15, '#c9a640', 'right', 0, true); return; }   // key items: name + a gold tag
-    const it = ITEMS[id], tag = it.type == 'weapon' ? '+' + it.atk + ' ATK  DUR ' + durOf(id) : it.type == 'armor' ? '+' + it.def + ' DEF  DUR ' + durOf(id) : it.type == 'food' ? '+' + it.heal + ' HP' + (foodSp(it) ? '  +' + foodSp(it) + ' SP' : '') : it.type == 'trinket' ? 'Skill Trinket' : it.type == 'potion' ? (it.cost ? it.cost + ' SP to drink' : '+' + it.sp + ' SP') : '';
+    const it = ITEMS[id], tag = it.type == 'weapon' ? '+' + it.atk + ' ATK  DUR ' + durOf(id) : it.type == 'armor' ? '+' + it.def + ' DEF  DUR ' + durOf(id) : it.type == 'food' ? '+' + it.heal + ' HP' + (foodSp(it) ? '  +' + foodSp(it) + ' SP' : '') : it.type == 'trinket' ? 'Skill Trinket' : it.type == 'potion' ? (it.cost ? it.cost + ' SP to drink' : '+' + it.sp + ' SP') : it.type == 'gadget' ? (it.broken ? 'Broken' : 'Charges ' + durOf(id) + '/' + it.dur) : '';
     txt('* ' + it.name, L0 + 20, ry, 18, on ? '#ff0' : '#fff', 'left', 0, true);
     const tr = trinketOf(id);   // gear with a Skill Trinket: a square in the trinket's color right after the name
     if (tr) { g.font = 'bold 18px monospace'; g.fillStyle = g.shadowColor = ITEMS[tr].col; g.shadowBlur = 9; g.fillRect(L0 + 20 + g.measureText('* ' + it.name).width + 10, ry - 12, 13, 13); g.shadowBlur = 0; g.shadowColor = 'transparent'; }   // slight glow

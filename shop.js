@@ -206,7 +206,7 @@ const SHOP_BOXES = { box1: { name: 'Storage Box I', n: 1 }, box2: { name: 'Stora
 const BUY_PRICE = { pcandy: 12, ppie: 15, ndagger: 15, rvisor: 15, tslinger: 65, slap: 30, bbonnet: 35, wcloak: 60, smelon: 18, jerky: 24, synth: 95, nwind: 95, ssoda: 30, pwedge: 38 };
 const SELL_DEFAULT = 5;
 /* Daniel won't buy potions or Skill Trinkets (he knows someone who would, but won't say who) */
-const noSell = e => ITEMS[e].type == 'potion' || ITEMS[e].type == 'trinket';
+const noSell = e => ITEMS[e].type == 'potion' || ITEMS[e].type == 'trinket' || ITEMS[e].type == 'gadget';   // (gadgets too: one of a kind, 2026-12-07)
 /* items he doesn't stock but pays a set price for (The Axel: 60 BC, user's pick 2026-12-04) */
 const SELL_FIXED = { axel: 60 };
 const sellPrice = e => { const f = SELL_FIXED[baseId(e)]; if (f) return f; const p = BUY_PRICE[baseId(e)]; return p ? Math.floor(p / 2) : SELL_DEFAULT; };
@@ -417,7 +417,7 @@ function shopDetail(e) {
   const it = ITEMS[e], tr = trinketOf(e), tn = tr ? ', ' + ITEMS[tr].name : '';
   return it.type == 'weapon' ? 'Weapon, +' + it.atk + ' ATK, DUR ' + durOf(e) + tn
     : it.type == 'armor' ? 'Armor, +' + it.def + ' DEF, DUR ' + durOf(e) + tn
-    : it.type == 'food' ? foodTxt(it) : it.type == 'potion' ? it.short : it.type == 'trinket' ? 'Skill Trinket' : 'Item';
+    : it.type == 'food' ? foodTxt(it) : it.type == 'potion' ? it.short : it.type == 'trinket' ? 'Skill Trinket' : it.type == 'gadget' ? (it.broken ? 'Gadget, broken' : 'Gadget, ' + durOf(e) + '/' + it.dur + ' charges') : 'Item';
 }
 function shopChime() { if (AC) { tone(1046, T0(), .08, 'square', .1); tone(1568, T0() + .07, .12, 'square', .1); } }
 function shopCoin() { if (AC) { tone(1318, T0(), .06, 'square', .09); tone(1760, T0() + .06, .1, 'square', .08); } }

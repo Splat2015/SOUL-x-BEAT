@@ -23,13 +23,13 @@ const GRP_SLOTS = { 1: [400], 2: [280, 520], 3: [200, 400, 600] };   // x of eac
 const GRP_DENS = { 1: 1, 2: .7, 3: .55 };                            // how heavy each enemy's attack is, by how many are still standing
 const GRP_KILL_T = 1, GRP_SPARE_T = 1.8;                              // seconds of the kill fade / the spare slip-away
 
-function grpMake(def) {
+function grpMake(def, trs) {
   const n = def.members.length;
   return {
     def, cur: 0, ti: 0, hitK: -1, actK: -1, flOn: 0,
     es: def.members.map((m, k) => ({
       ...m, k, x: GRP_SLOTS[n][k], hp: BOSSES[m.bi].hp, sp: 0, pois: 0, out: 0, outT: 0,
-      tr: Math.random() < TRINKET_AURA ? TRINKET_IDS[Math.floor(Math.random() * TRINKET_IDS.length)] : null,   // each rolls its own Skill Trinket
+      tr: trs[k] || null,   // its Skill Trinket (rolled once per fight, grpStart)
     })),
   };
 }
@@ -62,8 +62,10 @@ function grpAim(pick) {
 
 /* called at the end of startBattle (script.js): a story fight with ST.fight.grp becomes a group fight (also on RETRY) */
 function grpStart() {
-  GRP = ST.fight && ST.fight.grp ? grpMake(ST.fight.grp) : null;
-  if (!GRP) return;
+  if (!(ST.fight && ST.fight.grp)) { GRP = null; return; }
+  /* each enemy rolls its own Skill Trinket ONCE per fight; RETRY keeps the same ones, like a single fight (user 2026-12-07) */
+  if (!ST.fight.grpTr) ST.fight.grpTr = ST.fight.grp.members.map(() => Math.random() < TRINKET_AURA ? TRINKET_IDS[Math.floor(Math.random() * TRINKET_IDS.length)] : null);
+  GRP = grpMake(ST.fight.grp, ST.fight.grpTr);
   hitFrom = null;
   grpLoad(0);
   curFl = GRP.def.intro;

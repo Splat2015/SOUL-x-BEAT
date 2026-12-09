@@ -13,7 +13,8 @@
      r2a the flooded storeroom (door top left of r2): an ATK Potion behind the crates (an HP Potion until 2026-12-06).
    Rooms 3-8 + the side branch (built 2026-12-03, approved mock-ups): r3 valves, r4 graffiti junction, r5 duo (sm2) +
    pipe potion + rubble to the r5a crawl tunnel (out of r1's left wall), r6 crate plates, r7 trio (sm3) + vault door + lever,
-   r8 the Axel (pickup still to come). Side branch: b1 overflow, b2 dark maze, b3 second duo (sm4),
+   r8 the Axel (pickup still to come), r6a the Rust Nook (off r6's right wall, 2026-12-07: the Jammed Metronome behind a
+   cracked brick, flag swmet; Daxter fixes it, story.js). Side branch: b1 overflow, b2 dark maze, b3 second duo (sm4),
    b4 hideout (FADED PHOTO chest, switch lights the maze). Flags: swd, swv0a..swv2b, swg6, swg7, swtun, swvault, swpot2,
    swlamp, sm2t/sm3t/sm4t, sm2s/k, sm3s/k, sm4s/k.
 
@@ -63,9 +64,15 @@ const SEW_ROOMS = {
     exits: { U: ['r5', 160, 570], R: ['r1', 10] },   // it winds back east under r1's floor: walking out of its right end comes out of r1's left-wall hole
   },
   r6: {   // the crate room
-    walls: [SEW_TOP, sR(0, 520, 360, 80), sR(440, 520, 360, 80), sR(0, 110, 14, 120), sR(0, 340, 14, 180), sR(786, 110, 14, 410)],
+    walls: [SEW_TOP, sR(0, 520, 360, 80), sR(440, 520, 360, 80), sR(0, 110, 14, 120), sR(0, 340, 14, 180), sR(786, 110, 14, 40), sR(786, 240, 14, 280)],   // the gap high on the right = the Rust Nook (2026-12-07)
     water: [sR(560, 290, 226, 230)],
-    exits: { D: ['r5', 400, 40], L: ['r7', 790] },
+    exits: { D: ['r5', 400, 40], L: ['r7', 790], R: ['r6a', 10] },
+  },
+  r6a: {   // the Rust Nook (user 2026-12-07): a small dead end off the crate room; the Jammed Metronome hides behind a cracked brick
+    walls: [SEW_TOP, SEW_BOT, sR(0, 110, 14, 40), sR(0, 240, 14, 280), sR(520, 110, 280, 410)],
+    water: [],
+    pipes: [sR(30, 430, 110, 80)],   // the junk heap (solid)
+    exits: { L: ['r6', 790] },
   },
   r7: {   // the Smiley trio, the vault door (to r8) and the gate down to r4
     walls: [sR(0, 0, 340, 110), sR(460, 0, 340, 110), sR(0, 520, 360, 80), sR(440, 520, 360, 80), sR(0, 110, 14, 410), sR(786, 110, 14, 120), sR(786, 340, 14, 180)],
@@ -121,6 +128,7 @@ const SW_MATS = [sR(90, 170, 120, 54), sR(90, 260, 120, 54), sR(90, 350, 120, 54
 /* r6 crates: floor cells (col, row) = (x / 80, (y - 110) / 60); three plates near the gate */
 const SW_PLATES = [[1, 1], [2, 2], [1, 3]], SW_CR0 = [[4, 2], [6, 1], [5, 4]];
 const swCell = (c, r) => sR(c * 80 + 10, 110 + r * 60 + 5, 60, 50);
+const SW_BRICK = sR(520, 300, 40, 20);   // r6a: the cracked brick in the back wall (flag swmet = searched)
 /* b2: the dark maze, 21 x 13 cells over the floor; '#' = wall. Both openings are on row 6 (y ~315). */
 const SW_MAZE = ['#####################', '#.....#.......#.....#', '#.###.#.#####.#.###.#', '#.#...#.#...#...#...#', '#.#.###.#.#.#####.###', '#.#.....#.#.....#...#',
   '..#######.#####.###..', '#.......#.#...#.....#', '#.#####.#.#.#.#####.#', '#.#...#...#.#.....#.#', '#.#.#.#####.#####.#.#', '#...#.......#.......#', '#####################'];
@@ -217,7 +225,7 @@ const sewP = (x, y) => ({ x, y, fx: 0, fy: 1, dash: 0, dcd: 0, dp: 1, tr: [] });
 function leaveSewer() {
   SW = null;
   AC && sfxSel();
-  storyGo('hub', 2, extraCol('sewer'));
+  storyGo('hub', 2, extraCol('sewer'));   // back on the grate (just right of BACK)
   hubNews(resolveHeld);   // thefts / trinkets still waiting from fights down here
 }
 /* back from a sewer fight (story.js storyReturn): res = 's' spared, 'k' killed, 'flee', 'lost' */
@@ -356,9 +364,39 @@ function ratOk(x, y) {
   if (x < 16 || x > 784 || y < 120 || y > 510) return false;
   return !sewSolids().some(r => x + RAT.half > r.x && x - RAT.half < r.x + r.w && y + RAT.half > r.y && y - RAT.half < r.y + r.h);
 }
+/* b2, the dark maze (user 2026-12-08: rats should get through it much easier): rats walk the middle of the paths, one cell
+   at a time; at a corner they turn, at a junction they pick a random open way, and they only turn back at a dead end. */
+const ratCellOpen = (c, r) => r >= 0 && r < 13 && c >= 0 && c < 21 && SW_MAZE[r][c] != '#';
+const ratCellXY = (c, r) => [(c + .5) * SW_MW, 110 + (r + .5) * SW_MH];
+function ratMazeNext(r) {
+  const D = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => ratCellOpen(r.gc + dx, r.gr + dy));
+  const fwd = D.filter(([dx, dy]) => !(dx == -r.dx && dy == -r.dy && (r.dx || r.dy)));
+  const pick = (fwd.length ? fwd : D)[Math.floor(Math.random() * (fwd.length ? fwd : D).length)];
+  if (!pick) return;
+  r.dx = pick[0]; r.dy = pick[1]; r.gc += r.dx; r.gr += r.dy;
+}
+function ratMazeWalk(r, dt) {
+  let step = r.sp * dt;
+  for (let k = 0; k < 3 && step > 0; k++) {
+    const [tx, ty] = ratCellXY(r.gc, r.gr), d = Math.hypot(tx - r.x, ty - r.y);
+    if (d > step) { r.x += (tx - r.x) / d * step; r.y += (ty - r.y) / d * step; break; }
+    r.x = tx; r.y = ty; step -= d; ratMazeNext(r);   // reached the cell's middle: choose the next one
+  }
+  if (r.dx) r.face = r.dx;
+}
 function ratSpawn(p) {
   if (Math.random() >= RAT.chance) return [];
   const n = Math.random() < RAT.two ? 2 : 1, out = [];
+  if (SW.room == 'b2') {   // the maze: start in the middle of a path cell (not the two openings)
+    for (let i = 0; i < n; i++) for (let k = 0; k < 200; k++) {
+      const gc = 1 + Math.floor(Math.random() * 19), gr = 1 + Math.floor(Math.random() * 11);
+      if (!ratCellOpen(gc, gr)) continue;
+      const [x, y] = ratCellXY(gc, gr);
+      if (Math.hypot(x - p.x, y - p.y) < RAT.far) continue;
+      out.push({ x, y, gc, gr, dx: 0, dy: 0, maze: 1, a: 0, st: 'walk', t: Math.random(), sp: RAT.walk, face: 1, ph: Math.random() * 6, hop: 0 }); break;
+    }
+    return out;
+  }
   for (let i = 0; i < n; i++) for (let k = 0; k < 60; k++) {
     const x = 40 + Math.random() * 720, y = 130 + Math.random() * 370;
     if (Math.hypot(x - p.x, y - p.y) < RAT.far || !ratOk(x, y)) continue;
@@ -371,10 +409,11 @@ function ratFlee(r, p) { r.st = 'run'; r.tx = r.x < p.x ? -40 : 840; ratSqueak()
 function ratSteal(r, p) {
   const s = cur();
   ratFlee(r, p);
-  if (!s.items.length) { hubSay(['* A rat darts into you!', '* It sniffs your empty pockets\n  and scurries off, disappointed.']); return; }
+  const can = s.items.map((_, k) => k).filter(k => ITEMS[s.items[k]].type != 'gadget');   // gadgets (the Metronome) are never stolen
+  if (!can.length) { hubSay(['* A rat darts into you!', '* It sniffs your empty pockets\n  and scurries off, disappointed.']); return; }
   /* a Tame Rat in your bag guards it (user 2026-12-06): it squeaks at the wild rat, which runs off with nothing */
   if (s.items.some(e => baseId(e) == 'rat')) { setTimeout(ratSqueak, 140); hubSay(['* A rat darts into you!', '* Your Tame Rat pokes its head out\n  and squeaks at it!', '* The wild rat scurries off\n  empty-handed.']); return; }
-  const k = Math.floor(Math.random() * s.items.length), e = s.items[k], it = ITEMS[e] || ITEMS[baseId(e)];
+  const k = can[Math.floor(Math.random() * can.length)], e = s.items[k], it = ITEMS[e] || ITEMS[baseId(e)];
   s.items.splice(k, 1); storySave();
   hubSay(['* A rat darts into you!', '* It snatched your ' + (it ? it.name : 'item').replace(/^The /, '') + '\n  and scurried off!']);
 }
@@ -407,7 +446,8 @@ function ratsUpd(dt, p) {
       if (r.st == 'walk') { r.st = 'sniff'; r.t = .6 + Math.random() * 1.2; }
       else { r.st = 'walk'; r.t = 1 + Math.random() * 2; r.a += (Math.random() - .5) * 2.4; r.sp = Math.random() < .25 ? RAT.burst : RAT.walk; }
     }
-    if (r.st == 'walk') {
+    if (r.st == 'walk' && r.maze) ratMazeWalk(r, dt);
+    else if (r.st == 'walk') {
       const nx = r.x + Math.cos(r.a) * r.sp * dt, ny = r.y + Math.sin(r.a) * r.sp * dt;
       if (ratOk(nx, ny)) { r.x = nx; r.y = ny; } else r.a += Math.PI * (.7 + Math.random() * .6);   // bumped something: turn away
       r.face = Math.cos(r.a) >= 0 ? 1 : -1;
@@ -548,6 +588,13 @@ function swEvent(t) {
     if (AC) { tone(784, T0(), .1, 'square', .1); tone(1046, T0() + .1, .1, 'square', .1); tone(1568, T0() + .2, .3, 'square', .1); }
     hubSay(SWL.axelGot);
   });
+  else if (t == 'brick') {   // the Rust Nook's cracked brick (lines approved 2026-12-07)
+    if (s.seen.swmet) { hubSay('* Just an empty hole in the wall.'); return; }
+    if (itemsFull(s)) { hubSay("* There's something behind the brick,\n  but your hands are full."); return; }
+    s.items.push('jmetro'); s.seen.swmet = 1; storySave(); clunk();
+    if (AC) { tone(784, T0() + .35, .1, 'square', .1); tone(1046, T0() + .45, .16, 'square', .1); }
+    hubSay(['* The brick wiggles loose...', "* Something's wedged behind it!", '* You got the Jammed Metronome.']);
+  }
   else if (t == 'masks') hubSay(SWL.masks);
   else if (t == 'mats') hubSay(SWL.mats);
   else if (t == 'switch') { if (s.seen.swlamp) hubSay(SWL.lampDone); else { s.seen.swlamp = 1; storySave(); clunk(); hubSay(SWL.lamp); } }
@@ -574,6 +621,7 @@ function sewTriggers(p) {
   if (rm == 'r6' && !s.seen.swg6 && nr(SW_GATE6)) on.push('gate6');
   if (rm == 'r7') { const gone = smGone(s, 'sm3'); if (!gone && nr(SW_TRIO)) on.push('trio'); if (gone && !s.seen.swvault && nr(SW_DOOR)) on.push('door'); if (nr(SW_LEVER)) on.push('lever'); }
   if (rm == 'r8') { if (!s.seen.swaxel && nr(SW_STONE)) on.push('axel'); if (Math.hypot(p.x - SW_MASKS.x, p.y - SW_MASKS.y) < 36) on.push('masks'); }
+  if (rm == 'r6a' && sewNear(p, SW_BRICK, 8)) on.push('brick');
   if (rm == 'b3' && !smGone(s, 'sm4') && nr(SW_DUO2)) on.push('duo2');
   if (rm == 'b4') { if (nr(SW_CHEST)) on.push('chest'); if (nr(SW_SWITCH)) on.push('switch'); if (SW_MATS.some(r => sewNear(p, r, 0))) on.push('mats'); }
   SW.near = on.find(id => !SW_WALKIN.includes(id)) || null;   // everything else waits for Confirm (2026-12-05): the yellow hint shows while you're next to it
@@ -790,7 +838,7 @@ function drawSewer() {
 }
 /* each room's name, shown after "SEWERS - " top left (names approved by the user 2026-12-06) */
 const SW_NAMES = { r1: 'Grate Entrance', r2: 'Old Bridge', r2a: 'Flooded Storeroom', r3: 'Valve Room', r4: 'Graffiti Junction', r5: 'Twin Pipes',
-  r5a: 'Crawl Tunnel', r6: 'Crate Room', r7: 'Vault Gate', r8: 'Back Room', b1: 'Overflow', b2: 'Dark Maze', b3: "Water's Edge", b4: 'Smiley Hideout' };
+  r5a: 'Crawl Tunnel', r6: 'Crate Room', r6a: 'Rust Nook', r7: 'Vault Gate', r8: 'Back Room', b1: 'Overflow', b2: 'Dark Maze', b3: "Water's Edge", b4: 'Smiley Hideout' };
 function sewUI() {
   txt('SEWERS' + (SW_NAMES[SW.room] ? ' - ' + SW_NAMES[SW.room].toUpperCase() : ''), 20, 28, 16, '#8fb3a4', 'left', 0, true);
   if (SW.menu && !ST.panel) drawSewMenu();
@@ -927,6 +975,20 @@ function swDrawOver(s, t) {
     swBars(SW_GATE6, s.seen.swg6, 1);
     g.fillStyle = '#020302'; g.fillRect(360, 520, 80, 80); swArrowV(400, 580, 1);
     if (s.seen.swg6) sewArrow(22, 285, -1);
+    sewArrow(778, 195, 1);   // the Rust Nook
+  }
+  if (rm == 'r6a') {   // the Rust Nook (2026-12-07)
+    sewPipe(170, 56, 70, t); sewPipe(400, 56, 0, t);
+    const b = SW_BRICK;
+    if (s.seen.swmet) { g.fillStyle = '#020302'; g.fillRect(b.x, b.y, b.w, b.h); g.fillStyle = '#3a2f26'; g.fillRect(b.x - 30, b.y + 6, 22, 12); }   // the empty hole (its brick on the floor)
+    else {
+      g.fillStyle = '#25332c'; g.fillRect(b.x, b.y, b.w, b.h);   // a slightly different brick...
+      g.strokeStyle = '#0a0f0c'; g.lineWidth = 2; g.beginPath(); g.moveTo(b.x + 4, b.y + 3); g.lineTo(b.x + 15, b.y + 10); g.lineTo(b.x + 11, b.y + 14); g.lineTo(b.x + 30, b.y + 17); g.stroke();   // ...with a crack across it
+    }
+    swRubble(30, 430, 110);   // the junk heap: rubble, a bent pipe, a rusty wheel
+    g.save(); g.translate(92, 452); g.rotate(-.5); g.fillStyle = '#6b4a2e'; g.fillRect(-26, -4, 30, 8); g.rotate(.9); g.fillRect(2, -4, 22, 8); g.restore();
+    g.strokeStyle = '#7a5232'; g.lineWidth = 4; g.beginPath(); g.arc(58, 488, 13, 0, 7); g.stroke();
+    sewArrow(22, 195, -1);
   }
   if (rm == 'r7') {
     swGraffiti(90, 50, 28, '#ff5fa8', .7); swGraffiti(200, 56, 30, '#ff5fa8', .85); swGraffiti(290, 48, 20, '#ffd23f', .3);
