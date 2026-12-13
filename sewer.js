@@ -536,8 +536,15 @@ function swValve(i) {
 
 /* ---------- r6: pushing crates. Lean into a crate (straight on) for a moment = it slides one floor cell. ---------- */
 const swCellFree = (c, r) => c >= 1 && c <= 8 && r >= 0 && r <= 5 && !(c >= 7 && r >= 3) && !SW.cr.some(q => q[0] == c && q[1] == r);
-function swPush(p, x, y, dt) {
-  const s = cur();
+/* the push direction: the stick / keys pointing mostly one way (a virtual joystick is never perfectly straight, user bug
+   2026-12-12); a true diagonal (e.g. two arrow keys) still doesn't push */
+function swPushDir(x, y) {
+  const ax = Math.abs(x), ay = Math.abs(y);
+  if (Math.max(ax, ay) < .3) return [0, 0];
+  return ax > ay * 1.5 ? [Math.sign(x), 0] : ay > ax * 1.5 ? [0, Math.sign(y)] : [0, 0];
+}
+function swPush(p, x0, y0, dt) {
+  const s = cur(), [x, y] = swPushDir(x0, y0);
   if (s.seen.swg6 || !SW.cr || (x != 0) == (y != 0) || ST.tb || ST.ask) { SW.push = 0; return; }
   const k = SW.cr.findIndex(([c, r]) => { const b = swCell(c, r);
     if (x) return Math.abs(p.y - (b.y + b.h / 2)) < b.h / 2 && (x > 0 ? Math.abs(b.x - (p.x + SEW.half)) < 2 : Math.abs(p.x - SEW.half - (b.x + b.w)) < 2);

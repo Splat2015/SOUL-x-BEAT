@@ -381,7 +381,7 @@ function tupGenK(e, r, k, low, sp) {
 }
 
 /* ---------- the boss ---------- */
-BOSSES.push({ n: 'TUPPERSCARE', d: 'NORMAL', dc: '#ff0', hp: 170, bpm: 120, mp3: 'tupperscare', off: .8163, introBeats: 0, loopBeats: 160, song: 'A Rose in a Field (C418 Remix)', artist: 'Big Giant Circles',
+BOSSES.push({ n: 'TUPPERSCARE', d: 'NORMAL', dc: '#ff0', hp: 170, bpm: 120, mp3: 'tupperscare', off: .8163, introBeats: 0, loopBeats: 160, lead: .9,   /* lead .9: the music starts from the file's first sound (.043 s); with the old .2 s the first .62 s were skipped (user 2026-12-12) */ song: 'A Rose in a Field (C418 Remix)', artist: 'Big Giant Circles',
   dmg: 10, warn: 2, bn: 10, rs: 200, rn: 8, act: 35, story: 1, tl: TUP_TL,   /* stats approved 2026-12-08: NORMAL, HP 170, ATK 10, DEF 9 (DEF lives on his village foe entry, Part 5) */
   intro: '* Tupperscare hangs from his post.\n* ...Did he just move?',
   fl: ["* Tupperscare's head slowly turns toward you.", '* Tupperscare is completely still.', '* Tupperscare scrapes his knives together.'],   /* approved 2026-12-08 */

@@ -371,8 +371,8 @@ const DANIEL = {
    m = menu row, cat = open category, li = list row, top = first list row shown, line = Daniel's line, t0 = when it started typing. */
 /* you've fought The Pretender (the fight started at least once, or he was spared / killed): Daniel's VILLAGE RESIDENTS talks about Jack */
 const metPretender = s => !!(s.seen.metpret || s.foes.pretender.k || s.foes.pretender.sp);
-/* Square Village genocide route: every Square Village mini boss killed 3 times (any village you open the shop from) */
-const squareGeno = s => VILLAGES[2].foes.every(f => s.foes[f.id].k >= 3);
+/* Square Village genocide route: every Square Village mini boss killed 3 times and none ever spared (any village you open the shop from) */
+const squareGeno = s => VILLAGES[2].foes.every(f => s.foes[f.id].k >= 3 && !s.foes[f.id].sp);   // a spare, even one killed later, cancels the route (user 2026-12-12)
 /* Daniel looks nervous on the Square Village genocide route */
 const shopNervous = () => ST.slot >= 0 && !!cur() && squareGeno(cur());
 const danLine = k => { const gk = 'geno' + k[0].toUpperCase() + k.slice(1); return ST.slot >= 0 && cur() && squareGeno(cur()) && DANIEL[gk] ? DANIEL[gk] : DANIEL[k]; };

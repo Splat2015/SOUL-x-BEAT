@@ -76,7 +76,8 @@ const VILLAGES = {
       rest: '* The Star Soulcerer rests peacefully.',
     },
     /* Genocide: shown in the hub text box after the last mini boss is killed for the 3rd time,
-       only if none of the village's mini bosses was ever spared. Plays once per file. */
+       only if none of the village's mini bosses was ever spared. Plays once per file.
+       The LAST line must be the statue one: it's dropped when the Soulcerer is already beaten (storyWin). */
     genoCut: [
       '* ...',
       '* The village has gone quiet.\n* Not a single beat left to hear.',
@@ -129,7 +130,7 @@ const VILLAGES = {
       '* ...',
       '* Square Village has gone silent.\n* Not a single chip or tune left playing.',
       '* Every door in the village is locked.\n* Only the shopkeepers still dare to look at you.',
-      "* At the heart of the village, the Square\n  statue's crown flickers.\n* It knows what you've done.",
+      "* At the heart of the village, the Square\n  statue's crown flickers.\n* It stands ready.",   // was "It knows what you've done." (user 2026-12-12)
     ],
     arrive: [
       '* You leave Star Village behind.',
@@ -145,10 +146,11 @@ const VILLAGES = {
     name: 'TRIANGLE VILLAGE', tname: 'Triangle Village',
     shop: false, slots: 9, soulName: 'TRIANGLE SOULCERER',   // soulName: the locked Soulcerer card before its boss exists
     extras: [{ id: 'sewer', x: 500, label: 'SEWERS' }],   // the sewer grate just right of BACK (sewer.js; moved in from x 560, user 2026-12-06): the Crowbar pries it open
-    soon: 1,   // still being built: no genocide route here yet (villageGone), so killing Tricepod / Tupperscare 3 times doesn't count as wiping the village out
+    soon: 1,   // still being built: no genocide route here yet (villageGone), so killing Tricepod / Tupperscare / Beanie Bae 3 times doesn't count as wiping the village out
     foes: [
       { id: 'tricepod', bi: 14, def: 9, bc: 38, exp: 105, sr: 3 },   // Tricepod (2026-12-02, NORMAL): DEF 9, 38 BC, 105 EXP, 3 SR (drafted by Claude, approved; HP 160)
       // slot 2: Tupperscare (DEF 9, 42 BC, 115 EXP, 3 SR) is added by tupperscare.js, which loads later (his BOSSES index lives there)
+      // slot 3: Beanie Bae (DEF 9, 46 BC, 125 EXP, 3 SR) is added by beaniebae.js
     ],
     arrive: [
       '* You leave Square Village behind.',
@@ -222,7 +224,7 @@ const potionRoast = sr => [
   '* "HAHAHAHA! You walked up to a POTION stand\n* with ZERO Soul Relics?!"\n* "You have to be joking me."',
   "* \"Come back when you're a little...\n* hmm, RICHER!\"",
 ];   // HP a downed player comes back with after a won (or fled) fight
-const FOE_IDS = ['prism', 'pulsar', 'maw', 'star', 'racer', 'tanga', 'slug', 'neutlin', 'pancy', 'darius', 'turret', 'pretender', 'square', 'tricepod', 'tupperscare'];
+const FOE_IDS = ['prism', 'pulsar', 'maw', 'star', 'racer', 'tanga', 'slug', 'neutlin', 'pancy', 'darius', 'turret', 'pretender', 'square', 'tricepod', 'tupperscare', 'beaniebae'];
 
 /* Items. type: 'weapon' | 'armor' | 'food' | 'potion' | 'trinket'. Shop stock and prices are in shop.js. */
 /* dur = DUR (durability): a weapon loses 1 per attack, armor loses 1 per hit taken; at 0 it breaks (slot becomes none). */
@@ -521,11 +523,11 @@ function askAnswer(yes) {
 }
 
 /* ---------- story mp3s (played through music.js) ----------
-   Corrupted mix: hub + empty battles, once every mini boss in the village has been killed 3 times. */
+   Corrupted mix: hub + empty battles, on the village's genocide route (every mini boss killed 3 times, none ever spared). */
 const villageGone = s => { const v = s && VILLAGES[s.village]; return !!v && !v.soon && v.foes.length > 0 && v.foes.every(f => s.foes[f.id].k >= 3); };
 function updStoryMusic() {
   /* silent for good once the village's Soulcerer is beaten (spared or killed) */
-  const want = S == 'story' && (ST.scr == 'hub' || ST.scr == 'nobody' || inShop()) && villageGone(cur()) && !cur().seen['done' + cur().village] ? 'corrupted' : null;
+  const want = S == 'story' && (ST.scr == 'hub' || ST.scr == 'nobody' || inShop()) && genoRoute(cur()) && !cur().seen['done' + cur().village] ? 'corrupted' : null;
   if (want) playTrack(want);
   else if (MP3.id == 'corrupted' || MP3.want == 'corrupted') stopTrack();   // also cancels a song still loading
 }
@@ -547,8 +549,9 @@ function tickPlaytime() {
 const storyFighting = () => !!ST.fight;
 const villageFoes = v => [...v.foes, v.soulcerer].filter(Boolean);   // mini bosses + the Soulcerer (if the village has one yet)
 const fightFoe = () => ST.fight && (GRP ? GRP.es[GRP.cur] : villageFoes(VILLAGES[cur().village]).find(f => f.id == ST.fight.id));   // a group fight: the enemy loaded right now (group.js)
-/* Genocide route for a village: every mini boss killed 3 times */
-const genoRoute = s => villageGone(s);
+/* Genocide route for a village: every mini boss killed 3 times, and none of them ever spared
+   (a spare, even one you killed 3 times afterwards, cancels the route: user 2026-12-12) */
+const genoRoute = s => villageGone(s) && VILLAGES[s.village].foes.every(f => !s.foes[f.id].sp);
 /* a foe's DEF for this file's route (the Soulcerer is tougher on the genocide route) */
 const foeDef = (s, f) => !f ? 0 : Math.max(0, (f.genoDef != null && genoRoute(s) ? f.genoDef : f.def) - (f.id == 'neutlin' ? neutDefDrop : f.id == 'turret' ? trDefDrop : 0) - (f.defDrop || 0) - (!GRP && f.bi != null && BOSSES[f.bi] && BOSSES[f.bi].defDrop || 0));   /* bosses from other files keep their own drop (Tupperscare's Pull a Straw; reset each fight) */   // Neutlin's Tug Hood / the Turret's Crank It Up lower its DEF for the rest of the fight; group members keep their own (defDrop: a Smiley's Splash)
 const soulcererDone = s => { const f = s.foes[VILLAGES[s.village].soulcerer.id]; return f.k > 0 || f.sp; };
@@ -587,7 +590,7 @@ function storyHit(k, d) {
 /* Enemies carrying a trinket get its ability: Poison = its hits poison the player (3 damage at the end of each of 3 turns, never below 1 HP);
    Speed = each attack you press has a 15% chance to be dodged. */
 const FOE_POISON_DMG = 3, FOE_DODGE = .15;
-const FOE_NAMES = { dummy: 'The Training Dummy', prism: 'Prism', pulsar: 'Pulsar', maw: 'Maw', star: 'The Star Soulcerer', racer: 'Racer', tanga: 'Tanga', slug: '$lug Thug', neutlin: 'Neutlin', pancy: 'Pancy', darius: 'Darius & Kipto', turret: 'Tourette Turret', pretender: 'The Pretender', square: 'The Square Soulcerer', tricepod: 'Tricepod', tupperscare: 'Tupperscare' };
+const FOE_NAMES = { dummy: 'The Training Dummy', prism: 'Prism', pulsar: 'Pulsar', maw: 'Maw', star: 'The Star Soulcerer', racer: 'Racer', tanga: 'Tanga', slug: '$lug Thug', neutlin: 'Neutlin', pancy: 'Pancy', darius: 'Darius & Kipto', turret: 'Tourette Turret', pretender: 'The Pretender', square: 'The Square Soulcerer', tricepod: 'Tricepod', tupperscare: 'Tupperscare', beaniebae: 'Beanie Bae' };
 const storyDodgeMsg = () => ST.fight && ST.fight.id == 'dummy' ? '* The Training Dummy can\'t take any more!\n* "Easy there! I\'m for practice, not for keeps!"' : '* ' + (ST.fight && FOE_NAMES[ST.fight.id] || 'It') + ' dodged!';
 function storyFoePoison(p) { if (ST.fight && ST.fight.tr == 'poison') p.pois = POISON_TURNS; }   // called when a hit lands on player p
 /* Thorns Trinket: when a hit lands on a wearer, the enemy takes 2 damage right away (the text comes at the end of the turn) */
@@ -724,7 +727,7 @@ function starRage(s) {
   if (s.seen.rageoff) return false;
   if (!s.seen.rage) {
     const v1 = VILLAGES[1];
-    if (!v1.foes.every(f => s.foes[f.id].k >= 3) || !(s.foes[v1.soulcerer.id].k > 0)) return false;
+    if (!v1.foes.every(f => s.foes[f.id].k >= 3 && !s.foes[f.id].sp) || !(s.foes[v1.soulcerer.id].k > 0)) return false;   // a Star mini boss spared (even if killed later): not the genocide route, no rage
     s.seen.rage = 1;
     if (FOE_IDS.some(id => s.foes[id].sp && !villageFoes(v1).some(f => f.id == id))) s.seen.rageoff = 1;   // spared someone since
   }
@@ -796,7 +799,9 @@ function storyWin(sp) {
   } else if (!sp && v.genoCut && !s.seen[key] && villageGone(s) && v.foes.every(x => !s.foes[x.id].sp)) {
     /* Genocide cutscene: the last mini boss killed for the 3rd time, and none ever spared */
     s.seen[key] = 1;
-    ST.cut = v.genoCut;
+    /* the Soulcerer already beaten (killed or spared before the mini bosses were wiped out): its statue can't "know what
+       you've done" anymore, so the last line (the statue one) is left out (user bug report 2026-12-12) */
+    ST.cut = s.seen['done' + s.village] ? v.genoCut.slice(0, -1) : v.genoCut;
   }
   const salted = !sp && saltKill;   // $lug Thug finished off with the Salt ACT: double Soul Relics
   const exp = sp ? 0 : killExp(s, foe), bc = foe.bc, sr = foe.sr * (salted ? 2 : 1), oldLv = s.lv;
@@ -979,6 +984,12 @@ const TUT_FLEE = [
   '* "Running away? That\'s for cowards, recruit! You won\'t get anything from it."',
   '* "...Well, go on then. I\'ll be right here when you\'re brave enough to come back."',
 ];
+/* the wrap-up before the MERCY lesson: fights can end peacefully (the 2 new pages added 2026-12-12, user) */
+const TUT_PEACE = [   /* the two peace pages come before the "convinced" line (user 2026-12-12) */
+  '* "One more thing, recruit: not every fight has to end with someone getting hurt."',
+  '* "Fill an enemy\'s MERCY bar and SPARE them, and the fight ends peacefully. No harm done!"',
+  '* "...Alright, I\'m convinced you\'ve got this. Watch my MERCY bar!"',
+];
 /* pages after each turn, about what you just did (then the next lesson's instruction shows) */
 function storyTutPages() {
   const T = ST.tut; if (!T) return [];
@@ -994,12 +1005,12 @@ function storyTutPages() {
     sub == 0 ? '* "CHECK shows an enemy\'s ATK and DEF, and a little bit about them. It\'s always worth a look!"' : '* "See the yellow MERCY bar at the top? It just went up!"',
     '* "The other ACTs are different for every enemy. Some calm them down, some make them weaker, and some make them angrier!"',
     '* "Calming ACTs fill the yellow MERCY bar at the top. When it\'s full, you can SPARE them."',
-  ];
+  ].concat(!T.did[2] && !battleIdx().length ? TUT_PEACE : []);   // no items, so the ITEM lesson is skipped: the wrap-up comes here instead
   if (m == 2) return [
     '* "Nice! Food heals your HP, and most of it gives you some SP too."',
     '* "You can also swap weapons and armor in the middle of a fight. Either way, it uses up your turn."',
     '* "Back in the village, you can buy more food and gear. You can carry 8 items at most, so choose wisely!"',
-    '* "...Alright, I\'m convinced you\'ve got this. Watch my MERCY bar!"',
+    ...TUT_PEACE,
   ];
   if (m == 3) return ['* "Not yet! My MERCY bar isn\'t full."'];
   return [];
@@ -1144,7 +1155,7 @@ function storyGo(scr, i, j) {
 }
 const toHub = () => { storyGo('hub', 1, 0); if (ST.slot >= 0 && cur()) hubNews(resolveHeld); };   // thefts not yet told, then trinkets still waiting from last time
 function storyExit() { S = 'mode'; AC && sfxSel(); }
-function cancelAct() { ST.act = null; ST.src = -1; ST.pending = null; ST.i = ROW_ACTS; AC && sfxSel(); }
+function cancelAct() { ST.i = /^custom/.test(ST.act) ? ROW_CUSTOM : ROW_ACTS; ST.act = null; ST.src = -1; ST.pending = null; AC && sfxSel(); }
 
 /* File-screen actions once a file is picked */
 function fileChosen(k) {
@@ -1180,7 +1191,7 @@ function fileChosen(k) {
     };
     if (s) askYesNo('OVERWRITE ' + n.toUpperCase() + '?', [n + ' will be replaced by the imported save.', 'This cannot be undone.'], go);
     else go();
-  }
+  } else if (ST.act == 'customNew' || ST.act == 'customOld') customFile(k);   // custom.js
 }
 function actButton(j) {
   ST.j = j;
@@ -1277,7 +1288,7 @@ function hubActivate() {
   else if (ST.j < backCol()) openStand(ST.j);
   else if (ST.j > backCol()) {   // an extra spot
     const e = hubExtras()[ST.j - backCol() - 1];
-    if (e.id == 'dummy') askYesNo('', ['Would you like to learn', 'the basics of FIGHTing?'], startTutorial);   // the Training Dummy asks first
+    if (e.id == 'dummy') askYesNo('', ['Would you like to learn', 'the basics of a FIGHT?'], startTutorial);   // the Training Dummy asks first
     else if (e.id == 'door') openJackDoor();
     else if (e.id == 'plaque') readPlaque();
     else if (e.id == 'sewer') sewerGrate();   // sewer.js
@@ -1804,6 +1815,7 @@ function storyActivate() {
     if (ST.act) { fileChosen(ST.i); return; }
     if (ST.i == ROW_BACK) storyExit();
     else if (ST.i == ROW_ACTS) actButton(ST.j);
+    else if (ST.i == ROW_CUSTOM) customStart();   // custom.js
     else fileChosen(ST.i);
   } else if (ST.scr == 'players') {
     ST.saves[ST.slot] = newSave(ST.i + 1);
@@ -1850,6 +1862,7 @@ function storyPress(c, is) {
     else if (is(NO)) storyBack();
     return;
   }
+  if (ST.scr == 'custom') { customPress(c, is); return; }   // custom.js
   if (ST.scr == 'slots') {
     const rows = ST.act ? STORY_SLOTS : ROW_BACK + 1;   // while picking a file, only the files are selectable
     if (is(U) || is(Dn)) { ST.i = (ST.i + (is(U) ? rows - 1 : 1)) % rows; AC && sfxSel(); }
@@ -1894,6 +1907,7 @@ function storyTap(x, y, inR) {
     } else if (inR(W / 2 - 100, BACK_Y - 22, 200, 44)) pick2(2, 0);
     return;
   }
+  if (ST.scr == 'custom') { customTap(x, y, inR); return; }   // custom.js
   if (ST.scr == 'slots') {
     for (let k = 0; k < STORY_SLOTS; k++) if (inR(150, slotY(k), 500, SLOT_H)) { pick(k); return; }
     if (ST.act) { if (inR(W / 2 - 100, BACK_Y - 22, 200, 44)) cancelAct(); return; }
@@ -1901,6 +1915,7 @@ function storyTap(x, y, inR) {
       if (ST.i == ROW_ACTS && ST.j == j) storyActivate(); else { ST.i = ROW_ACTS; ST.j = j; AC && sfxSel(); }
       return;
     }
+    if (inR(actX(0) - 70, CUSTOM_Y - 14, 140, 30)) { pick(ROW_CUSTOM); return; }   // CUSTOM, under COPY (custom.js)
     if (inR(W / 2 - 100, BACK_Y - 22, 200, 44)) pick(ROW_BACK);
   } else if (ST.scr == 'players') {
     for (let k = 0; k < 4; k++) if (inR(playerX(k) - 80, 228, 160, 172)) { pick(k); return; }
@@ -1970,7 +1985,7 @@ function panelTap(x, y, inR) {
 
 /* ---------- drawing ---------- */
 const FILE_ACTS = ['COPY', 'ERASE', 'EXPORT', 'IMPORT'];
-const ROW_ACTS = STORY_SLOTS, ROW_BACK = STORY_SLOTS + 1;   // rows on the file screen: files 0-2, button row, BACK
+const ROW_ACTS = STORY_SLOTS, ROW_CUSTOM = STORY_SLOTS + 1, ROW_BACK = STORY_SLOTS + 2;   // rows on the file screen: files 0-2, button row, CUSTOM (custom.js), BACK
 const SLOT_H = 80, slotY = k => 148 + k * 92;
 const ACT_Y = 448, BACK_Y = 505;
 const actX = j => W / 2 + (j - 1.5) * 150;
@@ -2125,6 +2140,8 @@ function drawSlots() {
     erase: ['CHOOSE A FILE TO ERASE', '#ff5a5a'],
     export: ['CHOOSE A FILE TO EXPORT', '#ff0'],
     importTo: ['IMPORT INTO WHICH FILE?', '#ff0'],
+    customNew: ['MAKE THE NEW CUSTOM FILE IN WHICH FILE?', '#ff0'],   // custom.js
+    customOld: ['CHOOSE A FILE TO CUSTOMIZE', '#ff0'],
   }[ST.act] || ['CHOOSE A FILE'];
   storyHeader(prompt[0], prompt[1]);
   for (let k = 0; k < STORY_SLOTS; k++) {
@@ -2147,6 +2164,9 @@ function drawSlots() {
       if (on) soul(x - 58, ACT_Y - 7, '#19e3ff');
       txt(a, x, ACT_Y, 18, on ? '#ff0' : '#888', 'center', 90, true);
     });
+    { const on = ST.i == ROW_CUSTOM, x = actX(0);   // CUSTOM, under COPY (custom.js)
+      if (on) soul(x - 58, CUSTOM_Y - 7, '#19e3ff');
+      txt('CUSTOM', x, CUSTOM_Y, 18, on ? '#ff0' : '#888', 'center', 90, true); }
     backButton(ST.i == ROW_BACK);
   } else backButton(false, 'CANCEL (X / B)');
   drawMsg(545);
@@ -2433,6 +2453,7 @@ function drawNobody() {
 function drawStory() {
   if (ST.scr == 'slots') drawSlots();
   else if (ST.scr == 'players') drawPlayers();
+  else if (ST.scr == 'custom') drawCustom();   // custom.js
   else if (ST.scr == 'hub') drawHub();
   else if (ST.scr == 'nobody') drawNobody();
   else if (ST.scr == 'road') drawRoad();
