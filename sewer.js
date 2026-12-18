@@ -14,7 +14,7 @@
    Rooms 3-8 + the side branch (built 2026-12-03, approved mock-ups): r3 valves, r4 graffiti junction, r5 duo (sm2) +
    pipe potion + rubble to the r5a crawl tunnel (out of r1's left wall), r6 crate plates, r7 trio (sm3) + vault door + lever,
    r8 the Axel (pickup still to come), r6a the Rust Nook (off r6's right wall, 2026-12-07: the Jammed Metronome behind a
-   cracked brick, flag swmet; Daxter fixes it, story.js). Side branch: b1 overflow, b2 dark maze, b3 second duo (sm4),
+   cracked brick, flag swmet; Daxter fixes it, story.js; since 2026-12-17 the Dumb Smiley, sm5, stands guard in front of it). Side branch: b1 overflow, b2 dark maze, b3 second duo (sm4),
    b4 hideout (FADED PHOTO chest, switch lights the maze). Flags: swd, swv0a..swv2b, swg6, swg7, swtun, swvault, swpot2,
    swlamp, sm2t/sm3t/sm4t, sm2s/k, sm3s/k, sm4s/k.
 
@@ -129,6 +129,7 @@ const SW_MATS = [sR(90, 170, 120, 54), sR(90, 260, 120, 54), sR(90, 350, 120, 54
 const SW_PLATES = [[1, 1], [2, 2], [1, 3]], SW_CR0 = [[4, 2], [6, 1], [5, 4]];
 const swCell = (c, r) => sR(c * 80 + 10, 110 + r * 60 + 5, 60, 50);
 const SW_BRICK = sR(520, 300, 40, 20);   // r6a: the cracked brick in the back wall (flag swmet = searched)
+const SM5_BOX = sR(440, 248, 80, 104);   // r6a: the Dumb Smiley, right in front of the brick (reaches the wall, so the brick can't be reached past it)
 /* b2: the dark maze, 21 x 13 cells over the floor; '#' = wall. Both openings are on row 6 (y ~315). */
 const SW_MAZE = ['#####################', '#.....#.......#.....#', '#.###.#.#####.#.###.#', '#.#...#.#...#...#...#', '#.#.###.#.#.#####.###', '#.#.....#.#.....#...#',
   '..#######.#####.###..', '#.......#.#...#.....#', '#.#####.#.#.#.#####.#', '#.#...#...#.#.....#.#', '#.#.#.#####.#####.#.#', '#...#.......#.......#', '#####################'];
@@ -181,7 +182,14 @@ const SMG = {
     mask: ['* You put on the Spare Smiley Mask.', '* SMILEY A: ...That mask.', "* SMILEY B: It's too clean. Ours were clean once.", "* SMILEY A: Don't think about that."],
     spared: ["* The muck drips off the Smileys' masks.", '* SMILEY A: Huh. Is this... our old hideout?', '* SMILEY B: We used to sleep here. All of us.\n  I think.', "* SMILEY A: There's an old chest in there. We,\n  like, never opened it. Felt wrong to.", "* SMILEY B: Maybe it's meant for you.", '* The Smileys wander off toward the light.'] },
 };
-const smGone = (s, id) => !!(s.seen[id + 's'] || s.seen[id + 'k'] || (id == 'sm1' && s.seen.sm1m));
+/* the Dumb Smiley (user 2026-12-17, round 1; lines approved): guards the Rust Nook's brick. The Spare Smiley Mask fools it
+   (it lets you go: flag sm5m, no fight, no rewards). Flags sm5t / sm5m / sm5s / sm5k. The Nook's rats join its fight (round 2, startSm5 + smiley.js). */
+SMG.sm5 = { room: 'r6a', box: SM5_BOX, won: [400, 300], lost: [60, 195], n: 1, intro: '* The Dumb Smiley trips into a fighting pose.',
+  talk: ['* A Smiley stands with its mask pressed\n  against the wall.', '* DUMB SMILEY: ...Brick. Nice brick.', "* DUMB SMILEY: Huh? Who's there?\n  Smile with... uh... the thing."],
+  again: ['* DUMB SMILEY: You again. ...Wait.\n  Have we met?'],
+  mask: ['* You put on the Spare Smiley Mask.', '* DUMB SMILEY: Oh! Hi, buddy!\n  You smile real good.', "* DUMB SMILEY: You like bricks too?\n  It's all yours, buddy!", '* The Dumb Smiley waddles off,\n  waving at the wall.'],
+  spared: ['* The muck slides off its mask.', '* DUMB SMILEY: ...Why was I hugging a wall?', '* The Dumb Smiley wanders off\n  toward the light.'] };
+const smGone = (s, id) => !!(s.seen[id + 's'] || s.seen[id + 'k'] || ((id == 'sm1' || id == 'sm5') && s.seen[id + 'm']));
 
 /* ---------- the first Smiley's lines (drafted by Claude 2026-12-03; first pass for the user to check) ---------- */
 const SM1 = {
@@ -244,7 +252,7 @@ function sewerBack(id, res) {
 }
 /* every sewer fight cleared (spared, killed, or the first Smiley talked down with the mask): the Sewers background style unlocks in Settings (script.js) */
 function sewDoneCheck(s) {
-  if (s.seen.sewdone || !['sm1', 'sm2', 'sm3', 'sm4'].every(k => smGone(s, k))) return;
+  if (s.seen.sewdone || !['sm1', 'sm2', 'sm3', 'sm4', 'sm5'].every(k => smGone(s, k))) return;
   s.seen.sewdone = 1; if (typeof unlockSoulBg == 'function') unlockSoulBg('sewer');
 }
 
@@ -262,6 +270,25 @@ function startSmG(id) {
   SW = null;
   startGroupFight({ id: 'smileya', sewer: id, intro: G.intro,
     members: [1, 2, 3].slice(0, G.n).map(j => ({ id: 'smiley' + 'abc'[j - 1], bi: SM_BI + j, def: 7, bc: 15, exp: 40, sr: 1 })) });
+}
+
+/* ---------- the Dumb Smiley (Rust Nook) ---------- */
+function talkSm5() {
+  const s = cur(), G = SMG.sm5, fight = () => startSm5();
+  hubSay(s.seen.sm5t ? G.again : G.talk, () => {
+    if (s.keys.includes('smask')) askYesNo('', ['Put on the Spare Smiley Mask?'], () => hubSay(G.mask, () => { s.seen.sm5m = 1; sewDoneCheck(s); storySave(); }), fight);
+    else fight();
+  });
+}
+function startSm5() {
+  const s = cur();
+  s.seen.sm5t = 1; storySave();
+  /* round 2 (2026-12-17): the rats in the Nook right now (not running off) join it: none, RAT, or RAT A + RAT B (smiley.js) */
+  const nr = Math.min(2, ((SW && SW.rats) || []).filter(r => !r.gone && r.st != 'run').length);
+  SW = null;
+  const rats = [...Array(nr)].map((_, j) => ({ id: 'swrat' + (nr > 1 ? 'ab'[j] : ''), bi: RAT_BI + (nr > 1 ? 1 + j : 0), def: 2, bc: 3, exp: 8, sr: 0 }));
+  startGroupFight({ id: 'smileyd', sewer: 'sm5', intro: SMG.sm5.intro + ['', '\n* A rat scurries in after it!', '\n* Two rats scurry in after it!'][nr],
+    members: [{ id: 'smileyd', bi: SMD_BI, def: 7, bc: 15, exp: 40, sr: 1 }, ...rats] });
 }
 
 /* ---------- the first Smiley ---------- */
@@ -305,6 +332,7 @@ function sewSolids() {
   if (rm == 'r7') { if (!smGone(s, 'sm3')) out.push(SW_TRIO); if (!s.seen.swvault) out.push(SW_DOOR); if (!s.seen.swg7) out.push(SW_GATE7); out.push(SW_LEVER); }
   if (rm == 'r8') out.push(SW_STONE);
   if (rm == 'b3' && !smGone(s, 'sm4')) out.push(SW_DUO2);
+  if (rm == 'r6a' && !smGone(s, 'sm5')) out.push(SM5_BOX);
   if (rm == 'b4') out.push(SW_CHEST);
   return out;
 }
@@ -628,6 +656,7 @@ function sewTriggers(p) {
   if (rm == 'r6' && !s.seen.swg6 && nr(SW_GATE6)) on.push('gate6');
   if (rm == 'r7') { const gone = smGone(s, 'sm3'); if (!gone && nr(SW_TRIO)) on.push('trio'); if (gone && !s.seen.swvault && nr(SW_DOOR)) on.push('door'); if (nr(SW_LEVER)) on.push('lever'); }
   if (rm == 'r8') { if (!s.seen.swaxel && nr(SW_STONE)) on.push('axel'); if (Math.hypot(p.x - SW_MASKS.x, p.y - SW_MASKS.y) < 36) on.push('masks'); }
+  if (rm == 'r6a' && !smGone(s, 'sm5') && nr(SM5_BOX)) on.push('sm5');
   if (rm == 'r6a' && sewNear(p, SW_BRICK, 8)) on.push('brick');
   if (rm == 'b3' && !smGone(s, 'sm4') && nr(SW_DUO2)) on.push('duo2');
   if (rm == 'b4') { if (nr(SW_CHEST)) on.push('chest'); if (nr(SW_SWITCH)) on.push('switch'); if (SW_MATS.some(r => sewNear(p, r, 0))) on.push('mats'); }
@@ -639,10 +668,11 @@ function sewTriggers(p) {
   SW.hold = t; p.dash = 0;
   swFire(t);
 }
-const SW_WALKIN = ['sm1', 'duo', 'trio', 'duo2'];   // the Smileys still start talking when you walk into them (rats are separate, ratsUpd)
+const SW_WALKIN = ['sm1', 'duo', 'trio', 'duo2', 'sm5'];   // the Smileys still start talking when you walk into them (rats are separate, ratsUpd)
 function swFire(t) {
   if (t == 'ladder') askYesNo('', ['Climb back up to Triangle Village?'], leaveSewer);
   else if (t == 'sm1') talkSm1();
+  else if (t == 'sm5') talkSm5();
   else if (t == 'pot1') takePot1();
   else swEvent(t);
 }
@@ -992,6 +1022,7 @@ function swDrawOver(s, t) {
       g.fillStyle = '#25332c'; g.fillRect(b.x, b.y, b.w, b.h);   // a slightly different brick...
       g.strokeStyle = '#0a0f0c'; g.lineWidth = 2; g.beginPath(); g.moveTo(b.x + 4, b.y + 3); g.lineTo(b.x + 15, b.y + 10); g.lineTo(b.x + 11, b.y + 14); g.lineTo(b.x + 30, b.y + 17); g.stroke();   // ...with a crack across it
     }
+    if (!smGone(s, 'sm5')) swSmiley(482, 256, .44, t * .4);   // the Dumb Smiley, nose to the brick
     swRubble(30, 430, 110);   // the junk heap: rubble, a bent pipe, a rusty wheel
     g.save(); g.translate(92, 452); g.rotate(-.5); g.fillStyle = '#6b4a2e'; g.fillRect(-26, -4, 30, 8); g.rotate(.9); g.fillRect(2, -4, 22, 8); g.restore();
     g.strokeStyle = '#7a5232'; g.lineWidth = 4; g.beginPath(); g.arc(58, 488, 13, 0, 7); g.stroke();

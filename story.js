@@ -631,6 +631,11 @@ function storyTurnEnd() {
     const dmg = Math.min(FOE_POISON_DMG, p.hp - 1);   // never knocks anyone out
     if (dmg > 0) { p.hp -= dmg; out.push('* ' + (players.length > 1 ? 'P' + (i + 1) + ' took' : 'You took') + ' ' + dmg + ' poison damage.'); }
   });
+  players.forEach((p, i) => {   // Mucky (a Smiley's Muck Tide, smiley.js): counts down from the turn after the hit
+    if (!(p.muck > 0) || p.gone) return;
+    if (p.muckNew) { p.muckNew = 0; return; }
+    if (--p.muck <= 0) out.push(players.length > 1 ? '* The muck on P' + (i + 1) + ' dries and flakes off.' : '* The muck dries and flakes off.');
+  });
   /* Regen: wearers heal 2 HP; a Regen enemy heals 3 HP (never past max, and not if it is already beaten) */
   const s = cur();
   players.forEach((p, i) => {
@@ -894,7 +899,7 @@ function storyReturn() {
   }
   if (!ST.fight) return false;
   if (ST.fight.sewer) {   // a fight in the sewers (sewer.js): back to the sewer room, not the hub
-    const res = S == 'win' ? (GRP && GRP.es.every(e => e.out == 's') ? 's' : 'k') : S == 'flee' ? 'flee' : 'lost';
+    const res = S == 'win' ? (GRP && GRP.es.filter(e => !BOSSES[e.bi].rat).every(e => e.out == 's') ? 's' : 'k')   /* the Dumb Smiley's rats don't decide it */ : S == 'flee' ? 'flee' : 'lost';
     if (S == 'flee') keepHp(0);
     else if (S == 'lexit' && ST.fightItems) restoreFightSnap();   // game over: items and equipment back to what they were
     ST.fightItems = null;
@@ -1065,7 +1070,7 @@ function openJackDoor() {
     if (!s.keys.includes('photo') || s.seen.jackph) { after(); return; }
     askYesNo('', ['Show him the Faded Photo?'], () => {
       s.seen.jackph = 1; storySave();
-      const okay = ['sm1', 'sm2', 'sm3', 'sm4'].some(id => s.seen[id + 's']) || !!s.seen.sm1m;   // spared any Smiley (or the first one walked off calm)
+      const okay = ['sm1', 'sm2', 'sm3', 'sm4', 'sm5'].some(id => s.seen[id + 's']) || !!s.seen.sm1m;   // spared any Smiley (or the first one walked off calm)
       hubSay([...JACK_PHOTO, ...(okay ? JACK_PHOTO_OK : JACK_PHOTO_NONE), '* "Could I... keep it?"'], () =>
         askYesNo('', ['Give him the photo?'], () => {
           s.keys = s.keys.filter(k => k != 'photo'); s.seen.jackpg = 1; storySave();
@@ -1600,8 +1605,8 @@ function storyFeed(i, t, it) {
   const cured = it.cure && cureBad(T) ? '\n* ' + (solo ? 'You feel' : nm + ' feels') + ' all better.' : '';   // Milk
   return l1 + '\n' + it.eat + '\n* ' + l3 + cured;
 }
-/* Milk: clears every bad effect on battle player T (only poison exists so far; add new ones here). true if anything was cured. */
-function cureBad(T) { const had = T.pois > 0; T.pois = 0; return had; }
+/* Milk: clears every bad effect on battle player T (poison, Mucky; add new ones here). true if anything was cured. */
+function cureBad(T) { const had = T.pois > 0 || T.muck > 0; T.pois = 0; T.muck = 0; T.muckNew = 0; return had; }
 function storyUseSolo(idx) { const it = storyTake(idx); return storyUsePicked(0, 0, it); }
 /* ITEM panel tabs: ST.itab 0 = your items, then KEY (once you own a key item), then BOX I, BOX II (only the boxes you own) */
 const hasKeyTab = () => (cur().keys || []).length > 0;   // the KEY tab shows once you own a key item (right after ITEM)

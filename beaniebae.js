@@ -334,7 +334,7 @@ function bbGen(e, r) {
 }
 
 /* ---------- the boss ---------- */
-BOSSES.push({ n: 'BEANIE BAE', d: 'NORMAL', dc: '#ff0', hp: 180, bpm: 96.5, mp3: 'beaniebae', off: .3156, introBeats: -.46913, loopBeats: 200, lead: .4,   /* the song is a perfect 200-beat loop from its very first sound (.0239 s) to where it cuts off (124.374 s): introBeats -.46913 puts the loop start there, .47 beat before beat 0 (user 2026-12-12: the start was skipped and the end had .3 s of silence). lead .4: the music starts from the file's beginning */ song: 'Horinesian Sundance', artist: 'Hiroyuki Kawada',   /* Part 2 (user's pick 2026-12-12): song-beaniebae.js, music.js 'beaniebae' */
+BOSSES.push({ n: 'BEANIE BAE', d: 'NORMAL', dc: '#ff0', hp: 180, bpm: 96.5, mp3: 'beaniebae', off: .3156, introBeats: 3.53087, loopBeats: 196, lead: .4,   /* intro (user 2026-12-16): the first bar (0-2.51 s, quiet then building) plays once; then 2.51 s -> 124.374 s loops (196 beats; the file cuts off at 124.374 s, the start of the loop is the same .47 beat before a bar line as the file's first sound). lead .4: the music starts from the file's beginning */ song: 'Horinesian Sundance', artist: 'Hiroyuki Kawada',   /* Part 2 (user's pick 2026-12-12): song-beaniebae.js, music.js 'beaniebae' */
   dmg: 11, warn: 2, bn: 10, rs: 200, rn: 8, act: 35, story: 1, tl: BB_TL,   /* stats approved 2026-12-12: NORMAL, HP 180, ATK 11, DEF 9 (DEF goes on her village foe entry, Part 5) */
   intro: '* Beanie Bae shuffles in, hiding under her beanie.',
   fl: ['* Beanie Bae peeks at you from under her cuff.', '* Beanie Bae tugs her beanie down over her eyes.', "* Beanie Bae's head drifts a little closer, then floats right back."],   /* approved 2026-12-10 */

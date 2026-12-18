@@ -64,7 +64,7 @@ function grpAim(pick) {
 function grpStart() {
   if (!(ST.fight && ST.fight.grp)) { GRP = null; return; }
   /* each enemy rolls its own Skill Trinket ONCE per fight; RETRY keeps the same ones, like a single fight (user 2026-12-07) */
-  if (!ST.fight.grpTr) ST.fight.grpTr = ST.fight.grp.members.map(() => Math.random() < TRINKET_AURA ? TRINKET_IDS[Math.floor(Math.random() * TRINKET_IDS.length)] : null);
+  if (!ST.fight.grpTr) ST.fight.grpTr = ST.fight.grp.members.map(m => !BOSSES[m.bi].rat && Math.random() < TRINKET_AURA ? TRINKET_IDS[Math.floor(Math.random() * TRINKET_IDS.length)] : null);
   GRP = grpMake(ST.fight.grp, ST.fight.grpTr);
   hitFrom = null;
   grpLoad(0);
@@ -109,7 +109,7 @@ function grpSpare(next, say) {
 const grpCase = n => n.split(' ').map(w => w[0] + w.slice(1).toLowerCase()).join(' ');   // "SMILEY B" -> "Smiley B"
 /* this turn's attacks: every standing enemy's, lighter when there are more of them; each hazard remembers its enemy (o) */
 function grpGen() {
-  const c = GRP.cur, al = grpAlive(), dens = GRP_DENS[al.length] || .5;
+  const c = GRP.cur, al = grpAlive(), dens = GRP_DENS[al.filter(e => !BOSSES[e.bi].rat).length] || .5;   // harmless rats (smiley.js) don't make the others lighter
   let all = [];
   al.forEach(e => {
     grpUse(e.k);
@@ -124,6 +124,9 @@ function grpGen() {
 function grpFl() {
   const c = GRP.cur, al = grpAlive();
   if (!al.length) return '';
+  /* the Dumb Smiley's rats (smiley.js): while you carry Cheese, the hint (the first turn for sure, then half the time) */
+  const rats = al.filter(e => BOSSES[e.bi].rat);
+  if (rats.length && ratCheese() && (!GRP.chHint || Math.random() < .5)) { GRP.chHint = 1; return rats.length > 1 ? "* The rats sniff the air.\n* They're eyeing your Cheese." : "* The rat sniffs the air.\n* It's eyeing your Cheese."; }
   if (GRP.def.fl && Math.random() < .35) return GRP.def.fl[Math.floor(Math.random() * GRP.def.fl.length)];   // the group's own lines now and then
   grpUse(al[Math.floor(Math.random() * al.length)].k);
   GRP.flOn = 1; const t = pickFl(); GRP.flOn = 0;
@@ -184,7 +187,7 @@ function grpHud() {
   const b = BOSSES[GRP.es[0].bi];
   /* top right corner (user, 2026-12-06): one line "Song: X", reaching left as far as the 3rd enemy's HP bar end (x 660) allows */
   txt('Song: ' + b.song, W - 10, 20, 12, '#777', 'right', 125, 1);
-  if (b.artist) txt('(' + b.artist + ')', W - 10, 36, 10, '#666', 'right', 125, 1);
+  if (b.artist) txt('(Artist: ' + b.artist + ')', W - 10, 36, 10, '#666', 'right', 125, 1);   /* "Artist:" like solo fights (user 2026-12-16) */
 }
 
 /* ---------- winning: rewards add up per enemy ---------- */
@@ -193,6 +196,7 @@ function grpStoryWin(s) {
   let exp = 0, bc = 0, sr = 0, drop = '';
   const oldLv = s.lv;
   GRP.es.forEach(e => {
+    if (e.out == 'f') return;   // a rat that fled (smiley.js): no rewards
     bc += e.bc || 0; sr += e.sr || 0;
     if (e.out == 'k') exp += killExp(s, e);
     const f = s.foes[e.id];   // enemies with a record (none yet: the Smileys will decide)

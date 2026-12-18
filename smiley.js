@@ -87,7 +87,7 @@ HZX.smt = {
     if (smtD(h, age) == null) h.dead = 1; },
   h(h, p) { const D = smtD(h, bt - h.b); if (!D || D < 2) return;
     const inM = h.sd == 'b' ? p.y + 7 > BY + BH - D : h.sd == 't' ? p.y - 7 < BY + D : h.sd == 'l' ? p.x - 7 < BX + D : p.x + 7 > BX + BW - D;
-    if (inM) hurt(p); },
+    if (inM && !(p.inv > 0 || p.dash > 0 || p.down)) { hurt(p); p.muck = MUCK_TURNS; p.muckNew = 1; } },   // Mucky (2026-12-17): a landed hit, not the hit's own turn counted
   d() {},   // drawn in the pre-pass, under the other Smileys' attacks
   pre(h) { const age = bt - h.b, W = SM.warn / h.sp, L = smtL(h), D = smtD(h, age) || 0, now = performance.now() / 1000; smClip();
     if (age < W) {   // three arrows along the entry edge, pointing in
@@ -122,7 +122,7 @@ HZX.smt = {
 /* ---------- picking this turn's attacks ---------- */
 /* returns the attack (0 cutter, 1 geyser, 2 tide) for Smiley e: in a group each standing Smiley gets a different one */
 function smPick(e) {
-  const al = grpAlive();
+  const al = grpAlive().filter(q => !ratIs(q));   // the Dumb Smiley's rats don't count (2026-12-17)
   if (al.length > 1) {
     if (e.k == al[0].k) { const a = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } GRP.smA = a; }
     return GRP.smA[al.findIndex(q => q.k == e.k)];
@@ -248,7 +248,7 @@ const SM_STAT = { shy: { hp: 90, atk: 8, def: 6 }, cor: { hp: 100, atk: 9, def: 
 [['SMILEY', 1], ['SMILEY A', 0], ['SMILEY B', 0], ['SMILEY C', 0]].forEach(([n, shy], k) => {
   const L = k ? 'Smiley ' + 'ABC'[k - 1] : 'The Smiley', l = k ? L : 'the Smiley', Q = shy ? SM_STAT.shy : SM_STAT.cor;
   BOSSES.push({
-    n, d: shy ? 'EASY' : 'NORMAL', dc: shy ? '#7dff3d' : '#ff0', hp: Q.hp, bpm: 120, key: 55, gen: 'smile', song: 'Say Cheese', genre: 'Piano / Synth',   // the Smileys' own code-generated song (above; 120 BPM, G minor, user's picks 2026-12-05)
+    n, d: shy ? 'EASY' : 'NORMAL', dc: shy ? '#7dff3d' : '#ff0', hp: Q.hp, bpm: 120, mp3: 'smiley', off: .0215, introBeats: 0, loopBeats: 128, song: 'Monster Bash', artist: 'Devilredd',   // the user's mp3 (by Devilredd, made for the fangame TS!UNDERSWAP - the game is credited in the README only, user 2026-12-16) (2026-12-16, replaces the code-generated "Say Cheese" above, which is no longer played): 120 BPM, beat 0 = its first sound at .0215 s, the whole song (128 beats = 32 bars, to 64.02 s) loops
     dmg: Q.atk, warn: 2, bn: 8, rs: 200, rn: 6, act: 30, story: 1, shy,
     intro: '',
     get chk() {   // DEF follows Splash (this Smiley's own drop)
@@ -276,6 +276,131 @@ const SM_STAT = { shy: { hp: 90, atk: 8, def: 6 }, cor: { hp: 100, atk: 9, def: 
   PUREC[i] = '#ffd23f';
   if (k) FOE_NAMES['smiley' + 'abc'[k - 1]] = L;
 });
+/* the Dumb Smiley (user 2026-12-17, round 1): SM_BI + 4. Truly corrupted but not bright; stands guard in front of the Rust Nook's
+   cracked brick (sewer.js sm5). Stats like Smiley A / B / C (HP 100 / 9 ATK / 7 DEF, NORMAL, 15 BC / 40 EXP / 1 SR).
+   It fights with the corrupted Smileys' attacks and ACTs; its own CHECK and flavor. The Nook's rats join its fight (below). */
+const SMD_BI = BOSSES.length;
+{
+  const Q = SM_STAT.cor, n = 'DUMB SMILEY', L = 'The Dumb Smiley', l = 'the Dumb Smiley';
+  BOSSES.push({ ...BOSSES[SM_BI + 1], n,
+    get chk() { const e = GRP && GRP.es[GRP.cur] && GRP.es[GRP.cur].bi == SMD_BI ? GRP.es[GRP.cur] : null, def = Q.def - (e && e.defDrop || 0);
+      return '* ' + n + ' - ' + Q.atk + ' ATK ' + def + ' DEF\n* DIFFICULTY: ' + this.d + '\n* Truly corrupted. Not truly bright.'; },
+    fl: ['* ' + L + ' is counting its fingers.\n* It keeps getting different numbers.', '* ' + L + ' smiles at the wall.\n* Then at you. Then at the wall again.', '* ' + L + ' forgot what it was doing.'] });
+  ACTS[SMD_BI] = [
+    { n: 'Smile Back', m: 30, an: 'smsmile', t: '* You smile back at ' + l + '.\n* It stares. Its head tilts, just slightly.' },
+    { n: 'Wipe the Mask', m: 20, an: 'smwipe', fx: 'smwipe', t: "* You wipe some muck off " + l + "'s mask.\n* It doesn't react. It just stares.", t2: '* ' + L + "'s next attack will be slower." },
+    { n: 'Splash', m: 0, an: 'smsplash', anx: 1, fx: 'smsplash', t: "* You kick sewer water at " + l + ".\n* It doesn't blink. Its grin drips.", t2: '* ' + L + "'s DEFENSE decreased!\n* Its next attack will be faster!" },
+  ];   /* the corrupted Smileys' ACTs (approved 2026-12-03), with its name; its flavor lines above and its fight intro (sewer.js) approved 2026-12-17 */
+  LOWFL[SMD_BI] = ['* ' + L + "'s mask is cracking.", '* ' + L + ' is dripping more than usual.'];
+  MERCYFL[SMD_BI] = '* ' + L + " doesn't want to fight anymore.";
+  PUREC[SMD_BI] = '#ffd23f';
+  FOE_NAMES.smileyd = L;
+}
+/* ---------- the RATS in the Dumb Smiley's fight (user 2026-12-17, round 2; lines approved) ----------
+   The rats in the Rust Nook when the fight starts join it (0, 1 or 2; sewer.js startSm5). RAT_BI = RAT (alone),
+   RAT_BI + 1 / + 2 = RAT A / RAT B. HP 30, 0 ATK, 2 DEF, EASY, 3 BC / 8 EXP / 0 SR; never hold a Skill Trinket.
+   Their one attack (srat): each rat crawls around the board (wanders, stops to sniff); while you carry Cheese it chases
+   you instead. It never hurts: touching it (not dashing) steals a random item (never gadgets; a Tame Rat guards your bag)
+   and the rat flees the fight (out = 'f': no rewards). Its lines show after the turn (GRP.msgs).
+   They don't make the Dumb Smiley's attacks lighter (group.js counts only non-rats). ACTs: Squeak, Shoo, and Offer Cheese
+   (only while carrying Cheese; the Cheese is used up: 50% full MERCY, 50% it grabs it and flees). */
+const RAT_BI = BOSSES.length;
+const RB = { walk: 60, burst: 120, chase: 85, run: 380, hit: 16, m: 18 };   // board speeds (px/s), touch distance, edge margin
+const ratCheese = () => !!(ST.fight && cur() && cur().items.some(e => baseId(e) == 'cheese'));
+const ratIs = e => !!(e && BOSSES[e.bi] && BOSSES[e.bi].rat);
+['RAT', 'RAT A', 'RAT B'].forEach((n, k) => {
+  const L = k ? 'Rat ' + 'AB'[k - 1] : 'The rat', l = k ? L : 'the rat';
+  BOSSES.push({ ...BOSSES[SM_BI + 1], n, d: 'EASY', dc: '#7dff3d', hp: 30, dmg: 0, rat: 1, shy: 0, eye: 0,
+    chk: '* ' + n + ' - 0 ATK 2 DEF\n* DIFFICULTY: EASY\n* Wants your stuff. Not you.',
+    fl: ['* ' + L + ' is sniffing around.', '* ' + (k ? L + "'s" : "The rat's") + ' whiskers twitch.'],
+    grpDraw: ratDraw, grpGen: ratGen });
+  const i = RAT_BI + k, base = [
+    { n: 'Squeak', m: 35, fx: 'ratsq', t: '* You squeak at ' + l + '.\n* It squeaks back. You might be friends now.' },
+    { n: 'Shoo', m: 20, t: '* You stomp at ' + l + '.\n* It flinches, then creeps closer again.' }];
+  const offer = { n: 'Offer Cheese', m: 400, fx: 'ratcheese', t: '* You hold out some Cheese.\n* ' + L + ' nibbles it happily.' };   // m 400: always fills MERCY (also split between co-op players)
+  /* Offer Cheese is listed only while you carry Cheese (or right after it was used this round, so co-op picks keep their places) */
+  Object.defineProperty(ACTS, i, { configurable: true, get: () => ratCheese() || (GRP && GRP.cheeseRound === turn) ? [...base, offer] : base });
+  LOWFL[i] = ['* ' + L + ' is trembling.'];   // this line and the MERCY one approved 2026-12-17
+  MERCYFL[i] = '* ' + L + " doesn't want to fight anymore.";
+  PUREC[i] = '#ffd23f';
+  FOE_NAMES['swrat' + ['', 'a', 'b'][k]] = L;
+});
+ACTFX.ratsq = () => { if (AC) ratSqueak(); };
+ACTFX.ratcheese = o => {
+  const s = cur(), e = smNow(), k = s ? s.items.findIndex(q => baseId(q) == 'cheese') : -1;
+  if (k < 0 || !e) { o.m = 0; o.t = '* You reach for your Cheese...\n* It\'s gone.'; return; }
+  s.items.splice(k, 1); GRP.cheeseRound = turn; storySave();
+  if (Math.random() < RAT_TAME) { if (AC) ratSqueak(); return; }   // nibbles it: MERCY full
+  o.m = 0; o.flee = 1; o.t = '* You hold out some Cheese.\n* ' + (BOSSES[e.bi].n == 'RAT' ? 'The rat' : grpCase(BOSSES[e.bi].n)) + ' snatches it and scurries off!';
+  e.out = 'f'; e.outT = performance.now(); e.fdir = e.x < 400 ? -1 : 1; if (AC) ratSqueak();
+};
+/* a rat touched you on the board: it steals (like the sewer rooms) and flees the fight; the lines wait for the turn's end */
+function ratGrab(h) {
+  const e = GRP.es[h.o], s = cur();
+  h.done = 1; h.st = 'run'; h.dir = h.x < BX + BW / 2 ? -1 : 1; if (AC) ratSqueak();
+  e.out = 'f'; e.outT = performance.now(); e.fdir = h.dir;
+  const say = t => (GRP.msgs = GRP.msgs || []).push(t);
+  const can = s.items.map((_, k) => k).filter(k => { const it = ITEMS[s.items[k]] || ITEMS[baseId(s.items[k])]; return !it || it.type != 'gadget'; });
+  if (!can.length) { say('* A rat sniffs your empty pockets\n  and flees.'); return; }
+  if (s.items.some(q => baseId(q) == 'rat')) { say('* Your Tame Rat squeaks at it!\n* The wild rat flees empty-handed.'); return; }
+  const k = can[Math.floor(Math.random() * can.length)], it = ITEMS[s.items[k]] || ITEMS[baseId(s.items[k])];
+  s.items.splice(k, 1); storySave();
+  say('* A rat darts into you!\n* It snatched your ' + (it ? it.name : 'item').replace(/^The /, '') + '\n  and fled!');
+}
+/* BOSSES[].grpGen for the rats: one crawler for the whole turn, starting where it was last turn */
+function ratGen(dens, e) {
+  return [{ b: 0, t: 'srat', x: e.rx, y: e.ry, a: e.ra != null ? e.ra : Math.random() * 6.28, st: 'walk', tm: Math.random(), sp: RB.walk, face: 1, ph: Math.random() * 6 }];
+}
+HZX.srat = {
+  u(h, age, dt) {
+    const e = GRP && GRP.es[h.o]; dt = dt || 1 / 60;
+    if (!e) { h.dead = 1; return; }
+    h.ph += dt * (h.st == 'run' ? 30 : h.st == 'walk' ? 14 : 2);
+    if (h.st == 'run') { h.x += h.dir * RB.run * dt; h.face = h.dir; if (h.x < BX - 40 || h.x > BX + BW + 40) h.dead = 1; return; }
+    if (e.out) { h.st = 'run'; h.dir = e.fdir || (h.x < BX + BW / 2 ? -1 : 1); return; }
+    const live = players.filter(p => !p.down);
+    if (!h.s0) {   // first frame: start away from everyone (at the far side if it ended last turn near the middle)
+      h.s0 = 1;
+      if (h.x == null || live.some(p => Math.hypot(p.x - h.x, p.y - h.y) < 110)) {
+        const left = h.o % 2 == 0;
+        h.x = left ? BX + RB.m + 10 : BX + BW - RB.m - 10; h.y = BY + RB.m + Math.random() * (BH - 2 * RB.m);
+        if (live.some(p => Math.hypot(p.x - h.x, p.y - h.y) < 110)) h.x = left ? BX + BW - RB.m - 10 : BX + RB.m + 10;
+      }
+    }
+    const pl = ratCheese() && live.length ? live.reduce((a, p) => Math.hypot(p.x - h.x, p.y - h.y) < Math.hypot(a.x - h.x, a.y - h.y) ? p : a) : null;
+    if (pl) {   // carrying Cheese: it comes straight for the nearest player
+      const dx = pl.x - h.x, dy = pl.y - h.y, d = Math.hypot(dx, dy) || 1;
+      h.st = 'walk'; h.x += dx / d * RB.chase * dt; h.y += dy / d * RB.chase * dt; h.face = dx >= 0 ? 1 : -1;
+    } else {
+      h.tm -= dt;
+      if (h.tm <= 0) {
+        if (h.st == 'walk') { h.st = 'sniff'; h.tm = .5 + Math.random(); }
+        else { h.st = 'walk'; h.tm = 1 + Math.random() * 1.5; h.a += (Math.random() - .5) * 2.4; h.sp = Math.random() < .25 ? RB.burst : RB.walk; }
+      }
+      if (h.st == 'walk') {
+        const nx = h.x + Math.cos(h.a) * h.sp * dt, ny = h.y + Math.sin(h.a) * h.sp * dt;
+        if (nx < BX + RB.m || nx > BX + BW - RB.m || ny < BY + RB.m || ny > BY + BH - RB.m) h.a += Math.PI * (.7 + Math.random() * .6);   // bumped the edge: turn away
+        else { h.x = nx; h.y = ny; }
+        h.face = Math.cos(h.a) >= 0 ? 1 : -1;
+      }
+    }
+    h.x = Math.max(BX + RB.m, Math.min(BX + BW - RB.m, h.x)); h.y = Math.max(BY + RB.m, Math.min(BY + BH - RB.m, h.y));
+    e.rx = h.x; e.ry = h.y; e.ra = h.a;
+  },
+  h(h, p) { if (h.st == 'run' || h.done || p.dash > 0 || !ST.fight) return; if (Math.hypot(p.x - h.x, p.y - h.y) < RB.hit) ratGrab(h); },   // never hurt()
+  d(h) { if (h.x == null) return; smClip(); ratSprite(h.x, h.y + 8, h.face, h.ph, h.st == 'sniff', 0, 0); g.restore(); },
+};
+/* group.js draw hook: a big rat in its enemy spot; one that fled scurries off sideways */
+function ratDraw(e, x, y, o) {
+  const now = performance.now(), t = now / 1000;
+  let dx = 0, ph = t * 3 + e.k, run = 0;
+  if (e.out == 'f') { const u = (now - e.outT) / 1000; if (u >= 1) return; dx = (e.fdir || 1) * u * 520; ph = t * 30; run = 1; }
+  const hx = o.hurt && SET.shake ? Math.sin(t * 60) * 3 : 0;
+  g.save(); g.translate(x + dx + hx, y + 66); g.scale(1.5, 1.5);   // smaller (user 2026-12-17: was 2.2)
+  ratSprite(0, 0, run ? (e.fdir || 1) : (Math.sin(t * .7 + e.k) > 0 ? 1 : -1), ph, !run && Math.sin(t * 1.1 + e.k * 2) > .3, 0, 0);
+  g.restore();
+}
+
 /* ACT effects (script.js slugAct0 -> ACTFX): they act on the Smiley loaded right now (the target) */
 const smNow = () => GRP && GRP.es[GRP.cur];
 ACTFX.smwipe = () => { const e = smNow(); if (e) e.smNext = .8; };   // its next attack at 80% speed

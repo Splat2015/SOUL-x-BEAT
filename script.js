@@ -1,6 +1,7 @@
 const cv=document.getElementById('c');let g=cv.getContext('2d');
 const W=800,H=600,BX=100,BY=190,BW=600,BH=240,TL=34;
 const loseHome=()=>typeof ST!='undefined'&&ST.fight&&ST.fight.sewer?'SEWERS':'VILLAGE';   /* game-over button: a sewer fight goes back to the sewers */
+const MUCK_MUL=.75,MUCK_COL='#9aa04a',MUCK_TURNS=3;   /* Mucky (user 2026-12-17): a Smiley's Muck Tide hit (smiley.js); p.muck = turns left, 25% slower (walk + dash); Milk cures it */
 const HZX={};   /* hazard types defined in other files: HZX[type] = { u(h,age,dt) update, h(h,p) hit test, d(h) draw } */
 const ACTFX={},ACTSFX={};   /* ACT effects / ACT-animation sounds defined in other files: ACTFX[fx](o,a) edits the ACT copy o; ACTSFX[an](t) plays at time t */
 /* An enemy carrying the Poison Trinket draws ALL its attacks purple (the trinket's color): while its hazards are drawn, PINK is swapped
@@ -1246,8 +1247,8 @@ if(p.rem){if(p.rdi===dodgeId){p.x=Math.min(BX+BW-12,Math.max(BX+12,p.rx));p.y=Ma
 const rd=performance.now()-(p.rt||0)<400?p.rd:0;if(rd&&!p.rdp)p.inv=Math.max(p.inv,.2);p.rdp=rd;p.dash=rd?.05:0;if(p.dash>0)p.tr.push({x:p.x,y:p.y,a:.6});p.tr.forEach(t=>t.a-=dt*4);p.tr=p.tr.filter(t=>t.a>0);return}
 const[x,y,d]=input(p);if(x||y){p.fx=x;p.fy=y}
 if(d&&!p.dp&&p.dcd<=0){if(p.sp!=null&&p.sp<=0){p.spF=performance.now();sfxNoSp()}/* story: 0 SP = no dash */else{const sf=storyFighting()&&typeof storyDashCd=='function';if(p.sp!=null)p.sp=Math.max(0,p.sp-(sf?storyDashCost():1))/* a Dash enemy: 2 SP */;p.dash=.14;p.dcd=sf?storyDashCd(p.i):.6/* Dash Trinket: .3 */;p.inv=Math.max(p.inv,.2);sfxDash()}}p.dp=d;
-const spm=storyFighting()?storySpeed(p.i):1;/* Speed Trinket: +30% walking speed */let vx=x*250*spm,vy=y*250*spm;
-if(p.dash>0){p.dash-=dt;const l=Math.hypot(p.fx,p.fy)||1;vx=p.fx/l*760;vy=p.fy/l*760;p.tr.push({x:p.x,y:p.y,a:.6})}
+const mk=p.muck>0?MUCK_MUL:1;/* Mucky (a Smiley's Muck Tide, smiley.js): 25% slower, dash too */const spm=(storyFighting()?storySpeed(p.i):1)*mk;/* Speed Trinket: +30% walking speed */let vx=x*250*spm,vy=y*250*spm;
+if(p.dash>0){p.dash-=dt;const l=Math.hypot(p.fx,p.fy)||1;vx=p.fx/l*760*mk;vy=p.fy/l*760*mk;p.tr.push({x:p.x,y:p.y,a:.6})}
 p.x=Math.min(BX+BW-12,Math.max(BX+12,p.x+vx*dt));p.y=Math.min(BY+BH-12,Math.max(BY+12,p.y+vy*dt));
 p.tr.forEach(t=>t.a-=dt*4);p.tr=p.tr.filter(t=>t.a>0)}
 /* Darius's YELLOW hits: they drain SP instead of HP (the same amount an HP hit would take: ATK - DEF, at least 1).
@@ -1278,7 +1279,7 @@ function runQ(q,j,f){if(j>=q.length){if(f.length)startBars(f);else startDodge();
 const i=q[j],k=picks[i],nx=()=>runQ(q,j+1,f),N=players.length,P=(t,fn)=>showMsgP(i,t,fn);if(k.k=='a')grpAim(k)/* group fight: this player's ACT target */;
 if(k.k=='a'){
 if(k.s==0)P(BO.chk,nx);
-else if(bi){const A0=ACTS[bi][k.s-1],a=slugAct(A0,A0.m<0?A0.m:shareOf(A0.m,i,N)),go=a.kill?()=>GRP?(bhp=0,grpDone(nx)):win(0):nx;if(GRP)GRP.actK=GRP.cur;hapT=a.fx=='salt'||((bi==3||bi==12)&&!(a.m>0))?[]:[a.t,a.t2];angT=(bi==3||bi==12)&&a.adj>0?[a.t,a.t2]:[]/* Soulcerer's Mock: angry visor */;spare=Math.max(0,Math.min(100,spare+(a.m<0?a.m:chm(i,shareOf(a.m,i,N)))))/* Charm Trinket */;if(a.adj)dmgAdj=a.adj;if(a.gr)greenTooth=1;P(a.t,a.t2?()=>P(a.t2,go):go)}
+else if(bi){const A0=ACTS[bi][k.s-1],a=slugAct(A0,A0.m<0?A0.m:shareOf(A0.m,i,N)),go=a.kill?()=>GRP?(bhp=0,grpDone(nx)):win(0):a.flee&&GRP?()=>grpDone(nx)/* a rat ran off (smiley.js) */:nx;if(GRP)GRP.actK=GRP.cur;hapT=a.fx=='salt'||((bi==3||bi==12)&&!(a.m>0))?[]:[a.t,a.t2];angT=(bi==3||bi==12)&&a.adj>0?[a.t,a.t2]:[]/* Soulcerer's Mock: angry visor */;spare=Math.max(0,Math.min(100,spare+(a.m<0?a.m:chm(i,shareOf(a.m,i,N)))))/* Charm Trinket */;if(a.adj)dmgAdj=a.adj;if(a.gr)greenTooth=1;P(a.t,a.t2?()=>P(a.t2,go):go)}
 else if(k.s==1){spare=Math.min(100,spare+chm(i,shareOf(BO.act,i,N)));hapT=['* You dance! Prism sways.'];P('* You dance! Prism sways.',nx)}
 else{spare=Math.min(100,spare+chm(i,shareOf(BO.hum||BO.act/2,i,N)));players.forEach(p=>{if(!p.down)p.hp=Math.min(p.max,p.hp+4)});hapT=['* You hum along. Prism starts to feel a little better.'];P('* You hum along. Prism starts to feel a little better.',nx)}}
 else if(k.k=='i'){const t=players[k.t];
@@ -1317,41 +1318,48 @@ const synDone=o=>o.ns.every(n=>n.done);
 function synGlyph(x,y,c,s){g.save();g.translate(x,y);g.scale(s,s);g.fillStyle=c;g.beginPath();g.ellipse(0,0,10,7.5,-.35,0,7);g.fill();g.fillRect(8,-34,3,34);g.beginPath();g.moveTo(11,-34);g.quadraticCurveTo(23,-28,21,-16);g.quadraticCurveTo(18,-25,11,-26);g.closePath();g.fill();g.restore()}
 /* one player's 4-lane panel: x, width; col = the player's color (solo: purple) */
 const SYN_ARW=['←','↓','↑','→'];
-function synDraw(o,x,w,col){const top=BY+44,ky=BY+BH-46,lw=w/4,now=performance.now();
+function synDraw(o,x,w,col,top=BY+44,ky=BY+BH-46,gs=1){const lw=w/4,now=performance.now();   /* top / ky / gs: a co-op spot's lane top, key line and note size */
  for(let i=0;i<4;i++){const cx=x+lw*(i+.5);g.strokeStyle='#3a2a55';g.lineWidth=2;g.beginPath();g.moveTo(cx,top);g.lineTo(cx,ky);g.stroke();
   const f=Math.max(0,1-(now-o.fl[i])/180),kw=Math.min(64,lw-8);g.fillStyle=f>0?'#b45bff':'#f4ecff';g.fillRect(cx-kw/2,ky-12,kw,36);   /* the key (lights up when pressed) */
   txt(SYN_ARW[i],cx,ky+14,20,f>0?'#fff':'#2a1240','center')}
  o.ns.forEach(n=>{const cx=x+lw*(n.lane+.5);
-  if(!n.done){const u=(n.at-bt)/o.F;if(u>1)return;synGlyph(cx-4,ky-2-(ky-top)*Math.max(0,u),'#b45bff',1)}
+  if(!n.done){const u=(n.at-bt)/o.F;if(u>1)return;synGlyph(cx-4,ky-2-(ky-top)*Math.max(0,u),'#b45bff',gs)}
   else{const a=(now-n.t)/1000/SYN.pop;if(a>1)return;g.globalAlpha=1-a;
-   if(n.miss)txt('MISS',cx,ky-22-a*16,14,'#888','center',0,true);else{synGlyph(cx-4,ky-6-a*24,'#fff',1);txt(n.q>=25?'PERFECT':n.q>=12?'GOOD':'OK',cx,ky-40-a*16,13,n.q>=25?'#7dff3d':'#fff','center',0,true)}g.globalAlpha=1}});
+   if(n.miss)txt('MISS',cx,ky-22*gs-a*16,14,'#888','center',0,true);else{synGlyph(cx-4,ky-6-a*24*gs,'#fff',gs);txt(n.q>=25?'PERFECT':n.q>=12?'GOOD':'OK',cx,ky-40*gs-a*16,13,n.q>=25?'#7dff3d':'#fff','center',0,true)}g.globalAlpha=1}});
  if(col){g.strokeStyle=col;g.lineWidth=2;g.strokeRect(x+2,top-6,w-4,ky+30-top)}}
-/* co-op: where the note panels go (the others' bars on the left, Slinger aims on the far right) */
-function synPanels(){if(players.length<2)return atk&&atk.syn?[{o:atk.syn,k:0,x:BX+BW/2-200,w:400}]:[];const list=fb.filter(b=>b.syn&&!b.done);if(!list.length)return[];
- const bars=fb.some(b=>!b.bull&&!b.syn),aims=fb.some(b=>b.bull),x0=bars?BX+350:BX+40,x1=aims?BX+BW-232:BX+BW-10,w=(x1-x0)/fb.filter(b=>b.syn).length;
- return fb.filter(b=>b.syn).map((b,i)=>({o:b.syn,k:b.k,x:x0+i*w,w,done:b.done}))}
+/* co-op FIGHT spots (user 2026-12-16): every attacking player gets their own spot in the box, outlined in their color.
+   2 players: the left / right halves; 3: top left, top right, bottom middle; 4: the 4 corners. In fb order (P1 first). */
+function fbSpots(){const n=fb.length,x0=BX+8,y0=BY+44,w=BW-16,h=BH-52,gp=8,hw=(w-gp)/2,hh=(h-gp)/2;
+ if(n<2)return[{x:x0,y:y0,w,h}];if(n==2)return[{x:x0,y:y0,w:hw,h},{x:x0+hw+gp,y:y0,w:hw,h}];
+ const q=[{x:x0,y:y0,w:hw,h:hh},{x:x0+hw+gp,y:y0,w:hw,h:hh}];
+ if(n==3)q.push({x:x0+(w-hw)/2,y:y0+hh+gp,w:hw,h:hh});else q.push({x:x0,y:y0+hh+gp,w:hw,h:hh},{x:x0+hw+gp,y:y0+hh+gp,w:hw,h:hh});return q}
+/* a note panel inside a spot (smaller notes in a corner) */
+const synSpot=s=>({x:s.x+28,w:s.w-34,top:s.y+8,ky:s.y+s.h-(s.h<120?28:46),gs:s.h<120?.7:1});
+/* co-op: where each player's note panel is */
+function synPanels(){if(players.length<2)return atk&&atk.syn?[{o:atk.syn,k:0,x:BX+BW/2-200,w:400}]:[];const sp=fbSpots();
+ return fb.map((b,i)=>b.syn&&sp[i]?Object.assign({o:b.syn,k:b.k,done:b.done},synSpot(sp[i])):null).filter(Boolean)}
 /* touch controls: tapping a lane of a note panel presses that player's arrow for it */
-function synTap(x,y){if(y<BY||y>BY+BH)return false;for(const P of synPanels()){if(P.done||x<P.x||x>P.x+P.w)continue;const ln=Math.max(0,Math.min(3,Math.floor((x-P.x)/(P.w/4))));
+function synTap(x,y){if(y<BY||y>BY+BH)return false;for(const P of synPanels()){if(P.done||x<P.x||x>P.x+P.w||(P.top!=null&&(y<P.top-8||y>P.ky+30)))continue;const ln=Math.max(0,Math.min(3,Math.floor((x-P.x)/(P.w/4))));
   const D=[L,Dn,U,R][ln];if(players.length<2)press(D[0]);else{const c=(KOWN[P.k]||[]).find(q=>D.includes(q));if(c)press(c)}return true}return false}   /* co-op: that player's own key for the direction (keys can be remapped) */
-function synArea(list){const w=synPanels()[0]?synPanels()[0].w:0,x0=synPanels()[0]?synPanels()[0].x:0;
- fb.filter(b=>b.syn).forEach((b,i)=>{synDraw(b.syn,x0+i*w,w,players[b.k].col);txt('P'+(b.k+1),x0+i*w+8,BY+60,13,players[b.k].col,'left',0,true)})}
 /* Twinkle Slinger (story weapon, ITEMS.tslinger aim:1): the BULLSEYE attack. A crosshair drifts over a round target;
    one press shoots a star at it. Distance from the centre = the timing score (pink centre = 25 = perfect, "BULLSEYE!"),
-   outside the target or no shot within BULL.time s = Miss. Solo: atk.bull; co-op: a bar object with .bull (own crosshair, same target). */
+   outside the target or no shot within BULL.time s = Miss. Solo: atk.bull; co-op: a bar object with .bull (own crosshair and own target, in that player's spot). */
 const BULL={time:4,perfect:6,fly:.25,hold:.7};
 const mkBull=k=>({k,t:0,ft:0,p:Math.random()*6.28,th:Math.random()*6.28,dir:Math.random()<.5?-1:1,w:2.1*(.9+Math.random()*.2),shot:null,q:0,miss:0,end:0});
-/* target: centred in solo (or when every co-op player aims); on the right half when others have bars */
-function bullGeo(){const mix=players.length>1&&fb.some(b=>!b.bull);return mix?{cx:BX+BW-150,cy:BY+138,r:78}:{cx:BX+BW/2,cy:BY+138,r:86}}
+/* target: centred in solo; in co-op each aiming player has their own target in their own spot (user 2026-12-16), slingshot (sx, sy) at its bottom left */
+function bullGeo(o){if(players.length>1&&o){const i=fb.findIndex(b=>b.bull===o),s=i>=0&&fbSpots()[i];if(s){const r=Math.min(86,s.h/2-6),cx=s.x+s.w/2+22;return{cx,cy:s.y+s.h/2,r,sx:cx-r-46,sy:s.y+s.h-24}}}
+ return{cx:BX+BW/2,cy:BY+138,r:86,sx:BX+BW/2-138,sy:BY+BH-40}}
 /* crosshair path: swings out and back through the centre about every 1.5 s while the direction slowly turns, so each pass crosses at a new angle */
 function bullPos(b,G){const t=b.t,rad=G.r*1.1*Math.abs(Math.sin(b.w*t+b.p))*(.88+.12*Math.sin(1.7*t+b.p)),a=b.th+b.dir*(1.25*t+.6*Math.sin(.9*t));return[G.cx+Math.cos(a)*rad,G.cy+Math.sin(a)*rad]}
 const bullQ=dn=>dn>90?0:dn<=BULL.perfect?25:Math.max(1,Math.round(25*(1-(dn-BULL.perfect)/(90-BULL.perfect))));   /* dn = distance scaled to a 90 px target */
-function bullShoot(b){if(b.shot)return;const G=bullGeo(),[x,y]=bullPos(b,G),dn=Math.hypot(x-G.cx,y-G.cy)*90/G.r;b.shot={x:(x-G.cx)/G.r,y:(y-G.cy)/G.r};b.q=bullQ(dn);b.miss=b.q?0:1;sfxSling()}
+function bullShoot(b){if(b.shot)return;const G=bullGeo(b),[x,y]=bullPos(b,G),dn=Math.hypot(x-G.cx,y-G.cy)*90/G.r;b.shot={x:(x-G.cx)/G.r,y:(y-G.cy)/G.r};b.q=bullQ(dn);b.miss=b.q?0:1;sfxSling()}
 function bullStep(b,dt){if(!b.shot){b.t+=dt;if(b.t>=BULL.time){b.done=1;b.miss=1;b.end=1}}else{b.ft+=dt;if(b.ft>=BULL.hold)b.end=1}}
 function sfxSling(){if(!AC)return;tone(500,T0(),.1,'triangle',.18,1400);noise(T0(),.05,.06,3000)}
 function sfxBullseye(){if(!AC)return;[1568,2093,2637].forEach((f,i)=>tone(f,T0()+i*.06,.18,'square',.07))}
 function starPath(x,y,r){g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r*.45:r;g.lineTo(x+Math.cos(a)*q,y+Math.sin(a)*q)}g.closePath()}
-/* the target, each aiming player's crosshair, the slingshot and the flying star */
-function drawBull(list){const G=bullGeo(),sx=G.cx-G.r-52,sy=BY+BH-40;
+/* each aiming player's own target, crosshair, slingshot and flying star (cs: a smaller crosshair on a corner's smaller target) */
+function drawBull(list){list.forEach(drawBull1)}
+function drawBull1(b){const G=bullGeo(b),sx=G.sx,sy=G.sy,cs=Math.max(.6,Math.min(1,G.r/70)),list=[b];
 g.fillStyle='#222';g.beginPath();g.arc(G.cx,G.cy,G.r,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=3;g.stroke();
 g.globalAlpha=.6;g.lineWidth=2;[.76,.52].forEach(f=>{g.beginPath();g.arc(G.cx,G.cy,G.r*f,0,7);g.stroke()});g.globalAlpha=1;
 g.strokeStyle=PINK;g.lineWidth=3;g.beginPath();g.arc(G.cx,G.cy,G.r*.27,0,7);g.stroke();g.fillStyle=PINK;g.beginPath();g.arc(G.cx,G.cy,Math.max(7,G.r*.1),0,7);g.fill();
@@ -1364,10 +1372,10 @@ if(b.shot){const tx=G.cx+b.shot.x*G.r,ty=G.cy+b.shot.y*G.r,f=Math.min(1,b.ft/BUL
 if(f<1){const x=sx+(tx-sx)*f,y=sy-11+(ty-sy+11)*f-Math.sin(f*Math.PI)*40;g.fillStyle='#ffd23f';starPath(x,y,7);g.fill()}
 else{const e=b.ft-BULL.fly;if(!b.miss){g.globalAlpha=Math.max(0,1-e*2.5);g.strokeStyle='#ffd23f';g.lineWidth=2;g.beginPath();g.arc(tx,ty,8+e*60,0,7);g.stroke();g.globalAlpha=1}
 g.fillStyle='#ffd23f';starPath(tx,ty,8);g.fill();g.strokeStyle=col;g.lineWidth=1.5;g.stroke();
-if(b.q>=25){if(!b.ding){b.ding=1;sfxBullseye()}const s=1+Math.max(0,.3-e)*1.5;txt('BULLSEYE!',G.cx,G.cy-G.r*.45,Math.round(26*s),'#ffd23f','center',0,true)}}}
-else{const[x,y]=bullPos(b,G);g.strokeStyle=col;g.lineWidth=3;g.beginPath();g.arc(x,y,13,0,7);g.stroke();
-g.beginPath();g.moveTo(x-20,y);g.lineTo(x-7,y);g.moveTo(x+7,y);g.lineTo(x+20,y);g.moveTo(x,y-20);g.lineTo(x,y-7);g.moveTo(x,y+7);g.lineTo(x,y+20);g.stroke();
-g.fillStyle=col;g.beginPath();g.arc(x,y,2.5,0,7);g.fill();if(players.length>1)txt('P'+(b.k+1),x+16,y-14,13,col,'left',0,true)}})}
+if(b.q>=25){if(!b.ding){b.ding=1;sfxBullseye()}const s=1+Math.max(0,.3-e)*1.5;txt('BULLSEYE!',G.cx,G.cy-G.r*.45,Math.round(26*s*cs),'#ffd23f','center',0,true)}}}
+else{const[x,y]=bullPos(b,G);g.strokeStyle=col;g.lineWidth=3;g.beginPath();g.arc(x,y,13*cs,0,7);g.stroke();
+g.beginPath();g.moveTo(x-20*cs,y);g.lineTo(x-7*cs,y);g.moveTo(x+7*cs,y);g.lineTo(x+20*cs,y);g.moveTo(x,y-20*cs);g.lineTo(x,y-7*cs);g.moveTo(x,y+7*cs);g.lineTo(x,y+20*cs);g.stroke();
+g.fillStyle=col;g.beginPath();g.arc(x,y,2.5,0,7);g.fill()}})}
 function lineStop(b){const l=b.ls.find(q=>!q.done);if(!l||l.x<0)return;l.done=1;l.q=lineQ(l.x)}   /* a press before the front line has come onto the bar does nothing */
 function linesMove(b,v,dt){b.ls.forEach(l=>{if(!l.done){l.x+=dt*v;if(l.x>=520){l.x=520;l.done=1;l.miss=1}}})}
 const linesDone=b=>b.ls.every(l=>l.done);
@@ -1391,10 +1399,14 @@ function bncGhost(b,x0,sc,y,h){if(b.done)return;const d=b.bd||1;for(let i=4;i>=1
 /* its pink trail behind the line + the swings left (pink squares); x0/y/h = the bar's box, sc = drawn scale */
 function bncDraw(b,x0,y,h,sc,n,small){const x=x0+b.x*sc,L=60*sc,a=Math.max(x0,b.bd<0?x:x-L),z=Math.min(x0+520*sc,b.bd<0?x+L:x);g.fillStyle='rgba(255,95,168,.18)';if(z>a)g.fillRect(a,y+4,z-a,h-8);
 const left=n-(b.sw||0);for(let k=0;k<n;k++){g.fillStyle=k<left?'#ff5fa8':'#333';if(small)g.fillRect(x0+520*sc+8+(k%3)*9,y+h/2-9+Math.floor(k/3)*10,6,6);else g.fillRect(x0+260*sc-((n-1)*22+14)/2+k*22,y+h+20,14,14)}}
-function drawBars(){const bars=fb.filter(b=>!b.bull&&!b.syn),aims=fb.filter(b=>b.bull),syns=fb.filter(b=>b.syn),n=bars.length,bw=aims.length||syns.length?300:520,sc=bw/520,hb=Math.min(52,Math.floor((176-8*(n-1))/Math.max(1,n)));
-/* players aiming with the Twinkle Slinger share the target on the right; the others' bars shrink to the left half (bar logic stays 0-520, drawn scaled) */
-bars.forEach((b,i)=>{const p=players[b.k],y=BY+54+i*(hb+8);g.fillStyle='#222';g.fillRect(BX+40,y,bw,hb);g.strokeStyle=p.col;g.lineWidth=3;g.strokeRect(BX+40,y,bw,hb);g.fillStyle=PINK;{const pw=!b.ls&&bncN(b.k)?18:12;g.fillRect(BX+40+260*sc-pw/2,y,pw,hb)}if(!b.ls&&bncN(b.k))bncDraw(b,BX+40,y,hb,sc,bncN(b.k),1);g.fillStyle='#fff';if(b.ls)b.ls.forEach(l=>{if(l.x<0)return;g.globalAlpha=l.done?.55:1;g.fillRect(BX+40+l.x*sc-4,y-6,8,hb+12)});else{if(bncN(b.k))bncGhost(b,BX+40,sc,y-6,hb+12);g.globalAlpha=b.done?.55:1;g.fillRect(BX+40+b.x*sc-4,y-6,8,hb+12)}g.globalAlpha=1;txt('P'+(b.k+1),BX+8,y+hb/2+6,16,p.col)});
-if(aims.length)drawBull(aims.map(b=>b.bull));if(syns.length)synArea(syns);
+function drawBars(){const n=fb.filter(b=>!b.bull&&!b.syn).length,aims=fb.filter(b=>b.bull),sp=fbSpots();
+/* each player's bar, target or note lanes in their own spot (fbSpots), outlined in their color with their P number in its top left (bar logic stays 0-520, drawn scaled) */
+fb.forEach((b,i)=>{const s=sp[i],p=players[b.k];if(!s)return;g.globalAlpha=.55;g.strokeStyle=p.col;g.lineWidth=2;g.strokeRect(s.x,s.y,s.w,s.h);g.globalAlpha=1;txt('P'+(b.k+1),s.x+6,s.y+17,14,p.col,'left',0,true);
+ g.save();g.beginPath();g.rect(s.x+1,s.y+1,s.w-2,s.h-2);g.clip();   /* nothing spills into another player's spot (a falling note's stem, the star's arc) */
+ if(b.syn){const P=synSpot(s);synDraw(b.syn,P.x,P.w,null,P.top,P.ky,P.gs);g.restore();return}
+ if(b.bull){drawBull1(b.bull);g.restore();return}
+ const bn=!b.ls&&bncN(b.k),x0=s.x+30,bw=s.w-30-(bn?36:10),sc=bw/520,hb=Math.min(52,s.h-36),y=s.y+(s.h-hb)/2+4;
+ g.fillStyle='#222';g.fillRect(x0,y,bw,hb);g.strokeStyle=p.col;g.lineWidth=3;g.strokeRect(x0,y,bw,hb);g.fillStyle=PINK;{const pw=bn?18:12;g.fillRect(x0+260*sc-pw/2,y,pw,hb)}if(bn)bncDraw(b,x0,y,hb,sc,bn,1);g.fillStyle='#fff';if(b.ls)b.ls.forEach(l=>{if(l.x<0)return;g.globalAlpha=l.done?.55:1;g.fillRect(x0+l.x*sc-4,y-6,8,hb+12)});else{if(bn)bncGhost(b,x0,sc,y-6,hb+12);g.globalAlpha=b.done?.55:1;g.fillRect(x0+b.x*sc-4,y-6,8,hb+12)}g.globalAlpha=1;g.restore()});
 txt(n?'Press your confirm key near the center!':aims.length?'Shoot when your crosshair is over the center!':'Press your arrows as the notes land!',BX+BW/2,BY+30,16,'#fff','center')}
 let curFl='',flLast=-1,flRep=0;
 const LOWFL=[["* Prism's smile is flickering.","* Prism's glow is fading.","* Prism is out of breath, but still swaying."],["* Pulsar is sputtering.","* Pulsar's lights are flickering.","* Pulsar's beat is starting to skip."],["* Maw is wheezing, one eye half shut.","* Maw's teeth are chattering.","* Maw is wobbling, but won't fall."],["* The Soulcerer's light flickers.","* Cracks spread across the armor.","* The statue trembles, but holds."],["* Racer's engine is sputtering.","* Black smoke pours from Racer's pipes.","* Racer's paint is cracking all over."],["* Tanga's leaves are falling.","* Tanga's twirls are getting wobbly.","* Cracks run down Tanga's bark."],["* $lug Thug's shades are cracked.","* $lug Thug is drying out.","* $lug Thug's antennae droop."],["* Neutlin's cloak is coming apart at the seams.","* Neutlin's eyes keep drooping, but they stay hidden.","* Neutlin sniffles under the hood."],["* Pancy's halo flickers and cracks.","* Pancy's wings are losing feathers.","* Pancy's aim is getting shaky."],["* Darius and Kipto are both out of breath.","* Darius is holding on tighter.","* Kipto's whiskers droop."],["* Tourette Turret's sp-sp-speaker is crrrackling.","* Sparks fly from its s-s-side vent. BZZT!","* Its tr-tr-treads keep sl-sl-slipping."],["* The Pretender's paint is flaking off.","* The Pretender is sweating under his mask.","* The Pretender keeps glancing at the exit."],["* Cracks race along the Soulcerer's corners.","* Its armor rattles with every beat.","* The crown's jewel flickers, dim."]];
@@ -1601,7 +1613,7 @@ function endAtk(miss){let d=0,q=0;if(!miss){q=atk.bull?atk.bull.q:Math.max(2,Mat
 atkFx(d>0?[{k:0,d,q,e:grpCur()}]:[],d,miss?'* Miss...':d>0?'* '+d+' damage!':storyDodgeMsg()/* a Speed enemy dodged */)}
 function doSub(){
 if(players.length>1){coSub();return}
-if(mi==1){if(subI==0)showMsg(BO.chk,startDodge);else if(bi){const A0=ACTS[bi][subI-1],a=slugAct(A0,A0.m),go=a.kill?()=>GRP?(bhp=0,grpDone(startDodge)):win(0):startDodge;if(GRP)GRP.actK=GRP.cur;hapT=a.fx=='salt'||((bi==3||bi==12)&&!(a.m>0))?[]:[a.t,a.t2];angT=(bi==3||bi==12)&&a.adj>0?[a.t,a.t2]:[]/* Soulcerer's Mock: angry visor */;spare=Math.max(0,Math.min(100,spare+chm(0,a.m)))/* Charm Trinket */;if(a.adj)dmgAdj=a.adj;if(a.gr)greenTooth=1;showMsg(a.t,a.t2?()=>showMsg(a.t2,go):go)}
+if(mi==1){if(subI==0)showMsg(BO.chk,startDodge);else if(bi){const A0=ACTS[bi][subI-1],a=slugAct(A0,A0.m),go=a.kill?()=>GRP?(bhp=0,grpDone(startDodge)):win(0):a.flee&&GRP?()=>grpDone(startDodge)/* a rat ran off (smiley.js) */:startDodge;if(GRP)GRP.actK=GRP.cur;hapT=a.fx=='salt'||((bi==3||bi==12)&&!(a.m>0))?[]:[a.t,a.t2];angT=(bi==3||bi==12)&&a.adj>0?[a.t,a.t2]:[]/* Soulcerer's Mock: angry visor */;spare=Math.max(0,Math.min(100,spare+chm(0,a.m)))/* Charm Trinket */;if(a.adj)dmgAdj=a.adj;if(a.gr)greenTooth=1;showMsg(a.t,a.t2?()=>showMsg(a.t2,go):go)}
 else if(subI==1){spare=Math.min(100,spare+chm(0,BO.act));hapT=['* You dance! Prism sways.'];showMsg('* You dance! Prism sways.',startDodge)}else{spare=Math.min(100,spare+chm(0,BO.hum||BO.act/2));players.forEach(p=>{if(!p.down)p.hp=Math.min(p.max,p.hp+4)});hapT=['* You hum along. Prism starts to feel a little better.'];showMsg('* You hum along. Prism starts to feel a little better.',startDodge)}}
 else if(mi==2&&storyFighting()){const dead=typeof storyItemDead=='function'&&storyItemDead(subI);if(dead)showMsg(dead,toMenu);/* an empty gadget: the turn isn't spent */else showMsg(storyUseSolo(subI),startDodge)}/* story: food or gear from the shared items */
 else if(mi==2){items--;const rev=players.some(p=>p.down&&!p.gone),low=rev||players.some(p=>!p.gone&&p.hp<p.max-12);players.forEach(p=>{if(p.gone)return;if(p.down){p.down=0;p.hp=Math.min(p.max,8)}else p.hp=Math.min(p.max,p.hp+12)});sfxPie(rev);showMsg('* You ate the Pink Pie.\n* It tastes a little... Corrupted?\n* '+(low?'You recovered 12 HP.':'Your HP was maxed out.')+(rev?'\n* Fallen allies get up!':''),startDodge)}
@@ -1825,7 +1837,7 @@ else if(h.t=='b'&&Math.hypot(h.x-p.x,h.y-p.y)<h.r+6)hurt(p)}}
 for(const p of players)if(p.down&&!p.gone){const o=players.find(q=>q!==p&&!q.down&&Math.hypot(q.x-p.x,q.y-p.y)<36);
 if(o){p.rev+=dt;if(p.rev>=5){p.down=0;p.hp=10;p.inv=1.5;sfxUp()}}else p.rev=Math.max(0,p.rev-dt)}
 if(players.every(p=>p.down)){if(storyFighting())storyLost()/* 30%: an item is stolen */;loseInit(lastDn);S='lose';stopMusic();return}
-if(bt>=tb+turnLen()){hz=[];turn++;curFl=GRP?grpFl():pickFl();if(slugCaught>0)curFl='* You caught '+slugCaught+' BC!';slugCaught=0;slugMad=0;if(tangaNoPom)tangaPomsReturn();tangaNoPom=0;if(bi==12&&sqDuel){sqDuel=0;if(!sqHit){spare=Math.min(100,spare+35);curFl='* You took no hits.\n* The Soulcerer bows its crown in respect.'}}   /* Challenge won: +35 mercy */const bk=storyFighting()?storyTurnEnd():[];/* story: poison damage + "Your X broke..." boxes come before the boss's line; poison can finish the boss */const showBk=l=>l.length?showMsg(l[0],()=>showBk(l.slice(1))):grpDone(toMenu);showBk(bk)}}   /* $lug Thug's lucky coins */
+if(bt>=tb+turnLen()){hz=[];turn++;curFl=GRP?grpFl():pickFl();if(slugCaught>0)curFl='* You caught '+slugCaught+' BC!';slugCaught=0;slugMad=0;if(tangaNoPom)tangaPomsReturn();tangaNoPom=0;if(bi==12&&sqDuel){sqDuel=0;if(!sqHit){spare=Math.min(100,spare+35);curFl='* You took no hits.\n* The Soulcerer bows its crown in respect.'}}   /* Challenge won: +35 mercy */const bk=[...(GRP&&GRP.msgs?GRP.msgs.splice(0):[])/* a rat's theft this turn (smiley.js) */,...(storyFighting()?storyTurnEnd():[])];/* story: poison damage + "Your X broke..." boxes come before the boss's line; poison can finish the boss */const showBk=l=>l.length?showMsg(l[0],()=>showBk(l.slice(1))):grpDone(toMenu);showBk(bk)}}   /* $lug Thug's lucky coins */
 /* ---------- drawing ---------- */
 function txt(s,x,y,sz,col,al,mx,raw){s=raw?String(s):lx(s);al=al||'left';const f=n=>'bold '+n+'px monospace'+(FONTS[SET.lang]?','+FONTS[SET.lang]:'')+',sans-serif';g.font=f(sz);g.fillStyle=col||'#fff';g.textAlign=al;const mw=mx||(al=='center'?2*Math.min(x,W-x)-24:al=='right'?x-12:W-x-12),w=g.measureText(s).width;if(w>mw&&mw>40)g.font=f(sz*mw/w);g.fillText(s,x,y)}
 function lines(t,x,y,sz,col){t.split('\n').forEach((l,i)=>txt(l,x,y+i*34,sz,col))}
@@ -3087,10 +3099,10 @@ else{g.fillStyle=PINK;g.beginPath();g.arc(h.x,h.y,h.r,0,6.29);g.fill();g.fillSty
 if(dodge)for(const p of players){for(const t of p.tr){g.globalAlpha=t.a*.6;g.fillStyle=p.col;shp(t.x,t.y,8,p.i);g.fill()}g.globalAlpha=1;
 if(p.gone){}else if(p.down){g.globalAlpha=.5;g.strokeStyle=p.col;g.lineWidth=2;g.setLineDash([4,3]);shp(p.x,p.y,8,p.i);g.stroke();g.setLineDash([]);g.globalAlpha=1;
 if(p.rev>0){g.strokeStyle='#7dff3d';g.lineWidth=4;g.beginPath();g.arc(p.x,p.y,18,-1.57,-1.57+6.28*p.rev/5);g.stroke()}else if(dodge)txt('REVIVE',p.x,p.y-18,11,'#fff','center')}
-else{const hitF=performance.now()-(p.hit||0)<200;g.globalAlpha=p.inv>0&&p.dash<=0&&!hitF?(SET.reduceFlash?.55:Math.floor(p.inv*20)%2?.3:1):1;soul(p.x,p.y,hitF?PINK:p.col,p.i,p.dash>0);g.globalAlpha=1;
+else{const hitF=performance.now()-(p.hit||0)<200;g.globalAlpha=p.inv>0&&p.dash<=0&&!hitF?(SET.reduceFlash?.55:Math.floor(p.inv*20)%2?.3:1):1;soul(p.x,p.y,hitF?PINK:p.col,p.i,p.dash>0);if(p.muck>0){g.fillStyle=MUCK_COL;[[-4,-2,3],[3,1,3],[-1,4,2],[4,-4,2]].forEach(([dx,dy,r])=>{g.beginPath();g.arc(p.x+dx,p.y+dy,r*.8,0,7);g.fill()})}/* Mucky: mud specks */g.globalAlpha=1;
 if(p.dcd>0&&dodge){g.strokeStyle='rgba(255,255,255,.4)';g.lineWidth=2;g.beginPath();g.arc(p.x,p.y,15,-1.57,-1.57+6.28*(1-p.dcd/.6));g.stroke()}
 if(players.length>1)txt('P'+(p.i+1),p.x,p.y-14,11,p.col,'center')}}
-{const tp=players.length>1&&(S=='menu'||S=='tgt'||S=='sub'||S=='ptg')?pk:-1;players.forEach((p,i)=>{const n=players.length;if(n<3){const x=i?BX+BW-250:BX;if(i==tp){g.strokeStyle=p.col;g.lineWidth=3;g.strokeRect(x-8,452,258,p.sp!=null?54:40)}txt('P'+(i+1),x,478,18,p.col);txt('HP',x+40,478,14,'#fff');g.fillStyle='#600';g.fillRect(x+66,462,100,18);g.fillStyle=p.col;g.fillRect(x+66,462,100*p.hp/p.max,18);txt(p.gone?'LEFT':p.hp+' / '+p.max,x+176,478,16,'#fff');if(p.sp!=null&&!p.gone)spBar(p,x+66,486,100,8,x+40,x+176,12);if(p.pois>0&&!p.gone)txt('POISONED '+p.pois,x+66,508,11,PKC)}else{const cw=W/n,x=i*cw+(cw-170)/2+8;if(i==tp){g.strokeStyle=p.col;g.lineWidth=3;g.strokeRect(x-8,452,170,p.sp!=null?54:40)}txt('P'+(i+1),x,478,16,p.col);txt('HP',x+30,478,11,'#fff');g.fillStyle='#600';g.fillRect(x+48,464,60,14);g.fillStyle=p.col;g.fillRect(x+48,464,60*p.hp/p.max,14);txt(p.gone?'LEFT':p.hp+'/'+p.max,x+114,478,13,'#fff');if(p.sp!=null&&!p.gone)spBar(p,x+48,483,60,7,x+30,x+114,11);if(p.pois>0&&!p.gone)txt('POISONED '+p.pois,x+48,504,10,PKC)}})}
+{const tp=players.length>1&&(S=='menu'||S=='tgt'||S=='sub'||S=='ptg')?pk:-1;players.forEach((p,i)=>{const n=players.length;if(n<3){const x=i?BX+BW-250:BX;if(i==tp){g.strokeStyle=p.col;g.lineWidth=3;g.strokeRect(x-8,452,258,p.sp!=null?54:40)}txt('P'+(i+1),x,478,18,p.col);txt('HP',x+40,478,14,'#fff');g.fillStyle='#600';g.fillRect(x+66,462,100,18);g.fillStyle=p.col;g.fillRect(x+66,462,100*p.hp/p.max,18);txt(p.gone?'LEFT':p.hp+' / '+p.max,x+176,478,16,'#fff');if(p.sp!=null&&!p.gone)spBar(p,x+66,486,100,8,x+40,x+176,12);if(p.pois>0&&!p.gone)txt('POISONED '+p.pois,x+66,508,11,PKC);if(p.muck>0&&!p.gone)txt('MUCKY '+p.muck,x+66+(p.pois>0?92:0),508,11,MUCK_COL)}else{const cw=W/n,x=i*cw+(cw-170)/2+8;if(i==tp){g.strokeStyle=p.col;g.lineWidth=3;g.strokeRect(x-8,452,170,p.sp!=null?54:40)}txt('P'+(i+1),x,478,16,p.col);txt('HP',x+30,478,11,'#fff');g.fillStyle='#600';g.fillRect(x+48,464,60,14);g.fillStyle=p.col;g.fillRect(x+48,464,60*p.hp/p.max,14);txt(p.gone?'LEFT':p.hp+'/'+p.max,x+114,478,13,'#fff');if(p.sp!=null&&!p.gone)spBar(p,x+48,483,60,7,x+30,x+114,11);if(p.pois>0&&!p.gone)txt('POISONED '+p.pois,x+48,504,10,PKC);if(p.muck>0&&!p.gone)txt('MUCKY '+p.muck,x+48,p.pois>0?517:504,10,MUCK_COL)}})}
 g.globalAlpha=dodge?.45:1;const tutL=typeof storyTutLesson=='function'?storyTutLesson():-1;['FIGHT','ACT','ITEM','MERCY'].forEach((s,i)=>{const x=BX+i*150,on=S=='menu'&&mi==i,c=on?'#ff0':(S=='win'&&i==3&&wsp?'#ff0':tutL>=0&&(i!=tutL||S=='dodge')&&S!='win'?'#555':'#ff9d00');/* tutorial: the buttons not being taught are greyed out (all of them while dodging) */g.strokeStyle=c;g.lineWidth=3;g.strokeRect(x,525,140,44);txt(s,x+70,555,22,c,'center');if(on)mSoul(x+22,547)});g.globalAlpha=1;
 if(net.role&&net.ok)txt(lx('ONLINE  you = P'+(net.me+1))+(players.length>1&&(S=='menu'||S=='tgt'||S=='sub'||S=='ptg')?'  -  '+(pk==net.me?lx('YOUR TURN'):lx('P'+(pk+1)+' is choosing')):''),W-12,595,12,'#888','right',0,1);
 if(BO){if(GRP)grpHud();else{g.font='bold 18px monospace';const tw=g.measureText(lx(BO.n)+' ('+lx(BO.d)+')').width,ns=tw>180?18*180/tw:18;/* long names (Star Soulcerer) shrink so they don't run into the HP bar */

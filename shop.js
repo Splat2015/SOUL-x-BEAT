@@ -63,6 +63,7 @@ const LUCIA = {
   sold: "* Ooh, this'll do nicely. Here's your Relics.",
   refuse: "* Ugh, I don't want that. Try the cube-head fellow.",
   noRat: "* A rat? I'm not buying that, dearie. Though... it might make a good friend for my cat.",   // selling her the Tame Rat (2026-12-05)
+  noGadget: "* A gadget? That's a tinkerer's toy, dearie, not a witch's.",   // selling her a gadget (the Metronomes; user's pick 2026-12-16)
   bye: "* Off you go. Don't step on any cracks.",
 };
 const isLucia = () => ST.scr == 'shop2';
@@ -144,7 +145,7 @@ function luciaPick() {
   const P = ST.shop, s = cur(), r = shopRows(P.cat)[P.li], nope = () => AC && tone(160, T0(), .18, 'square', .12, 90);
   if (!r) return;
   if (P.cat == 'SELL') {
-    if (r.no) { nope(); shopSay(baseId(r.id) == 'rat' ? LUCIA.noRat : LUCIA.refuse); return; }
+    if (r.no) { nope(); shopSay(baseId(r.id) == 'rat' ? LUCIA.noRat : ITEMS[baseId(r.id)].type == 'gadget' ? LUCIA.noGadget : LUCIA.refuse); return; }
     askYesNo('', ['Sell ' + (/^The /.test(r.name) ? '' : 'the ') + r.name,'for ' + r.price + ' SR?'], () => {
       s.items.splice(P.li, 1); s.relics += r.price;
       storySave(); shopCoin(); shopSay(LUCIA.sold);
@@ -205,7 +206,7 @@ const SHOP_BOXES = { box1: { name: 'Storage Box I', n: 1 }, box2: { name: 'Stora
 /* selling: half of what the item costs to buy (shop or stand price); items nobody sells go for 5 BC */
 const BUY_PRICE = { pcandy: 12, ppie: 15, ndagger: 15, rvisor: 15, tslinger: 65, slap: 30, bbonnet: 35, wcloak: 60, smelon: 18, jerky: 24, synth: 95, nwind: 95, ssoda: 30, pwedge: 38 };
 const SELL_DEFAULT = 5;
-/* Daniel won't buy potions or Skill Trinkets (he knows someone who would, but won't say who) */
+/* Daniel won't buy potions or Skill Trinkets (he knows someone who would, but won't say who), or gadgets (his own noGadget line) */
 const noSell = e => ITEMS[e].type == 'potion' || ITEMS[e].type == 'trinket' || ITEMS[e].type == 'gadget';   // (gadgets too: one of a kind, 2026-12-07)
 /* items he doesn't stock but pays a set price for (The Axel: 60 BC, user's pick 2026-12-04) */
 const SELL_FIXED = { axel: 60 };
@@ -267,6 +268,10 @@ const DANIEL = {
     "* S-sorry. I can't take potions or trinkets.",
     '* There\'s a gal who might, but... I\'m not telling you where she is.',
     '* Not after what you did.',
+  ],
+  genoNoGadget: [   // SELL on a gadget on the genocide route (user's pick 2026-12-16)
+    "* N-not that. I can't take that.",
+    '* Just keep it. Please.',
   ],
   genoTopics: [   // the same 3 topics on the genocide route: he's scared of you (on this route you've always met The Pretender)
     { n: 'YOURSELF', pages: [
@@ -363,6 +368,10 @@ const DANIEL = {
     "* I know a gal who'd gladly take 'em off your hands, though.",
     '* Who? ...Not telling.',
   ],
+  noGadget: [   // SELL on a gadget (the Metronomes): his own line, Lucia doesn't take them either (user's pick 2026-12-16)
+    '* A gadget? Not my thing, pal.',
+    "* Gadgets go to whoever fixes 'em, not to me.",
+  ],
 };
 
 /* ---------- state ---------- */
@@ -429,7 +438,7 @@ function shopPick() {
   if (!r) return;
   if (P.cat == 'SELL') {
     if (baseId(r.id) == 'rat') { AC && tone(160, T0(), .18, 'square', .12, 90); shopSay(DANIEL.noRat); return; }   // the Tame Rat: refused, stays in the list
-    if (r.no) { AC && tone(160, T0(), .18, 'square', .12, 90); shopTalk(danLine('noSell'), () => { P.mode = 'list'; shopSay(squareGeno(s) ? DANIEL.genoSellCat : DANIEL.cat.SELL); }); return; }   // kindly refused, then back in the list on the same item
+    if (r.no) { AC && tone(160, T0(), .18, 'square', .12, 90); shopTalk(danLine(ITEMS[baseId(r.id)].type == 'gadget' ? 'noGadget' : 'noSell'), () => { P.mode = 'list'; shopSay(squareGeno(s) ? DANIEL.genoSellCat : DANIEL.cat.SELL); }); return; }   // kindly refused, then back in the list on the same item
     askYesNo('', ['Sell ' + (/^The /.test(r.name) ? '' : 'the ') + r.name,'for ' + r.price + ' BC?'], () => {
       const k = P.li, e = s.items[k], tr = trinketOf(e);
       s.items.splice(k, 1);
