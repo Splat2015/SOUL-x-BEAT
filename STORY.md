@@ -64,14 +64,14 @@ The corrupted Star statue is **not** the final boss. It is Village 1's own boss.
 
 ### Villages 2–5
 
-Each village has **9 mini bosses**, followed by **that village's Soulcerer statue boss**.
+Each village has **8 mini bosses**, followed by **that village's Soulcerer statue boss**.
 
 | Village | Mini bosses | Village boss |
 |---|---|---|
-| 2 | 9 (TBD) | Square Soulcerer |
-| 3 | 9 (TBD) | Triangle Soulcerer |
-| 4 | 9 (TBD) | Pentagon Soulcerer |
-| 5 | 9 (TBD) | Circle Soulcerer |
+| 2 | 8 (TBD) | Square Soulcerer |
+| 3 | 8 (TBD) | Triangle Soulcerer |
+| 4 | 8 (TBD) | Pentagon Soulcerer |
+| 5 | 8 (TBD) | Circle Soulcerer |
 
 ### Final Boss
 
