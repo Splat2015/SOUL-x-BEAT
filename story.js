@@ -253,6 +253,7 @@ const ITEMS_RAW = {
   cheese: { name: 'Cheese', type: 'food', heal: 4, sp: 0, info: "A wedge of pungent cheese.\n* Rats can't resist it.", eat: "* It's sharp and a little smelly." },
   /* a sewer rat tamed with Cheese: just lives in your bag (USE = a squeak); give it to Lucia's cat. Nobody buys it. */
   rat: { name: 'Tame Rat', type: 'pet', info: 'A small gray rat, tamed with cheese.\n* It naps in your bag.' },
+  drat: { name: 'Dead Rat', type: 'dead', info: "Cold and stiff.\n* It isn't sleeping." },   // genocide route only (sewer.js, user 2026-12-18)
   bshades: { name: "Boomin' Shades", type: 'armor', def: 10, dur: 35, info: 'These killer glasses make you look like a badass.' },   // Daxter fixes up the Shattered Shades (user 2026-12-06)
   sshades: { name: 'Shattered Shades', type: 'armor', def: 3, dur: 30, info: "Cracked and blurry. You can hardly see out of these things." },   // left behind by $lug Thug (killed 3 times)
   /* Gadgets (user 2026-12-07): used from the battle ITEM menu but never used up; each use spends a charge (stored like DUR:
@@ -908,6 +909,7 @@ function storyReturn() {
     else if (S == 'lexit' && ST.fightItems) restoreFightSnap();   // game over: items and equipment back to what they were
     ST.fightItems = null;
     const id = ST.fight.sewer;
+    if ((S == 'win' || S == 'flee') && typeof ratCorpseSave == 'function') ratCorpseSave(id);   // genocide route: rats killed here lie in the room (sewer.js)
     ST.fight = null; GRP = null; ST.cut = null;
     sewerBack(id, res);
     return true;
@@ -1366,6 +1368,7 @@ function useItem(k) {
   if (ITEMS[id].type == 'trinket') { trinketTarget(k); return; }   // APPLY IT TO? (outside battle only: trinkets never show in the battle ITEM menu)
   if (ITEMS[id].type == 'gadget') { AC && sfxSel(); hubSay(ITEMS[id].broken ? "* It's jammed. It won't budge.\n* Maybe someone could fix it?" : '* You can only use it in battle.'); return; }   // the Metronome: battles only
   if (ITEMS[id].type == 'pet') { AC && sfxSel(); hubSay(['* The rat squeaks at you.\n* It goes back to napping.']); return; }   // the Tame Rat: not used up
+  if (ITEMS[id].type == 'dead') { AC && sfxSel(); hubSay(["* It doesn't move. It never will."]); return; }   // the Dead Rat: not used up
   if (ITEMS[id].type == 'potion') { if (s.np == 1) drinkItem(k, 0); else { ST.who = { k, sel: 0, act: 'drink' }; AC && sfxSel(); } return; }
   if (!food && !slotOf(id)) { storyErr("That can't be used here."); return; }
   if (s.np == 1) (food ? eatItem : equipItem)(k, 0);
@@ -1446,6 +1449,7 @@ const DAX = {
   out: "* Uh-oh... I'm all out of tools!\n* Sorry, friend. Nothing left to fix with!",
   shades: ['* Whoa! These shades are TOTALLY busted!', '* Gimme a sec...', '* BOOM! Now THESE are some killer shades!', "* You got the Boomin' Shades!"],
   metro: ["* Ooh, a metronome! Its arm's all\n  jammed up, but I got this!", '* The Jammed Metronome is ticking again!'],   // (approved 2026-12-07)
+  drat: ['* Uh... is that a rat?', '* Why are you bringing me a dead rat?\n* Are you... okay?', "* I fix stuff, friend. I can't fix\n  something that's dead."],   // the Dead Rat: free, no repair used, you keep it (approved 2026-12-18)
 };
 /* the Metronome (user 2026-12-07): fixing the Jammed one costs DAX_METRO BC; recharging costs DAX_CHARGE BC per missing charge. Both use a repair. */
 const DAX_METRO = 35, DAX_CHARGE = 5;
@@ -1459,13 +1463,15 @@ function openRepair() {
 }
 function repairList() {
   const s = cur(), rows = [];
-  const fix = e => e && (slotOf(e) || isGadget(e)) && (DAX_UP[baseId(e)] || durOf(e) < ITEMS[e].dur);
+  const fix = e => e && (baseId(e) == 'drat' || ((slotOf(e) || isGadget(e)) && (DAX_UP[baseId(e)] || durOf(e) < ITEMS[e].dur)));
   s.players.forEach((p, pi) => ['weapon', 'armor'].forEach(sl => { if (fix(p[sl])) rows.push({ pi, sl }); }));
   s.items.forEach((e, j) => { if (fix(e)) rows.push({ j }); });
   if (!rows.length) { hubSay(DAX.none); return; }
   const gear = r => r.j != null ? s.items[r.j] : s.players[r.pi][r.sl];
   const label = r => {
-    const e = gear(r), b = baseId(e), nm = ITEMS[e].name + (b == 'sshades' ? '  UPGRADE' : b == 'jmetro' ? '  FIX' : '  ' + durOf(e) + '/' + ITEMS[e].dur);
+    const e = gear(r), b = baseId(e);
+    if (b == 'drat') return 'DEAD RAT  FIX - 0 BC';
+    const nm = ITEMS[e].name + (b == 'sshades' ? '  UPGRADE' : b == 'jmetro' ? '  FIX' : '  ' + durOf(e) + '/' + ITEMS[e].dur);
     return (r.j != null ? '' : (s.np > 1 ? 'P' + (r.pi + 1) + ' ' : '') + (r.sl == 'weapon' ? 'WEAPON: ' : 'ARMOR: ')) + nm + '  - ' + daxCost(e) + ' BC';
   };
   ST.panel = 'lst';
@@ -1473,8 +1479,10 @@ function repairList() {
     title: 'FIX WHAT?  (' + (DAX_MAX - (s.dax || 0)) + ' LEFT)', i: 0, cancel: true, back: null,
     rows: rows.map(label),
     pick(i) {
-      const r = rows[i], e = gear(r), b = baseId(e), sh = b == 'sshades', cost = daxCost(e);
+      const r = rows[i], e = gear(r), b = baseId(e);
       ST.lst = null; ST.panel = null;
+      if (b == 'drat') { hubSay(DAX.drat); return; }   // he hands it back: no coins, no repair used
+      const sh = b == 'sshades', cost = daxCost(e);
       if (s.coins < cost) { AC && tone(160, T0(), .18, 'square', .12, 90); hubSay(DAX.broke); return; }
       const verb = sh ? 'Upgrade the ' : b == 'jmetro' ? 'Fix the ' : isGadget(e) ? 'Recharge the ' : 'Repair the ';
       askYesNo('', [verb + ITEMS[e].name.replace(/^The /, ''), 'for ' + cost + ' BC?'], () => {

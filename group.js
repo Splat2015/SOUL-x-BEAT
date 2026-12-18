@@ -86,7 +86,8 @@ function grpDone(next) {
   if (!GRP) { if (bhp <= 0) win(0); else next(); return; }
   grpSave();
   const now = performance.now();
-  GRP.es.forEach(e => { if (!e.out && e.hp <= 0) { e.out = 'k'; e.outT = now; } });
+  GRP.es.forEach(e => { if (!e.out && e.hp <= 0) { e.out = 'k'; e.outT = now;
+    e.corpse = !!(BOSSES[e.bi].rat && typeof squareGeno == 'function' && squareGeno(cur())); } });   // a rat on the genocide route: no fade, it lies there bleeding (smiley.js ratDraw, user 2026-12-18)
   const al = grpAlive();
   if (!al.length) { GRP.lastSp = 0; win(0); return; }
   if (GRP.es[GRP.cur].out) grpUse(al[0].k);
@@ -124,9 +125,16 @@ function grpGen() {
 function grpFl() {
   const c = GRP.cur, al = grpAlive();
   if (!al.length) return '';
-  /* the Dumb Smiley's rats (smiley.js): while you carry Cheese, the hint (the first turn for sure, then half the time) */
-  const rats = al.filter(e => BOSSES[e.bi].rat);
-  if (rats.length && ratCheese() && (!GRP.chHint || Math.random() < .5)) { GRP.chHint = 1; return rats.length > 1 ? "* The rats sniff the air.\n* They're eyeing your Cheese." : "* The rat sniffs the air.\n* It's eyeing your Cheese."; }
+  /* the Dumb Smiley's fight (user 2026-12-18): these extra lines are just more lines in the random pick, each as likely as any one
+     of the others: the Cheese hint (live rats, you carry Cheese) and the Dumb Smiley laughing at dead rats (genocide route) */
+  const extra = [], rats = al.filter(e => BOSSES[e.bi].rat), dead = GRP.es.filter(e => e.out == 'k' && e.corpse).length;
+  if (rats.length && ratCheese()) extra.push(rats.length > 1 ? "* The rats sniff the air.\n* They're eyeing your Cheese." : "* The rat sniffs the air.\n* It's eyeing your Cheese.");
+  if (dead && al.some(e => e.bi == SMD_BI)) extra.push(dead > 1 ? "* The Dumb Smiley chuckles at the Rats' silly positions.\n* It thinks they're being dramatic." : "* The Dumb Smiley chuckles at the Rat's silly position.\n* It thinks it's being dramatic.");
+  if (extra.length) {
+    const others = (GRP.def.fl || []).length + al.reduce((n, e) => n + (BOSSES[e.bi].fl || []).length, 0);
+    const i = Math.floor(Math.random() * (others + extra.length));
+    if (i < extra.length) return extra[i];
+  }
   if (GRP.def.fl && Math.random() < .35) return GRP.def.fl[Math.floor(Math.random() * GRP.def.fl.length)];   // the group's own lines now and then
   grpUse(al[Math.floor(Math.random() * al.length)].k);
   GRP.flOn = 1; const t = pickFl(); GRP.flOn = 0;
@@ -156,7 +164,7 @@ function grpDraw(pu) {
   const c = GRP.cur, now = performance.now(), RF = SET.reduceFlash;
   GRP.es.forEach(e => {
     let a = 1, dy = 0, pure = 0;
-    if (e.out == 'k') { const u = (now - e.outT) / 1000 / GRP_KILL_T; if (u >= 1) return; a = 1 - u; dy = u * 10; }
+    if (e.out == 'k' && !e.corpse) { const u = (now - e.outT) / 1000 / GRP_KILL_T; if (u >= 1) return; a = 1 - u; dy = u * 10; }
     if (e.out == 's') { const u = (now - e.outT) / 1000 / GRP_SPARE_T; if (u >= 1) return; pure = 1; a = u < .4 ? 1 : 1 - (u - .4) / .6; dy = -u * 16; }
     grpUse(e.k);
     const hurt = bhurt > 0 && GRP.hitK == e.k && !e.out, happy = !e.out && S == 'msg' && hapT.includes(TXT) && GRP.actK == e.k;

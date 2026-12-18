@@ -65,6 +65,7 @@ const LUCIA = {
   noRat: "* A rat? I'm not buying that, dearie. Though... it might make a good friend for my cat.",   // selling her the Tame Rat (2026-12-05)
   noGadget: "* A gadget? That's a tinkerer's toy, dearie, not a witch's.",   // selling her a gadget (the Metronomes; user's pick 2026-12-16)
   bye: "* Off you go. Don't step on any cracks.",
+  noDead: "* Ugh, a dead rat? I don't deal in corpses, dearie. Put it away.",   // selling her the Dead Rat (approved 2026-12-18)
 };
 const isLucia = () => ST.scr == 'shop2';
 function enterShop2() {
@@ -111,7 +112,11 @@ function catPick() {
       if (i >= snacks.length) { catSay(['* The cat looks disappointed.']); return; }
       const [id, pages] = snacks[i];
       askYesNo('', ['Give it your ' + ITEMS[id].name + '?'], () => {
-        if (P.want && id != P.want) { AC && tone(160, T0(), .18, 'square', .12, 90); catSay(['* The cat sniffs the ' + ITEMS[id].name + '...\n* ...and turns its nose up.']); return; }   // picky: not what it's dreaming of; it keeps dreaming, you keep the item
+        if (P.want && (id == 'drat' ? 'rat' : id) != P.want) { AC && tone(160, T0(), .18, 'square', .12, 90); catSay(['* The cat sniffs the ' + ITEMS[id].name + '...\n* ...and turns its nose up.']); return; }   // picky: not what it's dreaming of; it keeps dreaming, you keep the item
+        if (id == 'drat') {   // the Dead Rat (genocide route, 2026-12-18): it eats it, shaken and sad; no purr, no gift, no rat friend
+          s.items.splice(s.items.findIndex(e => baseId(e) == id), 1); P.sad = 1; P.think = 0; storySave();
+          catSay(pages); P.shockPages = P.pages; return;   // these pages (and only these) show the shocked face
+        }
         s.items.splice(s.items.findIndex(e => baseId(e) == id), 1); s.seen.catfed = 1; P.happy = 1; P.think = 0; P.fed = id;   // fed: what it ate decides what the rat friend does (cuddle / share the cheese / watch the milk)
         const share = id == 'cheese' && s.seen.catrat, rat2 = id == 'rat' && s.seen.catrat;   // it already has its rat friend: they share the Cheese / a second rat runs off
         if (id == 'rat') s.seen.catrat = 1;   // from now on the rat sits next to the cat
@@ -123,6 +128,7 @@ function catPick() {
     catSay(['* The cat is dreaming about a snack.'], () => offer(0));
     return;
   }
+  if (P.sad) { catSay(['* The cat is staring at the floor.']); return; }   // it ate a Dead Rat this visit
   if (P.happy) { catSay(['* The cat is purring contentedly.\n* It looks very pleased with you.']); return; }   // fed this visit: just this line (user's pick)
   catSay([CAT_FLAVOR[Math.floor(Math.random() * CAT_FLAVOR.length)]]);
 }
@@ -131,6 +137,7 @@ const CAT_SNACKS = [
   ['milk', ['* The cat laps up the Milk happily.\n* It purrs loudly.']],
   ['cheese', ['* The cat nibbles the Cheese.\n* It purrs loudly.']],
   ['rat', ['* The cat pounces on the rat!', "* ...They're curled up together now.\n* Best friends, apparently."]],
+  ['drat', ['* The cat freezes. Its fur stands on end.', '* It stares at the Dead Rat for a long time...', '* ...then slowly, hesitantly, it eats it.\n* It looks sad.']],   // in place of a Tame Rat (approved 2026-12-18)
 ];
 const CAT_BOX = { x: 80, y: 192, w: 92, h: 112 };   // where the cat is on screen (clicks)
 
@@ -145,7 +152,7 @@ function luciaPick() {
   const P = ST.shop, s = cur(), r = shopRows(P.cat)[P.li], nope = () => AC && tone(160, T0(), .18, 'square', .12, 90);
   if (!r) return;
   if (P.cat == 'SELL') {
-    if (r.no) { nope(); shopSay(baseId(r.id) == 'rat' ? LUCIA.noRat : ITEMS[baseId(r.id)].type == 'gadget' ? LUCIA.noGadget : LUCIA.refuse); return; }
+    if (r.no) { nope(); shopSay(baseId(r.id) == 'rat' ? LUCIA.noRat : baseId(r.id) == 'drat' ? LUCIA.noDead : ITEMS[baseId(r.id)].type == 'gadget' ? LUCIA.noGadget : LUCIA.refuse); return; }
     askYesNo('', ['Sell ' + (/^The /.test(r.name) ? '' : 'the ') + r.name,'for ' + r.price + ' SR?'], () => {
       s.items.splice(P.li, 1); s.relics += r.price;
       storySave(); shopCoin(); shopSay(LUCIA.sold);
@@ -207,7 +214,7 @@ const SHOP_BOXES = { box1: { name: 'Storage Box I', n: 1 }, box2: { name: 'Stora
 const BUY_PRICE = { pcandy: 12, ppie: 15, ndagger: 15, rvisor: 15, tslinger: 65, slap: 30, bbonnet: 35, wcloak: 60, smelon: 18, jerky: 24, synth: 95, nwind: 95, ssoda: 30, pwedge: 38 };
 const SELL_DEFAULT = 5;
 /* Daniel won't buy potions or Skill Trinkets (he knows someone who would, but won't say who), or gadgets (his own noGadget line) */
-const noSell = e => ITEMS[e].type == 'potion' || ITEMS[e].type == 'trinket' || ITEMS[e].type == 'gadget';   // (gadgets too: one of a kind, 2026-12-07)
+const noSell = e => ITEMS[e].type == 'potion' || ITEMS[e].type == 'trinket' || ITEMS[e].type == 'gadget' || ITEMS[e].type == 'dead';   // (the Dead Rat too, 2026-12-18)   // (gadgets too: one of a kind, 2026-12-07)
 /* items he doesn't stock but pays a set price for (The Axel: 60 BC, user's pick 2026-12-04) */
 const SELL_FIXED = { axel: 60 };
 const sellPrice = e => { const f = SELL_FIXED[baseId(e)]; if (f) return f; const p = BUY_PRICE[baseId(e)]; return p ? Math.floor(p / 2) : SELL_DEFAULT; };
@@ -368,6 +375,7 @@ const DANIEL = {
     "* I know a gal who'd gladly take 'em off your hands, though.",
     '* Who? ...Not telling.',
   ],
+  noDead: ['* Is that... a d-dead rat?', "* Did you... no. Don't tell me.", "* P-please just put it away. I don't want it."],   // SELL on the Dead Rat (only exists on the genocide route, so he's scared; approved 2026-12-18)
   noGadget: [   // SELL on a gadget (the Metronomes): his own line, Lucia doesn't take them either (user's pick 2026-12-16)
     '* A gadget? Not my thing, pal.',
     "* Gadgets go to whoever fixes 'em, not to me.",
@@ -438,7 +446,7 @@ function shopPick() {
   if (!r) return;
   if (P.cat == 'SELL') {
     if (baseId(r.id) == 'rat') { AC && tone(160, T0(), .18, 'square', .12, 90); shopSay(DANIEL.noRat); return; }   // the Tame Rat: refused, stays in the list
-    if (r.no) { AC && tone(160, T0(), .18, 'square', .12, 90); shopTalk(danLine(ITEMS[baseId(r.id)].type == 'gadget' ? 'noGadget' : 'noSell'), () => { P.mode = 'list'; shopSay(squareGeno(s) ? DANIEL.genoSellCat : DANIEL.cat.SELL); }); return; }   // kindly refused, then back in the list on the same item
+    if (r.no) { AC && tone(160, T0(), .18, 'square', .12, 90); shopTalk(baseId(r.id) == 'drat' ? DANIEL.noDead : danLine(ITEMS[baseId(r.id)].type == 'gadget' ? 'noGadget' : 'noSell'), () => { P.mode = 'list'; shopSay(squareGeno(s) ? DANIEL.genoSellCat : DANIEL.cat.SELL); }); return; }   // kindly refused, then back in the list on the same item
     askYesNo('', ['Sell ' + (/^The /.test(r.name) ? '' : 'the ') + r.name,'for ' + r.price + ' BC?'], () => {
       const k = P.li, e = s.items[k], tr = trinketOf(e);
       s.items.splice(k, 1);
@@ -680,7 +688,9 @@ function catCurlTail(t, calm) {
 /* Lucia's black cat, sitting on the left of the counter: swishing tail, yellow eyes that blink on their own timer, a faint violet rim so it shows on the dark room */
 function drawLuciaCat(t, calm) {
   const P = ST.shop, s = cur(), happy = P && P.happy, gift = s && catGift(s), think = P && P.think && !happy && !gift, sel = P && P.mode == 'menu' && P.onCat;
-  const sw = calm ? 0 : Math.sin(t * (happy ? 4 : 1.7)) * 6, blink = (t + 1.9) % 5 < .14, rim = '#4a3366';
+  /* given a Dead Rat (user 2026-12-18): shocked while it freezes and stares (its first 2 pages), then sad for the rest of the visit */
+  const sad = P && P.sad, shock = sad && P.mode == 'talk' && P.pages && P.pages === P.shockPages && P.pi < 2;
+  const sw = calm || sad ? 0 : Math.sin(t * (happy ? 4 : 1.7)) * 6, blink = !sad && (t + 1.9) % 5 < .14, rim = '#4a3366';
   const fed = P && P.fed, curl = happy && s && s.seen.catrat && fed == 'rat';   // cuddling its rat friend (only right after you give it the rat): the tail wraps around the rat instead of swishing on the right
   g.lineCap = 'round'; g.lineJoin = 'round';
   if (s && s.seen.catrat && typeof ratSprite == 'function') {   // the cat's rat friend (given a Tame Rat, 2026-12-05): sits on the counter to its left, facing it, tail swaying, sniffing now and then
@@ -703,25 +713,60 @@ function drawLuciaCat(t, calm) {
   if (sel) {   // highlighted: pulsing yellow outline + your soul to its left
     g.globalAlpha = calm ? 1 : .75 + .25 * Math.sin(t * 5); g.strokeStyle = '#ff0'; g.lineWidth = 4;
     g.beginPath(); g.moveTo(92, 258); g.quadraticCurveTo(88, 222, 104, 212); g.lineTo(116, 212); g.quadraticCurveTo(132, 222, 128, 258); g.closePath(); g.stroke();
-    g.beginPath(); g.moveTo(98, 198); g.lineTo(99, 180); g.lineTo(108, 192); g.closePath(); g.stroke();
-    g.beginPath(); g.moveTo(112, 192); g.lineTo(121, 180); g.lineTo(122, 198); g.closePath(); g.stroke();
+    if (sad && !shock) {   // sad: the drooping ears
+      g.beginPath(); g.moveTo(98, 199); g.lineTo(87, 190); g.lineTo(105, 191); g.closePath(); g.stroke();
+      g.beginPath(); g.moveTo(115, 191); g.lineTo(133, 190); g.lineTo(122, 199); g.closePath(); g.stroke();
+    } else {
+      g.beginPath(); g.moveTo(98, 198); g.lineTo(99, 180); g.lineTo(108, 192); g.closePath(); g.stroke();
+      g.beginPath(); g.moveTo(112, 192); g.lineTo(121, 180); g.lineTo(122, 198); g.closePath(); g.stroke();
+    }
     g.beginPath(); g.arc(110, 202, 14, 0, 7); g.stroke();
-    g.lineWidth = 10; if (curl) catCurlTail(t, calm); else { g.beginPath(); g.moveTo(124, 254); g.quadraticCurveTo(150 + sw * .5, 252, 146 + sw, 228); g.stroke(); }
+    g.lineWidth = 10; if (sad && !shock) { g.lineWidth = 13; g.beginPath(); g.moveTo(124, 255); g.quadraticCurveTo(140, 259, 156, 257); g.stroke(); }   // sad: the limp tail
+    else if (curl) catCurlTail(t, calm); else { g.beginPath(); g.moveTo(124, 254); g.quadraticCurveTo(150 + sw * .5, 252, 146 + sw, 228); g.stroke(); }
     g.globalAlpha = 1;
     soul(76, 228, '#19e3ff');
   }
-  if (!curl) {
+  const jx = shock && !calm ? Math.sin(t * 55) * .8 : 0;   // shocked: trembling
+  if (jx) { g.save(); g.translate(jx, 0); }
+  if (shock) {   // shocked: tail puffed up and bolt upright, fur standing on end along its back and head
+    g.strokeStyle = rim; g.lineWidth = 15; g.beginPath(); g.moveTo(124, 254); g.quadraticCurveTo(142, 250, 140, 214); g.stroke();
+    g.strokeStyle = '#0d0a12'; g.lineWidth = 12; g.stroke();
+    g.fillStyle = '#0d0a12'; g.strokeStyle = rim; g.lineWidth = 1.2;
+    [[93, 236, -1], [92, 246, -1], [127, 236, 1], [128, 246, 1]].forEach(([x, y, d]) => { g.beginPath(); g.moveTo(x, y - 4); g.lineTo(x + d * 6, y); g.lineTo(x, y + 4); g.closePath(); g.fill(); g.stroke(); });   // bristling sides
+    for (let a = -2.5; a <= -.6; a += .38) { if (a > -2.2 && a < -.9) continue; const cx = 110 + Math.cos(a) * 14, cy = 202 + Math.sin(a) * 14; g.beginPath(); g.moveTo(110 + Math.cos(a - .2) * 13, 202 + Math.sin(a - .2) * 13); g.lineTo(110 + Math.cos(a) * 19, 202 + Math.sin(a) * 19); g.lineTo(110 + Math.cos(a + .2) * 13, 202 + Math.sin(a + .2) * 13); g.closePath(); g.fill(); g.stroke(); }   // spiky cheeks
+  } else if (sad) {   // sad: tail lying limp along the counter
+    g.strokeStyle = rim; g.lineWidth = 9; g.beginPath(); g.moveTo(124, 255); g.quadraticCurveTo(140, 259, 156, 257); g.stroke();
+    g.strokeStyle = '#0d0a12'; g.lineWidth = 6; g.stroke();
+  } else if (!curl) {
     g.strokeStyle = rim; g.lineWidth = 9; g.beginPath(); g.moveTo(124, 254); g.quadraticCurveTo(150 + sw * .5, 252, 146 + sw, 228); g.stroke();   // tail (rim, then fill)
     g.strokeStyle = '#0d0a12'; g.lineWidth = 6; g.stroke();
   } else { g.strokeStyle = rim; g.lineWidth = 9; catCurlTail(t, calm); g.strokeStyle = '#0d0a12'; g.lineWidth = 6; catCurlTail(t, calm); }   // curled round the rat: drawn before the body, so its base comes out from behind the cat with no outline across it
   g.fillStyle = '#0d0a12'; g.strokeStyle = rim; g.lineWidth = 1.5;
   g.beginPath(); g.moveTo(92, 258); g.quadraticCurveTo(88, 222, 104, 212); g.lineTo(116, 212); g.quadraticCurveTo(132, 222, 128, 258); g.closePath(); g.fill(); g.stroke();   // body
-  g.beginPath(); g.moveTo(98, 198); g.lineTo(99, 180); g.lineTo(108, 192); g.closePath(); g.fill(); g.stroke();   // ears
-  g.beginPath(); g.moveTo(112, 192); g.lineTo(121, 180); g.lineTo(122, 198); g.closePath(); g.fill(); g.stroke();
+  if (sad && !shock) {   // sad: ears drooping out to the sides
+    g.beginPath(); g.moveTo(98, 199); g.lineTo(87, 190); g.lineTo(105, 191); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.moveTo(115, 191); g.lineTo(133, 190); g.lineTo(122, 199); g.closePath(); g.fill(); g.stroke();
+  } else {
+    const up = shock ? 3 : 0;   // shocked: ears shot straight up
+    g.beginPath(); g.moveTo(98, 198); g.lineTo(99, 180 - up); g.lineTo(108, 192); g.closePath(); g.fill(); g.stroke();   // ears
+    g.beginPath(); g.moveTo(112, 192); g.lineTo(121, 180 - up); g.lineTo(122, 198); g.closePath(); g.fill(); g.stroke();
+  }
   g.beginPath(); g.arc(110, 202, 14, 0, 7); g.fill(); g.stroke();   // head
-  g.fillStyle = '#3a2a4a'; g.beginPath(); g.moveTo(101, 192); g.lineTo(101, 185); g.lineTo(106, 191); g.closePath(); g.fill(); g.beginPath(); g.moveTo(114, 191); g.lineTo(119, 185); g.lineTo(119, 192); g.closePath(); g.fill();   // inner ears
+  g.fillStyle = '#3a2a4a';
+  if (sad && !shock) { g.beginPath(); g.moveTo(99, 196); g.lineTo(92, 191); g.lineTo(103, 192); g.closePath(); g.fill(); g.beginPath(); g.moveTo(117, 192); g.lineTo(128, 191); g.lineTo(121, 196); g.closePath(); g.fill(); }
+  else { g.beginPath(); g.moveTo(101, 192); g.lineTo(101, 185); g.lineTo(106, 191); g.closePath(); g.fill(); g.beginPath(); g.moveTo(114, 191); g.lineTo(119, 185); g.lineTo(119, 192); g.closePath(); g.fill(); }   // inner ears
   g.fillStyle = '#0d0a12'; g.beginPath(); g.ellipse(102, 257, 6, 3.5, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(118, 257, 6, 3.5, 0, 0, 7); g.fill();   // front paws
-  if (happy) {   // fed: ^ ^ eyes, a little cat smile, hearts floating up
+  if (shock) {   // shocked: big round eyes, tiny pupils, mouth open
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(104, 201.5, 4.6, 0, 7); g.arc(116, 201.5, 4.6, 0, 7); g.fill();
+    g.fillStyle = '#0d0a12'; g.beginPath(); g.arc(104, 201.5, 1.2, 0, 7); g.arc(116, 201.5, 1.2, 0, 7); g.fill();
+    g.fillStyle = '#3a2a4a'; g.beginPath(); g.ellipse(110, 212, 2.2, 2.8, 0, 0, 7); g.fill();
+  } else if (sad) {   // sad: half-shut eyes looking down, lids slanting down at the outsides, a small frown, a tear
+    g.fillStyle = '#ffd23f'; g.beginPath(); g.ellipse(104.5, 203.2, 3.4, 1.7, 0, 0, Math.PI); g.ellipse(115.5, 203.2, 3.4, 1.7, 0, 0, Math.PI); g.fill();
+    g.fillStyle = '#0d0a12'; g.fillRect(104, 203, 1.2, 1.9); g.fillRect(115, 203, 1.2, 1.9);
+    g.strokeStyle = '#ffd23f'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(100.5, 204); g.lineTo(108, 202); g.moveTo(112, 202); g.lineTo(119.5, 204); g.stroke();
+    g.strokeStyle = '#8a7a9a'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(106.5, 212.5); g.quadraticCurveTo(110, 210, 113.5, 212.5); g.stroke();
+    const p = calm ? .4 : (t * .35) % 1; g.globalAlpha = 1 - p * .8; g.fillStyle = '#7fd4ff'; g.beginPath(); g.ellipse(101, 206 + p * 9, 1.3, 1.9, 0, 0, 7); g.fill(); g.globalAlpha = 1;
+  } else if (happy) {   // fed: ^ ^ eyes, a little cat smile, hearts floating up
     g.strokeStyle = '#ffd23f'; g.lineWidth = 1.6;
     g.beginPath(); g.moveTo(101.5, 203.5); g.lineTo(104.5, 200); g.lineTo(107.5, 203.5); g.moveTo(112.5, 203.5); g.lineTo(115.5, 200); g.lineTo(118.5, 203.5); g.stroke();
     g.strokeStyle = '#ff86bd'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(106, 210); g.quadraticCurveTo(108, 212.5, 110, 210); g.quadraticCurveTo(112, 212.5, 114, 210); g.stroke();
@@ -733,6 +778,7 @@ function drawLuciaCat(t, calm) {
     g.fillStyle = '#0d0a12'; g.fillRect(104, 199.5, 1.2, 5); g.fillRect(115, 199.5, 1.2, 5);   // slit pupils
   }
   g.fillStyle = '#ff86bd'; g.beginPath(); g.moveTo(108.5, 207); g.lineTo(111.5, 207); g.lineTo(110, 209); g.closePath(); g.fill();   // nose
+  if (jx) g.restore();
   if (gift == 'pcandy') {   // a cyan wrapped Pure Candy in its mouth, with a little sparkle
     g.fillStyle = '#19e3ff';
     g.beginPath(); g.moveTo(104, 214); g.lineTo(99, 210.5); g.lineTo(99, 217.5); g.closePath(); g.fill();

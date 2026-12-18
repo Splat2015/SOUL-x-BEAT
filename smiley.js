@@ -314,7 +314,7 @@ const ratIs = e => !!(e && BOSSES[e.bi] && BOSSES[e.bi].rat);
     fl: ['* ' + L + ' is sniffing around.', '* ' + (k ? L + "'s" : "The rat's") + ' whiskers twitch.'],
     grpDraw: ratDraw, grpGen: ratGen });
   const i = RAT_BI + k, base = [
-    { n: 'Squeak', m: 35, fx: 'ratsq', t: '* You squeak at ' + l + '.\n* It squeaks back. You might be friends now.' },
+    { n: 'Squeak', m: 35, fx: 'ratsq', t: '* You squeak at ' + l + ". It squeaks back.\n* What a meaningful conversation!" },   // (user 2026-12-18: a nod to Moldsmal's Wiggle in Undertale)
     { n: 'Shoo', m: 20, t: '* You stomp at ' + l + '.\n* It flinches, then creeps closer again.' }];
   const offer = { n: 'Offer Cheese', m: 400, fx: 'ratcheese', t: '* You hold out some Cheese.\n* ' + L + ' nibbles it happily.' };   // m 400: always fills MERCY (also split between co-op players)
   /* Offer Cheese is listed only while you carry Cheese (or right after it was used this round, so co-op picks keep their places) */
@@ -392,6 +392,11 @@ HZX.srat = {
 /* group.js draw hook: a big rat in its enemy spot; one that fled scurries off sideways */
 function ratDraw(e, x, y, o) {
   const now = performance.now(), t = now / 1000;
+  if (e.out == 'k' && e.corpse) {   // genocide route: on its back, legs twitching then still, a puddle spreading under it
+    const u = (now - e.outT) / 1000;
+    g.save(); g.translate(x, y + 66); g.scale(1.5, 1.5); deadRatSprite(0, 0, u < 1.5 ? 1 - u / 1.5 : 0, Math.min(1, u / 2.5)); g.restore();
+    return;
+  }
   let dx = 0, ph = t * 3 + e.k, run = 0;
   if (e.out == 'f') { const u = (now - e.outT) / 1000; if (u >= 1) return; dx = (e.fdir || 1) * u * 520; ph = t * 30; run = 1; }
   const hx = o.hurt && SET.shake ? Math.sin(t * 60) * 3 : 0;

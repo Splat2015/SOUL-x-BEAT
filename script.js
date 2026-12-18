@@ -1463,7 +1463,7 @@ function drawDummy(pu,pure,hurt,low,hy){const sk='#c9a36b',   /* keeps its color
    ACTs: Offer Bolt (+35), Tickle (+25; its next attack is slower; replaced Hum Along), Rattle Spikes (0; its next attack is faster, but one spike comes off
    for the rest of the fight: the Spike Volley fires two). */
 BOSSES.push({n:'TRICEPOD',d:'NORMAL',dc:'#ff0',hp:160,bpm:200,mp3:'tricepod',off:.0556,introBeats:0,loopBeats:384,song:'Space Battle',artist:'F-777',dmg:10,warn:2,bn:10,rs:200,rn:8,act:35,story:1,tl:44,
- intro:'* Tricepod skitters into place.',
+ intro:'* Tricepod skitters into place!',
  fl:['* Tricepod clicks its claws together.',"* Tricepod's spikes hum with static.",'* Tricepod reaches its little legs up at you.'],
  chk:'* TRICEPOD - 10 ATK 9 DEF\n* DIFFICULTY: NORMAL\n* A skittish bug-bot. Guards its brood.'});
 ACTS.push([{n:'Offer Bolt',m:35,an:'tbolt',t:'* You offer Tricepod a shiny bolt.\n* It snatches it and chirps happily!'},

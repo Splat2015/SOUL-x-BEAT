@@ -268,11 +268,11 @@ function startSmG(id) {
   const s = cur(), G = SMG[id];
   s.seen[id + 't'] = 1; storySave();
   /* a duo (user 2026-12-17): if at least one rat is in the room (not running off), ONE joins the fight (smiley.js rats) */
-  const rat = G.n == 2 && ((SW && SW.rats) || []).some(r => !r.gone && r.st != 'run');
+  const rat = G.n == 2 && ((SW && SW.rats) || []).find(r => !r.gone && r.st != 'run');
   SW = null;
   startGroupFight({ id: 'smileya', sewer: id, intro: G.intro + (rat ? '\n* A rat scurries in after them!' : ''),
     members: [...[1, 2, 3].slice(0, G.n).map(j => ({ id: 'smiley' + 'abc'[j - 1], bi: SM_BI + j, def: 7, bc: 15, exp: 40, sr: 1 })),
-      ...(rat ? [{ id: 'swrat', bi: RAT_BI, def: 2, bc: 3, exp: 8, sr: 0 }] : [])] });
+      ...(rat ? [{ id: 'swrat', bi: RAT_BI, def: 2, bc: 3, exp: 8, sr: 0, rx0: rat.x, ry0: rat.y }] : [])] });   // rx0 / ry0: where it lies if killed on the genocide route
 }
 
 /* ---------- the Dumb Smiley (Rust Nook) ---------- */
@@ -287,9 +287,9 @@ function startSm5() {
   const s = cur();
   s.seen.sm5t = 1; storySave();
   /* round 2 (2026-12-17): the rats in the Nook right now (not running off) join it: none, RAT, or RAT A + RAT B (smiley.js) */
-  const nr = Math.min(2, ((SW && SW.rats) || []).filter(r => !r.gone && r.st != 'run').length);
+  const live = ((SW && SW.rats) || []).filter(r => !r.gone && r.st != 'run').slice(0, 2), nr = live.length;
   SW = null;
-  const rats = [...Array(nr)].map((_, j) => ({ id: 'swrat' + (nr > 1 ? 'ab'[j] : ''), bi: RAT_BI + (nr > 1 ? 1 + j : 0), def: 2, bc: 3, exp: 8, sr: 0 }));
+  const rats = live.map((r, j) => ({ id: 'swrat' + (nr > 1 ? 'ab'[j] : ''), bi: RAT_BI + (nr > 1 ? 1 + j : 0), def: 2, bc: 3, exp: 8, sr: 0, rx0: r.x, ry0: r.y }));
   startGroupFight({ id: 'smileyd', sewer: 'sm5', intro: SMG.sm5.intro + ['', '\n* A rat scurries in after it!', '\n* Two rats scurry in after it!'][nr],
     members: [{ id: 'smileyd', bi: SMD_BI, def: 7, bc: 15, exp: 40, sr: 1 }, ...rats] });
 }
@@ -365,9 +365,10 @@ function sewUpd(dt) {
   if (x || y) { p.fx = x; p.fy = y; }
   if (d && !p.dp && p.dcd <= 0) { p.dash = SEW.dashT; p.dcd = typeof storyDashCd == 'function' ? storyDashCd(0) : SEW.dashCd;   /* Dash Trinket: halved */ sfxDash(); }   // free dash (no SP down here)
   p.dp = d;
-  const spm = storySpeed(0);   // P1's Speed Trinket: +30% walking, like in battle (the dash is left alone; user 2026-12-06)
+  const mk = (cur().players[0] || {}).muck > 0 ? MUCK_MUL : 1;   // P1 Mucky (a Smiley's Muck Tide): 25% slower down here too, walk and dash (user 2026-12-18)
+  const spm = storySpeed(0) * mk;   // P1's Speed Trinket: +30% walking, like in battle (the dash is left alone; user 2026-12-06)
   let vx = x * SEW.spd * spm, vy = y * SEW.spd * spm;
-  if (p.dash > 0) { p.dash -= dt; const l = Math.hypot(p.fx, p.fy) || 1; vx = p.fx / l * SEW.dash; vy = p.fy / l * SEW.dash; p.tr.push({ x: p.x, y: p.y, a: .6 }); }
+  if (p.dash > 0) { p.dash -= dt; const l = Math.hypot(p.fx, p.fy) || 1; vx = p.fx / l * SEW.dash * mk; vy = p.fy / l * SEW.dash * mk; p.tr.push({ x: p.x, y: p.y, a: .6 }); }
   const sol = sewSolids(), n = Math.max(1, Math.ceil(Math.hypot(vx, vy) * dt / 6));
   for (let k = 0; k < n; k++) sewMove(p, vx * dt / n, vy * dt / n, sol);
   if (SW.room == 'r6') swPush(p, x, y, dt);
@@ -460,7 +461,7 @@ function ratOffer(r, p) {
     if (Math.random() < RAT_TAME) {
       s.items[k] = 'rat'; r.gone = 1; SW.rats = SW.rats.filter(q => q != r); storySave(); ratSqueak();
       if (AC) { tone(784, T0() + .15, .1, 'square', .08); tone(1046, T0() + .25, .16, 'square', .08); }
-      hubSay(['* The rat nibbles the Cheese happily.', '* It climbs into your bag!', '* You got a Tame Rat.']);
+      hubSay(['* The rat nibbles the Cheese happily.', '* It climbs into your bag!', '* You got a Tame Rat.'], () => ratBagCheck());   // carrying a Dead Rat? (2026-12-18)
     } else {
       s.items.splice(k, 1); storySave(); ratFlee(r, p);
       hubSay(['* The rat snatches the Cheese\n  and scurries off!']);
@@ -531,6 +532,68 @@ function ratSprite(x, y, face, ph, sniff, up, hop, sit, cozy) {   // sit = legs 
     if (r.st == 'sniff') { g.strokeStyle = 'rgba(220,220,220,.6)'; g.lineWidth = 1; [-1, 1].forEach(a => { g.beginPath(); g.moveTo(19, 0); g.lineTo(26, a * 3 + Math.sin(ph * 3)); g.stroke(); }); }   // whiskers twitching
     g.restore();
   }
+}
+/* ---------- DEAD RATS (user 2026-12-18, approved lines): on Triangle Village's genocide route a rat killed in a fight
+   (smiley.js / group.js e.corpse) stays on its back in a red puddle. Back in the sewers it lies in the fight's room where
+   it stood when the fight began (s.seen 'zr' + room + xxx + yyy; 'zt' + ... = taken, only the puddle is left). Confirm
+   next to it: take the Dead Rat (item 'drat'). A Tame Rat + a Dead Rat in your items: 50/50 every Tame Rat flees the
+   bag, or they eat every Dead Rat and go back to sleep (ratBagCheck). ---------- */
+function deadRatSprite(x, y, tw, pud, noRat) {   // x, y = on the floor; tw = leg twitch 0..1; pud = puddle 0..1
+  g.save(); g.translate(x, y);
+  if (pud > 0) { g.fillStyle = '#5a0810'; g.beginPath(); g.ellipse(1, 2, 26 * pud, 7 * pud, 0, 0, 7); g.fill(); g.fillStyle = '#86121e'; g.beginPath(); g.ellipse(-2, 1, 17 * pud, 4.2 * pud, 0, 0, 7); g.fill(); }
+  if (noRat) { g.restore(); return; }
+  g.strokeStyle = '#d9a0a8'; g.lineWidth = 2; g.beginPath(); g.moveTo(-12, -3);   // the tail, limp
+  for (let k = 1; k <= 6; k++) g.lineTo(-12 - k * 3.5, -3 + k * .7);
+  g.stroke();
+  const n = performance.now() / 45; g.strokeStyle = '#4a4048'; g.lineWidth = 2.5;   // legs in the air
+  [[-7, 0], [-2, 1], [4, 2], [8, 3]].forEach(([lx, j]) => { const o = tw ? Math.sin(n + j * 1.7) * 2.2 * tw : 0; g.beginPath(); g.moveTo(lx, -8); g.lineTo(lx + o + (lx < 0 ? -2 : 2), -19 + (j % 2) * 2); g.stroke(); });
+  g.fillStyle = '#6e6670'; g.beginPath(); g.ellipse(-1, -4, 13, 6.5, 0, 0, 7); g.fill();     // body
+  g.fillStyle = '#b5abb6'; g.beginPath(); g.ellipse(-2, -7, 9, 3.2, 0, 0, 7); g.fill();      // pale belly, up
+  g.fillStyle = '#6e6670'; g.beginPath(); g.moveTo(8, -8); g.quadraticCurveTo(18, -6, 21, -2); g.quadraticCurveTo(16, 2, 8, 1); g.closePath(); g.fill();   // head
+  g.fillStyle = '#d9a0a8'; g.beginPath(); g.arc(21, -2, 1.8, 0, 7); g.fill();
+  g.fillStyle = '#5a535c'; g.beginPath(); g.ellipse(10, 1.5, 3.4, 2, 0, 0, 7); g.fill();   // ear, flat underneath now
+  g.strokeStyle = '#111'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(13, -5.6); g.lineTo(16, -2.6); g.moveTo(16, -5.6); g.lineTo(13, -2.6); g.stroke();   // X eye
+  g.restore();
+}
+const DR_LINES = {
+  look: ["* A rat lies on its back in a red puddle.\n* It isn't moving."],
+  sniff1: '* Your Tame Rat wakes up and sniffs\n  the Dead Rat.', sniffN: '* Your Tame Rats wake up and sniff\n  the Dead Rat.',
+  flee1: '* It shrieks and leaps out of your bag!\n* It scurries away into the dark.', fleeN: '* They shriek and leap out of your bag!\n* They scurry away into the dark.',
+  eat1: '* ...It eats it.\n* Then it curls up and goes back to sleep.', eatN: '* ...They share it.\n* Then they curl up and go back to sleep.',
+};
+const drKey = (room, x, y) => room + String(Math.round(x)).padStart(3, '0') + String(Math.round(y)).padStart(3, '0');
+/* the corpses in this room: [{ k, x, y, taken }] */
+function deadRats(room) {
+  const s = cur(), out = [];
+  for (const key in s.seen) {
+    const pre = key.slice(0, 2), rest = key.slice(2);
+    if ((pre == 'zr' || pre == 'zt') && rest.length == room.length + 6 && rest.startsWith(room)) out.push({ k: rest, x: +rest.slice(-6, -3), y: +rest.slice(-3), taken: pre == 'zt' });
+  }
+  return out;
+}
+/* story.js storyReturn: the fight's killed rats (genocide route) lie down in its room */
+function ratCorpseSave(id) {
+  const s = cur(), G = SMG[id]; if (!GRP || !G) return;
+  GRP.es.forEach(e => { if (e.out == 'k' && e.corpse && e.rx0 != null) s.seen['zr' + drKey(G.room, e.rx0, e.ry0)] = 1; });
+}
+function drawDeadRats() { if (SW) deadRats(SW.room).forEach(d => deadRatSprite(d.x, d.y + 6, 0, 1, d.taken)); }
+function takeDeadRat(k) {
+  const s = cur();
+  hubSay(DR_LINES.look, () => askYesNo('', ['Take the Dead Rat?'], () => {
+    if (itemsFull(s)) { hubSay('* Your items are full.'); return; }
+    delete s.seen['zr' + k]; s.seen['zt' + k] = 1; s.items.push('drat'); storySave();
+    ratBagCheck();
+  }));
+}
+/* a Tame Rat and a Dead Rat in your items together (after taking a Dead Rat, or taming a rat while carrying one) */
+function ratBagCheck(after) {
+  const s = cur(), tame = s.items.filter(e => baseId(e) == 'rat').length, dead = s.items.some(e => baseId(e) == 'drat');
+  if (!tame || !dead) { if (after) after(); return; }
+  const one = tame == 1, flee = Math.random() < .5;
+  if (flee) s.items = s.items.filter(e => baseId(e) != 'rat'); else s.items = s.items.filter(e => baseId(e) != 'drat');
+  storySave();
+  if (flee && AC) ratSqueak();
+  hubSay([one ? DR_LINES.sniff1 : DR_LINES.sniffN, flee ? (one ? DR_LINES.flee1 : DR_LINES.fleeN) : (one ? DR_LINES.eat1 : DR_LINES.eatN)], after);
 }
 function sewEdges(p) {
   const E = SEW_ROOMS[SW.room].exits || {};
@@ -662,6 +725,7 @@ function sewTriggers(p) {
   if (rm == 'r6a' && !smGone(s, 'sm5') && nr(SM5_BOX)) on.push('sm5');
   if (rm == 'r6a' && sewNear(p, SW_BRICK, 8)) on.push('brick');
   if (rm == 'b3' && !smGone(s, 'sm4') && nr(SW_DUO2)) on.push('duo2');
+  { const d = deadRats(rm).find(q => !q.taken && Math.hypot(p.x - q.x, p.y - q.y) < 42); if (d) { on.push('drat'); SW.drK = d.k; } }   // a dead rat (genocide route)
   if (rm == 'b4') { if (nr(SW_CHEST)) on.push('chest'); if (nr(SW_SWITCH)) on.push('switch'); if (SW_MATS.some(r => sewNear(p, r, 0))) on.push('mats'); }
   SW.near = on.find(id => !SW_WALKIN.includes(id)) || null;   // everything else waits for Confirm (2026-12-05): the yellow hint shows while you're next to it
   const walk = on.filter(id => SW_WALKIN.includes(id));
@@ -677,6 +741,7 @@ function swFire(t) {
   else if (t == 'sm1') talkSm1();
   else if (t == 'sm5') talkSm5();
   else if (t == 'pot1') takePot1();
+  else if (t == 'drat') takeDeadRat(SW.drK);
   else swEvent(t);
 }
 /* Confirm next to something: use it. Confirm and Dash share Space / the pad's A, so this press doesn't also dash */
@@ -812,6 +877,7 @@ function sewPlayer(p) {
   p.tr.forEach(t => { g.globalAlpha = t.a * .5; soul(t.x, t.y, '#19e3ff'); });
   g.globalAlpha = 1;
   soul(p.x, p.y, '#19e3ff');
+  if ((cur().players[0] || {}).muck > 0) { g.fillStyle = MUCK_COL; [[-4, -2, 3], [3, 1, 3], [-1, 4, 2], [4, -4, 2]].forEach(([dx, dy, r]) => { g.beginPath(); g.arc(p.x + dx, p.y + dy, r * .8, 0, 7); g.fill(); }); }   // Mucky: the same mud specks as in battle (user 2026-12-18)
 }
 function drawSewer() {
   if (!SW) return;
@@ -871,6 +937,7 @@ function drawSewer() {
     g.strokeStyle = SEWC.arrow; g.lineWidth = 3; g.beginPath(); g.moveTo(400, 590); g.lineTo(388, 578); g.moveTo(400, 590); g.lineTo(412, 578); g.stroke();
   }
   swDrawOver(s, t);
+  drawDeadRats();
   drawRats(t);
   sewPlayer(SW.p);
   if (SW.room == 'b2' && !s.seen.swlamp) swDark(SW.p, t);
@@ -1128,6 +1195,7 @@ function swDrawTunnel(s, t) {
   if (!s.seen.swtun) swRubble(600, 0, 80);
   else swArrowV(640, 20, -1);
   sewArrow(780, 285, 1);
+  drawDeadRats();
   drawRats(t);
   sewPlayer(SW.p);
 }
