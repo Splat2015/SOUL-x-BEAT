@@ -69,8 +69,7 @@ HZX.smg = {
     if (s < 0) { g.globalAlpha = smBlink(); g.strokeStyle = PINK; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); g.arc(h.x, h.y, SM.smg.r, 0, 7); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; return; }
     const r = SM.smg.r * (.4 + .6 * Math.min(1, s / SM.smg.burst));
     g.fillStyle = pkCol(SM_DK, 1); g.beginPath(); g.arc(h.x, h.y, r + 4, 0, 7); g.fill();
-    g.fillStyle = PINK; g.beginPath(); g.arc(h.x, h.y, r, 0, 7); g.fill();
-    g.fillStyle = SM_MUD; g.fillRect(h.x - 7, h.y - 5, 4, 4); g.fillRect(h.x + 5, h.y + 3, 3, 3); g.fillRect(h.x - 1, h.y + 8, 3, 3); },
+    g.fillStyle = PINK; g.beginPath(); g.arc(h.x, h.y, r, 0, 7); g.fill(); },   // (its brown mud specks removed, user 2026-12-17)
 };
 
 /* ---------- Muck Tide ---------- */
@@ -311,7 +310,7 @@ const ratIs = e => !!(e && BOSSES[e.bi] && BOSSES[e.bi].rat);
 ['RAT', 'RAT A', 'RAT B'].forEach((n, k) => {
   const L = k ? 'Rat ' + 'AB'[k - 1] : 'The rat', l = k ? L : 'the rat';
   BOSSES.push({ ...BOSSES[SM_BI + 1], n, d: 'EASY', dc: '#7dff3d', hp: 30, dmg: 0, rat: 1, shy: 0, eye: 0,
-    chk: '* ' + n + ' - 0 ATK 2 DEF\n* DIFFICULTY: EASY\n* Wants your stuff. Not you.',
+    chk: '* ' + n + ' - 0 ATK 2 DEF\n* DIFFICULTY: EASY\n* Small, quick, and very sticky-pawed.',   // (user's pick 2026-12-17)
     fl: ['* ' + L + ' is sniffing around.', '* ' + (k ? L + "'s" : "The rat's") + ' whiskers twitch.'],
     grpDraw: ratDraw, grpGen: ratGen });
   const i = RAT_BI + k, base = [
@@ -425,7 +424,7 @@ function smDraw(e, x, y, o) {
   const t = performance.now() / 1000, shy = BOSSES[e.bi].shy, RF = SET.reduceFlash;
   let jx = 0;
   if (shy && !RF && !o.low) jx = Math.sin(t * 37) * .8 + (Math.sin(t * 1.3 + e.k) > .85 ? Math.sin(t * 61) * 2.2 : 0);
-  drawSmiley(x + jx, y - 38, .6, shy ? t * 1.6 : t * .4 + e.k, { hurt: o.hurt, low: o.low, pure: o.pure, eye: !shy, an: smAn(e) });
+  drawSmiley(x + jx, y - 38, .6, shy ? t * 1.6 : t * .4 + e.k, { hurt: o.hurt, low: o.low, pure: o.pure, eye: !shy, toon: e.bi == SMD_BI, an: smAn(e) });
 }
 
 /* ---------- console tests (story file open): smileyTest(1) = the first Smiley, (2) the duo, (3) the trio ---------- */

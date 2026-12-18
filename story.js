@@ -366,6 +366,8 @@ function cleanPlayer(p, max, hp, maxS) {
     hp: nInt(p.hp, 1, max) ? p.hp : hp,
     sp: nInt(p.sp, 0, maxS) ? p.sp : maxS,   // older saves start with full SP
     next: cleanNext(p.next),   // potions drunk in the village, used up in the next fight: { regen, atk, def }
+    pois: nInt(p.pois, 0, 9) ? p.pois : 0,   // bad effects stay on you between battles (user 2026-12-17): turns of Poison / Mucky left
+    muck: nInt(p.muck, 0, 9) ? p.muck : 0,
   };
 }
 function cleanNext(o) {
@@ -572,6 +574,7 @@ function storySetup(ps) {
     s.players.forEach(p => { p.next = null; });   // potions drunk in the village: used by this fight (and its RETRYs)
   }
   ST.pot = ps.map((_, k) => ({ regen: 0, atk: 0, def: 0, ...(ST.fightItems.pot[k] || {}) }));   // potion effects this fight, per player
+  ps.forEach((p, k) => { const sp0 = s.players[k] || {}; p.pois = sp0.pois || 0; p.muck = sp0.muck || 0; p.muckNew = 0; });   // bad effects carried in from the last battle
   ps.forEach((p, k) => { p.max = max; p.hp = Math.max(1, Math.min(max, s.players[k].hp)); p.spMax = maxSp(s.lv); p.sp = Math.max(0, Math.min(p.spMax, s.players[k].sp)); });
 }
 /* Your hit: timing damage + ATK (LV + weapon) - boss DEF, never below 1. */
@@ -631,9 +634,9 @@ function storyTurnEnd() {
     const dmg = Math.min(FOE_POISON_DMG, p.hp - 1);   // never knocks anyone out
     if (dmg > 0) { p.hp -= dmg; out.push('* ' + (players.length > 1 ? 'P' + (i + 1) + ' took' : 'You took') + ' ' + dmg + ' poison damage.'); }
   });
-  players.forEach((p, i) => {   // Mucky (a Smiley's Muck Tide, smiley.js): counts down from the turn after the hit
+  players.forEach((p, i) => {   // Mucky (a Smiley's Muck Tide, smiley.js): counts down like Poison, the hit's own turn included (user 2026-12-17)
     if (!(p.muck > 0) || p.gone) return;
-    if (p.muckNew) { p.muckNew = 0; return; }
+    p.muckNew = 0;
     if (--p.muck <= 0) out.push(players.length > 1 ? '* The muck on P' + (i + 1) + ' dries and flakes off.' : '* The muck dries and flakes off.');
   });
   /* Regen: wearers heal 2 HP; a Regen enemy heals 3 HP (never past max, and not if it is already beaten) */
@@ -779,6 +782,7 @@ function keepHp(gain, spGain) {
     const hp = p.down || p.hp <= 0 ? DOWNED_HP : p.hp;
     s.players[k].hp = Math.max(1, Math.min(max, hp + (gain || 0)));
     s.players[k].sp = Math.max(0, Math.min(maxS, (p.sp == null ? maxS : p.sp) + (spGain || 0)));   // dashes stay spent
+    s.players[k].pois = p.pois > 0 ? p.pois : 0; s.players[k].muck = p.muck > 0 ? p.muck : 0;   // bad effects stay until they wear off in battle or Milk cures them
   });
 }
 /* EXP for a kill: the foe's full EXP, or 25% less (rounded) once ANY enemy in this file has been spared (a one-time cut, for good) */
@@ -1371,7 +1375,9 @@ function useItem(k) {
 function eatItem(k, pi) {
   const s = cur(), p = s.players[pi], it = ITEMS[s.items[k]], max = maxHp(s.lv), maxS = maxSp(s.lv), solo = s.np == 1, nm = 'P' + (pi + 1);
   ST.who = null;
-  if (p.hp >= max && (p.sp >= maxS || !foodSp(it))) { storyErr((solo ? 'You are' : nm + ' is') + (foodSp(it) ? ' already at full HP and SP.' : ' already at full HP.')); return; }   // full HP still eats if SP is low
+  const cure = it.cure && (p.pois > 0 || p.muck > 0);   // Milk outside battle: cures bad effects carried from a battle (2026-12-17)
+  if (cure) { p.pois = 0; p.muck = 0; }
+  if (!cure && p.hp >= max && (p.sp >= maxS || !foodSp(it))) { storyErr((solo ? 'You are' : nm + ' is') + (foodSp(it) ? ' already at full HP and SP.' : ' already at full HP.')); return; }   // full HP still eats if SP is low
   const hpFull = p.hp + it.heal >= max, spFull = p.sp + foodSp(it) >= maxS;
   p.hp = Math.min(max, p.hp + it.heal);
   p.sp = Math.min(maxS, p.sp + foodSp(it));
@@ -1379,7 +1385,8 @@ function eatItem(k, pi) {
   ST.pr = Math.min(ST.pr, Math.max(0, s.items.length - 1));
   storySave(); if (AC) sfxHeal();
   const ate = it.drink ? ' drank the ' : ' ate the ';   // drinks (Sine Soda) are drunk, not eaten
-  hubSay((solo ? '* You' + ate : '* ' + nm + ate) + it.name + '.\n' + it.eat + '\n* ' + recLine(solo, nm, hpFull, it.heal, spFull, foodSp(it)));
+  const t1 = (solo ? '* You' + ate : '* ' + nm + ate) + it.name + '.\n' + it.eat + '\n* ' + recLine(solo, nm, hpFull, it.heal, spFull, foodSp(it));
+  hubSay(cure ? [t1, '* ' + (solo ? 'You feel' : nm + ' feels') + ' all better.'] : t1);
 }
 /* drinking a potion in the village: pays its SP cost now; the SP Potion works right away, the others wait for the next fight */
 function drinkItem(k, pi) {
@@ -2336,6 +2343,9 @@ function drawStats() {
   txt('LV  ' + s.lv, L0, y + 145, 18, '#fff', 'left', 0, true);
   txt('HP  ' + pl.hp + ' / ' + maxHp(s.lv), L0, y + 175, 18, '#fff', 'left', 0, true);
   txt('SP  ' + pl.sp + ' / ' + maxSp(s.lv), L0, y + 200, 18, '#fff', 'left', 0, true);
+  /* bad effects carried from a battle (user 2026-12-17), beside HP / SP like the battle HUD: turns left */
+  [pl.pois > 0 && ['POISONED ' + pl.pois, PKC], pl.muck > 0 && ['MUCKY ' + pl.muck, MUCK_COL]].filter(Boolean)
+    .forEach(([t, c], k) => txt(t, R0 + 20, y + 175 + k * 25, 14, c, 'left', 0, true));
   txt('ATK ' + baseAtk(s.lv) + '  (' + itemAtk(pl.weapon) + ')', L0, y + STAT_ROW_Y, 18, '#fff', 'left', 0, true);
   txt('DEF ' + baseDef(s.lv) + '  (' + itemDef(pl.armor) + ')', L0, y + STAT_ROW_Y + 30, 18, '#fff', 'left', 0, true);
   [['WEAPON', pl.weapon], ['ARMOR', pl.armor]].forEach(([lab, id], k) => {

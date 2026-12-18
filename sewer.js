@@ -267,9 +267,12 @@ function talkSmG(id) {
 function startSmG(id) {
   const s = cur(), G = SMG[id];
   s.seen[id + 't'] = 1; storySave();
+  /* a duo (user 2026-12-17): if at least one rat is in the room (not running off), ONE joins the fight (smiley.js rats) */
+  const rat = G.n == 2 && ((SW && SW.rats) || []).some(r => !r.gone && r.st != 'run');
   SW = null;
-  startGroupFight({ id: 'smileya', sewer: id, intro: G.intro,
-    members: [1, 2, 3].slice(0, G.n).map(j => ({ id: 'smiley' + 'abc'[j - 1], bi: SM_BI + j, def: 7, bc: 15, exp: 40, sr: 1 })) });
+  startGroupFight({ id: 'smileya', sewer: id, intro: G.intro + (rat ? '\n* A rat scurries in after them!' : ''),
+    members: [...[1, 2, 3].slice(0, G.n).map(j => ({ id: 'smiley' + 'abc'[j - 1], bi: SM_BI + j, def: 7, bc: 15, exp: 40, sr: 1 })),
+      ...(rat ? [{ id: 'swrat', bi: RAT_BI, def: 2, bc: 3, exp: 8, sr: 0 }] : [])] });
 }
 
 /* ---------- the Dumb Smiley (Rust Nook) ---------- */
@@ -1223,7 +1226,7 @@ function drawSmiley(x, y, sc, t, st) {
   g.fillStyle = '#111'; (low && st.eye ? [69] : [69, 91]).forEach(ex => { g.beginPath(); g.ellipse(ex, 61, 4.3, 8.3, 0, 0, 7); g.fill(); });
   if (low && !st.eye) { g.fillStyle = '#fff'; [69, 91].forEach(ex => { g.beginPath(); g.arc(ex, 61, 1.1, 0, 7); g.fill(); }); }   // panic dots (like Jack)
   dkS(dp('M60 75 Q80 96 100 75'), '#111', 3);
-  if (low && st.eye) smRealEye();
+  if (low && st.eye) (st.toon ? smToonEye : smRealEye)();   // the Dumb Smiley: a cartoon eye (user 2026-12-17)
   if (low && !st.eye && !RF) { const d = (now * .8) % 1; g.globalAlpha = A0 * (1 - d); g.fillStyle = '#8fd3ff'; g.beginPath(); g.ellipse(108, 52 + d * 16, 2.2, 3.4, 0, 0, 7); g.fill(); g.globalAlpha = A0; }   // sweat
   g.restore();
   if (an && an.id == 'smsplash' && an.u < .8) {   // Splash: sewer water sprays up at it, then falls
@@ -1233,6 +1236,19 @@ function drawSmiley(x, y, sc, t, st) {
       g.globalAlpha = A0 * (1 - p * .6); g.beginPath(); g.ellipse(dx, dy, 2.6, 3.6, 0, 0, 7); g.fill(); }
     g.globalAlpha = A0; }
   g.lineCap = 'butt'; g.lineJoin = 'miter';
+  g.restore();
+}
+/* the Dumb Smiley at low HP (user 2026-12-17): the same broken hole, but a big cartoonish round white eye with a big black pupil looking down-right (changed from down-left, same day) */
+function smToonEye() {
+  g.save(); g.translate(-12, 10.5);
+  const hole = dp('M94 47 L97 41.5 L101 43.5 L105 39 L109.5 43 L112.5 48.5 L109.5 52 L111.5 56 L105.5 55.5 L102 58.5 L98.5 55 L93.5 53 Z');
+  dkF(hole, '#1a0508');
+  g.save(); g.clip(hole);   // behind the mask: seen through the hole (the hole stays its size, user 2026-12-17)
+  g.fillStyle = '#fff'; g.beginPath(); g.arc(103, 49, 9, 0, 7); g.fill();   // big, no outline
+  g.fillStyle = '#000'; g.beginPath(); g.arc(106.2, 52.2, 4.4, 0, 7); g.fill();   // the pupil, down and to the right, no shine
+  g.restore();
+  dkS(hole, '#ffd0e2', .9);
+  dkS(dp('M94 47 L90 44 M97 41.5 L96 37 M105 39 L107 35.5 M112.5 48.5 L116 49 M102 58.5 L103 61 M93.5 53 L90 55'), '#fff', 1.1);
   g.restore();
 }
 /* Smiley A / B / C at low HP: the painted right eye has broken out; a real eye stares from the hole, dead centre, never moving or blinking */
