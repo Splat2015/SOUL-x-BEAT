@@ -11,8 +11,7 @@
    off, stray hairs, a wobbly forced grin, the swoosh fading and dripping.
    Song (Part 2, user's pick 2026-12-21): "Move Your Body" by Sabrepulse (song-wonderwhale.js, music.js 'wonderwhale'),
    120 BPM, beat 0 = the first kick at .0201 s; the whole song is exactly 224 beats (56 bars) and loops.
-   Still to come: his attacks (Part 3), stats / ACTs / text (Part 4), his card and rewards in Triangle Village (Part 5).
-   Test: wwTest() in the console starts a plain fight with him (placeholder attacks until Part 3).
+   Test: wwTest() in the console starts a plain fight with him; wwTest(0/1/2) forces that attack first.
    ========================================================================== */
 
 /* ---------- palettes ---------- */
@@ -84,14 +83,17 @@ function wwWhale(c, o) {
     tupFill('M110 94 C120 100 134 102 146 97 L145 100 C134 104 120 103 112 98 Z', c.l);
     tupStroke('M104 88 C103 85 104 83 106 82', c.d, 2);
   }
-  tupFill('M86 106 C82 118 72 126 62 130 C72 120 76 112 78 104 Z', c.d);   /* flipper */
+  g.save(); if (o.fin) { g.translate(82, 106); g.rotate(tupR(115 * o.fin)); g.translate(-82, -106); }   /* the flipper (raised: hang loose / high fin) */
+  tupFill('M86 106 C82 118 72 126 62 130 C72 120 76 112 78 104 Z', c.d); g.restore();
   /* the eye, when his shades are knocked off it */
   if (st == 'hurt') { tupStroke('M121 71 L130 75 L121 79', c.k, 2.4); tupStroke('M118 66 C114 62 116 58 120 58', c.k, 1.6); }
   if (st == 'low') { tupFill('M121 70 C124 65 132 65 135 70 Z', c.k); tupStroke('M119 69 L137 69', c.d, 2.4); }
+  if (o.sd && !st) tupStroke(o.wink ? 'M120 69 Q128 63 136 69' : 'M120 69 Q128 63 136 69 M124 70 a4 4 0 1 0 8 0', c.k, 2.4);   /* his eye over the lowered shades: a wink */
   /* sunglasses */
   g.save();
   if (st == 'hurt') { g.translate(5, -15); g.translate(130, 74); g.rotate(tupR(-18)); g.translate(-130, -74); }
   if (st == 'low') { g.translate(3, 10); g.translate(130, 74); g.rotate(tupR(10)); g.translate(-130, -74); }
+  if (o.sd) g.translate(2 * o.sd, 15 * o.sd);   /* lowered (Compliment Shades) */
   tupStroke('M102 72 L118 72', c.k, 3);
   tupFill('M116 66 L140 66 C142 72 140 80 132 82 L122 82 C116 80 114 72 116 66 Z', c.k);
   tupFill('M142 66 L149 66 C150 72 149 78 146 80 C142 78 141 72 142 66 Z', c.k);
@@ -118,7 +120,8 @@ function wwWhale(c, o) {
 /* battle: the swoosh's underside (design y 154) floats just above the board; cards draw centred */
 const WW_SC = 1.05, WW_DY = 88, WW_CARD = 1.2;   /* about Tricepod's card size */
 /* the swoosh + whale in design coords (st: 'hurt' | 'low' | null; still: no motion) */
-function wwFull(c, st, still) {
+function wwFull(c, st, still, an) {
+  an = an || {};
   const t = performance.now() / 1000, tt = still ? 0 : t;
   const bob = still ? 0 : Math.sin(t * 2) * (st == 'low' ? 1.5 : 3);   /* he bobs on his water */
   g.save(); g.translate(0, still ? 0 : Math.sin(t * 2 + .9) * 1.2); wwSwoosh(c, st, tt); g.restore();
@@ -126,7 +129,9 @@ function wwFull(c, st, still) {
   if (st == 'hurt') { g.translate(-5, -2); g.translate(88, 88); g.rotate(tupR(-4)); g.translate(-88, -88); }
   if (st == 'low') { g.translate(0, 4); g.translate(88, 88); g.rotate(tupR(7)); g.translate(-88, -88); }
   g.translate(0, -4); g.translate(0, 88); g.scale(1, .84); g.translate(0, -88);   /* slimmer (user) */
-  wwWhale(c, { st, flap: still ? 0 : Math.sin(t * 3) * (st == 'low' ? 2 : 5) });
+  if (an.tilt) { g.translate(88, 88); g.rotate(tupR(an.tilt)); g.translate(-88, -88); }
+  if (an.hop) g.translate(0, -an.hop);
+  wwWhale(c, { st, flap: still ? 0 : Math.sin(t * (an.fast ? 14 : 3)) * (st == 'low' ? 2 : an.fast ? 9 : 5), sd: an.sd, wink: an.wink, fin: an.fin });
   g.restore();
 }
 /* this turn's marker while he has left his spot (Surf's Up, Horn Drill) */
@@ -135,11 +140,24 @@ function drawWonderWhale(pure, hurt, low, card) {
   const RF = SET.reduceFlash, still = card || RF, c = pure ? WW_PURE : WW_PK;
   const st = pure ? null : hurt ? 'hurt' : low ? 'low' : null;
   if (!card && wwMark()) return;   /* the attack draws him */
+  /* ACT animations: Compliment Shades = his shades slide down, he winks; Hang Loose = he flips his fin up and wiggles;
+     High Fin = fin up, a hop and a SLAP burst; too soon = he turns his nose up and leaves you hanging */
+  const ease = u => u < 0 ? 0 : Math.min(1, u / .15) * Math.min(1, (1 - u) / .15), t = performance.now() / 1000;
+  const uS = card ? -1 : actAnU('wwshade'), uL = card ? -1 : actAnU('wwloose'), uF = card ? -1 : actAnU('wwfive'), uN = card ? -1 : actAnU('wwfivef');
+  const eS = ease(uS), eL = ease(uL), eF = ease(uF), eN = ease(uN), an = {};
+  if (eS) { an.sd = eS; an.wink = uS > .35 && uS < .75; }
+  if (eL) { an.fin = eL * (.75 + (RF ? 0 : .25 * Math.sin(t * 12))); an.fast = !RF; }
+  if (eF) { an.fin = eF; an.hop = RF ? 0 : Math.abs(Math.sin(uF * Math.PI * 3)) * 8 * eF; }
+  if (eN) { an.tilt = -14 * eN; }
   g.save();
   if (card) { g.scale(WW_CARD, WW_CARD); g.translate(-80, -88); }
   else { g.translate(0, WW_DY); g.scale(WW_SC, WW_SC); g.translate(-80, -154); }
   if (!card) tupEll(80, 156, 44, 4, '#141414');   /* his shadow on the floor, well under the water */
-  wwFull(c, st, still);
+  wwFull(c, eS || eL || eF ? null : st, still, an);
+  if (uF > .3 && uF < .7) {   /* SLAP! */
+    const f = (uF - .3) / .4; g.save(); g.globalAlpha = 1 - f; g.translate(70, 60); wwStar(0, 0, 10 + 14 * f, '#fff3a0'); g.restore();
+    txt('SLAP!', 70, 34, 16, '#fff3a0', 'center', 0, true); }
+  if (uL > .2 && uL < .8 && !RF) { [[40, 40], [130, 30], [60, 20]].forEach(([x, y], i) => wwStar(x, y - (uL - .2) * 30, 3 + 2 * Math.sin(t * 9 + i), c.st)); }   /* sparkles */
   g.restore();
 }
 /* him (with his swoosh) on screen: design point (88, 88) at x, y; flip: facing left; rot: degrees */
@@ -251,7 +269,7 @@ function wwvWall(x, y0, y1, dir, C, t) {
 HZX.wwv = {
   u(h, age) { const a = age * (h.sp || 1);
     if (!h.s0) { h.s0 = 1; tone(660, T0(), .07, 'square', .04); tone(660, T0() + .18, .07, 'square', .04); }   /* the warning blips */
-    if (a >= WW_SU.warn && !h.s1) { h.s1 = 1; noise(T0(), h.cross * 60 / BO.bpm, .09, 900); }   /* the wave rushing across */
+    if (a >= WW_SU.warn && !h.s1) { h.s1 = 1; noise(T0(), h.cross * 60 / BO.bpm / (h.sp || 1), .09, 900); }   /* the wave rushing across */
     if (a > WW_SU.warn + h.cross) h.dead = 1; },
   h(h, p) { const x = wwvX(h, tA(h)); if (x == null) return;
     if (Math.abs(p.x - x) < WW_SU.hw + 4 && !(p.y > h.g0 + 4 && p.y < h.g0 + h.gh - 4)) hurt(p); },
@@ -349,7 +367,7 @@ HZX.wwd = {
       if (!c.s) c.s = i ? h.c[i - 1].e : h.p0;
       if (b < h.aim - D.lock) { const p = wwNear(c.s[0], c.s[1]); if (p) c.live = Math.atan2(p.y - c.s[1], p.x - c.s[0]); else if (c.live == null) c.live = h.an0; }   /* follows you */
       else if (c.an == null) { c.an = c.live != null ? c.live : h.an0; c.e = wwdWall(c.s[0], c.s[1], c.an); tone(1400, T0(), .12, 'sine', .05, 2200); }   /* lock: shing */
-      if (b >= h.aim && !c.s1) { c.s1 = 1; noise(T0(), h.ch * 60 / BO.bpm, .1, 500); tone(90, T0(), h.ch * 60 / BO.bpm, 'sawtooth', .05, 160); }   /* the drill */
+      if (b >= h.aim && !c.s1) { c.s1 = 1; noise(T0(), h.ch * 60 / BO.bpm / (h.sp || 1), .1, 500); tone(90, T0(), h.ch * 60 / BO.bpm / (h.sp || 1), 'sawtooth', .05, 160); }   /* the drill */
       if (b >= h.aim + h.ch && !c.s2) { c.s2 = 1; noise(T0(), .15, .16, 300); tone(70, T0(), .2, 'square', .08, 40); }   /* thud */
     }
     if (a >= h.dur) h.dead = 1; },
@@ -387,7 +405,7 @@ function wwdGen(e, r, low) {
 }
 
 /* ---------- picking this turn's attack ---------- */
-let wwLast = -1, wwForce = null;
+let wwLast = -1, wwForce = null, wwSlow = 0, wwFast = 0;   /* per fight: Hang Loose (next attack slower), a High Fin too soon (next attack faster) */
 function wwGen(e, r) {
   let k;   /* 0 Geysers, 1 Surf's Up, 2 Horn Drill; never the same twice in a row */
   if (wwForce != null) { k = wwForce; wwForce = null; } else { const opts = [0, 1, 2].filter(x => x !== wwLast); k = opts[Math.floor(r() * opts.length)]; }
@@ -395,22 +413,43 @@ function wwGen(e, r) {
   if (k == 0) wwgGen(e, r, low);
   else if (k == 1) wwsGen(e, r, low);
   else wwdGen(e, r, low);
-  BOSSES[WW_BI].tl = WW_TL;
+  /* slower / faster: every timing runs at spd and the turn stretches / shrinks to fit */
+  const spd = wwFast ? 1.25 : wwSlow ? .8 : 1; wwSlow = 0; wwFast = 0;
+  e.forEach(q => { q.b /= spd; q.sp = spd; });
+  BOSSES[WW_BI].tl = Math.ceil(WW_TL / spd);
 }
 
 /* ---------- the boss ---------- */
-/* Part 1-2 only: art and song. hp / dmg / text are placeholders (drafted by Claude, not approved) until Part 4; no ACTs or village card yet. */
+/* Part 4 (drafted by Claude, approved 2026-12-21): NORMAL, HP 190, ATK 11, DEF 9 (on his village foe entry); a laid-back surfer show-off who
+   doesn't talk. */
 BOSSES.push({ n: 'WONDER WHALE', d: 'NORMAL', dc: '#ff0', hp: 190, bpm: 120, mp3: 'wonderwhale', off: .0201, introBeats: 0, loopBeats: 224, song: 'Move Your Body', artist: 'Sabrepulse',   /* Part 2 (user's pick 2026-12-21): song-wonderwhale.js, music.js 'wonderwhale' */
   dmg: 11, warn: 2, bn: 10, rs: 200, rn: 8, act: 35, story: 1,
-  intro: '* Wonder Whale floats in on a swoosh of water.',
-  fl: ['* Wonder Whale flips his hair back.'],
-  chk: '* WONDER WHALE - 11 ATK 9 DEF\n* DIFFICULTY: NORMAL',
-  tl: WW_TL, atkGen: wwGen, draw: drawWonderWhale, onStart() { wwLast = -1; this.tl = WW_TL; } });
+  intro: '* Wonder Whale surfs in on a swoosh of water!',
+  fl: ['* Wonder Whale flips his hair back. Twice.', '* Wonder Whale lowers his shades and winks.', '* The smell of salt water and sunscreen.'],
+  chk: '* WONDER WHALE - 11 ATK 9 DEF\n* DIFFICULTY: NORMAL\n* Too cool for the ocean. Never takes off his shades.',
+  tl: WW_TL, atkGen: wwGen, draw: drawWonderWhale, onStart() { wwLast = -1; wwSlow = 0; wwFast = 0; this.tl = WW_TL; } });
 const WW_BI = BOSSES.length - 1;
 PUREC[WW_BI] = '#2aa79b';
-/* placeholders (drafted by Claude) until Part 4 */
-LOWFL[WW_BI] = ["* Wonder Whale's shades are cracked.", "* Wonder Whale's swoosh is starting to drip."];
-MERCYFL[WW_BI] = '* Wonder Whale looks chill now.';
+LOWFL[WW_BI] = ["* Wonder Whale's shades have a crack in them.", "* Wonder Whale's swoosh is dripping away.", "* Wonder Whale's grin is starting to wobble."];
+MERCYFL[WW_BI] = '* Wonder Whale looks totally chill now.';
+/* ACTs (approved 2026-12-21): Compliment Shades (+30), Hang Loose (+25, his next attack is slower),
+   High Fin (at 50%+ mercy: +40; before that 0, he leaves you hanging, and his next attack is faster) */
+ACTS[WW_BI] = [
+  { n: 'Compliment Shades', m: 30, an: 'wwshade', t: '* You tell Wonder Whale his shades are rad.\n* He lowers them... and winks.' },
+  { n: 'Hang Loose', m: 25, an: 'wwloose', fx: 'wwloose', t: '* You throw Wonder Whale a hang-loose sign.\n* He flips one back with his fin.', t2: '* His next attack will be slower.' },
+  { n: 'High Fin', m: 40, an: 'wwfive', fx: 'wwfive', t: "* You high-five Wonder Whale's fin.\n* SLAP! Perfect form." },
+];
+ACTFX.wwloose = () => { wwSlow = 1; };
+ACTFX.wwfive = o => { if (spare >= 50) return;
+  o.m = 0; o.an = 'wwfivef'; o.anx = 1; wwFast = 1;
+  o.t = '* You hold up your hand for a high five...\n* Wonder Whale leaves you hanging.'; o.t2 = '* His next attack will be faster...'; };
+ACTSFX.wwshade = t => { tone(1320, t + .3, .1, 'sine', .05); tone(1760, t + .42, .16, 'sine', .04); };   /* a wink: ting-ting */
+ACTSFX.wwloose = t => { tone(330, t + .1, .2, 'triangle', .05, 440); tone(440, t + .3, .25, 'triangle', .05, 660); noise(t + .1, .3, .04, 2000); };   /* a breezy whoosh */
+ACTSFX.wwfive = t => { noise(t + .35, .08, .25, 3000); tone(880, t + .35, .1, 'square', .05); };   /* SLAP */
+ACTSFX.wwfivef = t => { tone(300, t + .1, .35, 'sine', .05, 180); };   /* awkward */
+/* Part 5 (approved 2026-12-21): Triangle Village's 4th card, right after Beanie Bae. DEF 9, 50 BC, 135 EXP, 3 SR.
+   (FOE_IDS / FOE_NAMES in story.js list him too, so saves keep his kills / spare.) */
+VILLAGES[3].foes.splice(VILLAGES[3].foes.findIndex(f => f.id == 'beaniebae') + 1, 0, { id: 'wonderwhale', bi: WW_BI, def: 9, bc: 50, exp: 135, sr: 3 });
 
 /* console test (any screen): wwTest() starts a plain (non-story) fight with 1 player */
 function wwTest(k) {
