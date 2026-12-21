@@ -241,9 +241,9 @@ function smileStep(b, t, st, spb) {
 
 /* ---------- the enemies ---------- */
 const SM_BI = BOSSES.length;   // SM_BI = the first Smiley, SM_BI + 1..3 = Smiley A / B / C
-/* Stats (approved 2026-12-03): the first Smiley HP 90 / 8 ATK / 6 DEF (EASY), Smiley A / B / C HP 100 / 9 ATK / 7 DEF each (NORMAL);
+/* Stats (approved 2026-12-03; HP raised by a quarter 2026-12-21): the first Smiley HP 113 / 8 ATK / 6 DEF (EASY), Smiley A / B / C (and the Dumb Smiley) HP 125 / 9 ATK / 7 DEF each (NORMAL);
    15 BC / 40 EXP / 1 SR per Smiley (the member entries in sewer.js / smileyTest carry DEF + rewards). */
-const SM_STAT = { shy: { hp: 90, atk: 8, def: 6 }, cor: { hp: 100, atk: 9, def: 7 } };
+const SM_STAT = { shy: { hp: 113, atk: 8, def: 6 }, cor: { hp: 125, atk: 9, def: 7 } };   /* HP up by a quarter (user 2026-12-21): was 90 / 100 */
 [['SMILEY', 1], ['SMILEY A', 0], ['SMILEY B', 0], ['SMILEY C', 0]].forEach(([n, shy], k) => {
   const L = k ? 'Smiley ' + 'ABC'[k - 1] : 'The Smiley', l = k ? L : 'the Smiley', Q = shy ? SM_STAT.shy : SM_STAT.cor;
   BOSSES.push({
