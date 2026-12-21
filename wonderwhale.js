@@ -117,14 +117,10 @@ function wwWhale(c, o) {
 }
 /* battle: the swoosh's underside (design y 154) floats just above the board; cards draw centred */
 const WW_SC = 1.05, WW_DY = 88, WW_CARD = 1.2;   /* about Tricepod's card size */
-function drawWonderWhale(pure, hurt, low, card) {
-  const t = performance.now() / 1000, RF = SET.reduceFlash, still = card || RF, c = pure ? WW_PURE : WW_PK;
-  const st = pure ? null : hurt ? 'hurt' : low ? 'low' : null, tt = still ? 0 : t;
+/* the swoosh + whale in design coords (st: 'hurt' | 'low' | null; still: no motion) */
+function wwFull(c, st, still) {
+  const t = performance.now() / 1000, tt = still ? 0 : t;
   const bob = still ? 0 : Math.sin(t * 2) * (st == 'low' ? 1.5 : 3);   /* he bobs on his water */
-  g.save();
-  if (card) { g.scale(WW_CARD, WW_CARD); g.translate(-80, -88); }
-  else { g.translate(0, WW_DY); g.scale(WW_SC, WW_SC); g.translate(-80, -154); }
-  if (!card) tupEll(80, 156, 44, 4, '#141414');   /* his shadow on the floor, well under the water */
   g.save(); g.translate(0, still ? 0 : Math.sin(t * 2 + .9) * 1.2); wwSwoosh(c, st, tt); g.restore();
   g.save(); g.translate(0, bob);
   if (st == 'hurt') { g.translate(-5, -2); g.translate(88, 88); g.rotate(tupR(-4)); g.translate(-88, -88); }
@@ -132,8 +128,27 @@ function drawWonderWhale(pure, hurt, low, card) {
   g.translate(0, -4); g.translate(0, 88); g.scale(1, .84); g.translate(0, -88);   /* slimmer (user) */
   wwWhale(c, { st, flap: still ? 0 : Math.sin(t * 3) * (st == 'low' ? 2 : 5) });
   g.restore();
+}
+/* this turn's marker while he has left his spot (Surf's Up, Horn Drill) */
+const wwMark = () => S == 'dodge' && bi == WW_BI ? hz.find(h => h.t == 'wws') : null;
+function drawWonderWhale(pure, hurt, low, card) {
+  const RF = SET.reduceFlash, still = card || RF, c = pure ? WW_PURE : WW_PK;
+  const st = pure ? null : hurt ? 'hurt' : low ? 'low' : null;
+  if (!card && wwMark()) return;   /* the attack draws him */
+  g.save();
+  if (card) { g.scale(WW_CARD, WW_CARD); g.translate(-80, -88); }
+  else { g.translate(0, WW_DY); g.scale(WW_SC, WW_SC); g.translate(-80, -154); }
+  if (!card) tupEll(80, 156, 44, 4, '#141414');   /* his shadow on the floor, well under the water */
+  wwFull(c, st, still);
   g.restore();
 }
+/* him (with his swoosh) on screen: design point (88, 88) at x, y; flip: facing left; rot: degrees */
+function wwAt(x, y, sc, flip, rot, st) {
+  g.save(); g.translate(x, y); if (rot) g.rotate(tupR(rot)); g.scale(sc * (flip ? -1 : 1), sc); g.translate(-88, -88);
+  wwFull(PKA ? { ...WW_PK, b: PKC, d: PKD, l: '#d8a8ff', h: PKD, w: '#d8a8ff', w2: PKC, hn: '#d8a8ff' } : WW_PK, st, SET.reduceFlash); g.restore();
+}
+/* his resting spot on screen (design point 88, 88) */
+const WW_HOME = () => [W / 2 + 8 * WW_SC, 95 + WW_DY + (88 - 154) * WW_SC];
 
 /* ---------- the attacks ---------- */
 /* attack colors: pink, purple when the fight is poisoned */
@@ -213,13 +228,91 @@ function wwgGen(e, r, low) {
   }
 }
 
+/* ---------- 1 Surf's Up ----------
+   (user's pick 2026-12-21 from Claude's drafts) He dives off the top of the screen, drops in at one side of the board and
+   rides a curling wall of water across it on his swoosh. Each wall fills the board's height except one gap. A marker at
+   the side it comes from shows the gap for 2 beats first. The waves go back and forth (he surfs the next one back the way
+   he came). Finale: walls from both sides at once, their gaps at the same height. Then he flies back to his spot.
+   Low HP: more waves, faster, smaller gaps. Only the water hurts (he rides above the board). */
+const WW_SU = { first: 2, every: 4, everyLow: 3, n: 5, nLow: 7, warn: 2, cross: 3, crossLow: 2.5, gap: 84, gapLow: 70, hw: 22, rideY: -42, rideSc: .42, move: 50 };
+const wwsX0 = d => d > 0 ? BX - 40 : BX + BW + 40;   /* a wall's start / end x */
+/* a wall's x at age a (null before / after it crosses) */
+function wwvX(h, a) { const u = (a - WW_SU.warn) / h.cross; if (u < 0 || u > 1) return null; return wwsX0(h.dir) + (wwsX0(-h.dir) - wwsX0(h.dir)) * u; }
+/* one wall of water from y0 to y1 at x, curling toward dir */
+function wwvWall(x, y0, y1, dir, C, t) {
+  if (y1 - y0 < 4) return; const RF = SET.reduceFlash, hw = WW_SU.hw, f = x + dir * hw, b = x - dir * hw;
+  g.beginPath(); g.moveTo(b, y0); g.lineTo(x, y0); g.quadraticCurveTo(f + dir * 10, y0 + 2, f, y0 + 14);
+  let y = y0 + 14, i = 0; while (y < y1 - 12) { const k = RF ? 0 : Math.sin(t * 12 + i) * 3; g.quadraticCurveTo(f + dir * (8 + k), y + 10, f, y + 20); y += 20; i++; }
+  g.lineTo(f, y1); g.lineTo(b, y1); g.closePath();
+  g.save(); g.globalAlpha *= .8; g.fillStyle = C.w; g.fill(); g.restore();
+  g.save(); g.lineCap = 'round'; g.globalAlpha *= .75; g.strokeStyle = C.w2; g.lineWidth = 3; g.beginPath(); g.moveTo(x - dir * 6, y0 + 4); g.lineTo(x - dir * 6, y1 - 4); g.stroke();
+  g.strokeStyle = C.st; g.lineWidth = 1.5; g.setLineDash([10, 12]); g.lineDashOffset = RF ? 0 : t * 90; g.beginPath(); g.moveTo(b + dir * 5, y0 + 8); g.lineTo(b + dir * 5, y1 - 8); g.stroke(); g.restore();
+}
+HZX.wwv = {
+  u(h, age) { const a = age * (h.sp || 1);
+    if (!h.s0) { h.s0 = 1; tone(660, T0(), .07, 'square', .04); tone(660, T0() + .18, .07, 'square', .04); }   /* the warning blips */
+    if (a >= WW_SU.warn && !h.s1) { h.s1 = 1; noise(T0(), h.cross * 60 / BO.bpm, .09, 900); }   /* the wave rushing across */
+    if (a > WW_SU.warn + h.cross) h.dead = 1; },
+  h(h, p) { const x = wwvX(h, tA(h)); if (x == null) return;
+    if (Math.abs(p.x - x) < WW_SU.hw + 4 && !(p.y > h.g0 + 4 && p.y < h.g0 + h.gh - 4)) hurt(p); },
+  d(h) { const a = tA(h), C = wwAC(), RF = SET.reduceFlash, t = performance.now() / 1000, fl = BY + BH, x = wwvX(h, a);
+    g.save(); wwClip();
+    if (a < WW_SU.warn) {   /* the marker at the side it comes from: dashed walls, the gap bracketed, chevrons through it */
+      const xe = h.dir > 0 ? BX + 8 : BX + BW - 8, bl = RF ? .8 : Math.floor(a * 4) % 2 ? .9 : .4;
+      g.globalAlpha = bl; g.strokeStyle = C.w; g.lineWidth = 4; g.setLineDash([8, 8]);
+      g.beginPath(); g.moveTo(xe, BY); g.lineTo(xe, h.g0); g.moveTo(xe, h.g0 + h.gh); g.lineTo(xe, fl); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = '#fff3a0'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(xe - h.dir * 2, h.g0); g.lineTo(xe + h.dir * 30, h.g0); g.moveTo(xe - h.dir * 2, h.g0 + h.gh); g.lineTo(xe + h.dir * 30, h.g0 + h.gh); g.stroke();
+      const cy = h.g0 + h.gh / 2; for (let k = 0; k < 2; k++) { const cx = xe + h.dir * (14 + k * 12); g.beginPath(); g.moveTo(cx - h.dir * 5, cy - 8); g.lineTo(cx + h.dir * 3, cy); g.lineTo(cx - h.dir * 5, cy + 8); g.stroke(); }
+    } else if (x != null) {
+      wwvWall(x, BY, h.g0, h.dir, C, t); wwvWall(x, h.g0 + h.gh, fl, h.dir, C, t);
+      g.globalAlpha = 1; [[h.g0 - 6, 3], [h.g0 + h.gh + 8, 2.5], [h.g0 - 18, 2], [h.g0 + h.gh + 20, 2]].forEach(([y, r], i) =>   /* spray off the gap's edges */
+        tupEll(x + h.dir * (WW_SU.hw + 8 + (RF ? 4 : (t * 40 + i * 7) % 14)), y, r, r, C.w));
+      if (!RF) { g.globalAlpha = .5; g.strokeStyle = C.w; g.lineWidth = 2; g.lineCap = 'round';   /* streaks behind */
+        for (let k = 0; k < 4; k++) { const y = BY + 30 + k * (BH - 60) / 3; if (y > h.g0 - 6 && y < h.g0 + h.gh + 6) continue; g.beginPath(); g.moveTo(x - h.dir * 30, y); g.lineTo(x - h.dir * (70 + k * 10), y); g.stroke(); } }
+    }
+    g.restore(); },
+};
+/* the surf controller: draws him (dive, waiting at the edge, riding, flying home); his usual spot is empty meanwhile */
+function wwsPos(h, a) {
+  const U = WW_SU, home = WW_HOME(), ry = BY + U.rideY, W0 = h.waves[0], L = h.waves[h.waves.length - 1];
+  if (a < 1) { const e = tupEase(a); return { x: home[0], y: home[1] - e * 260, sc: WW_SC, rot: -25 * e, fl: 0 }; }   /* dive off the top */
+  const edge = w => Math.max(70, Math.min(W - 70, wwsX0(w.dir)));
+  if (a < W0.s + 1.2) { const e = tupEase((a - 1) / (W0.s + .2)), x = edge(W0); return { x, y: -60 + (ry + 60) * e, sc: U.rideSc, rot: 0, fl: W0.dir < 0 }; }   /* drop in at the first side */
+  for (let i = 0; i < h.waves.length; i++) {
+    const w = h.waves[i], go = w.s + U.warn, end = go + w.cross;
+    if (a < go) return { x: edge(w), y: ry, sc: U.rideSc, rot: 0, fl: w.dir < 0 };   /* waiting at the edge */
+    if (a < end) { const x = wwsX0(w.dir) + (wwsX0(-w.dir) - wwsX0(w.dir)) * (a - go) / w.cross; return { x: Math.max(70, Math.min(W - 70, x)), y: ry - Math.abs(Math.sin((a - go) * 3)) * 4, sc: U.rideSc, rot: w.dir * 6, fl: w.dir < 0 }; }   /* riding */
+  }
+  const lx = Math.max(70, Math.min(W - 70, wwsX0(-L.dir))), f = Math.min(1, (a - L.s - U.warn - L.cross) / 2), e = tupEase(f);   /* fly home */
+  return { x: lx + (home[0] - lx) * e, y: ry + (home[1] - ry) * e - Math.sin(f * Math.PI) * 50, sc: U.rideSc + (WW_SC - U.rideSc) * e, rot: 0, fl: f < .5 ? L.dir < 0 : 0 };
+}
+HZX.wws = {
+  u(h, age) { const a = age * (h.sp || 1);
+    if (!h.s0) { h.s0 = 1; noise(T0(), .3, .12, 1800); tone(500, T0(), .25, 'triangle', .05, 1200); }   /* the dive */
+    if (a >= h.dur) h.dead = 1; },
+  h() {},
+  d(h) { const q = wwsPos(h, tA(h)); wwAt(q.x, q.y, q.sc, q.fl, q.rot, lowHp() ? 'low' : null); },
+};
+function wwsGen(e, r, low) {
+  const U = WW_SU, n = low ? U.nLow : U.n, ev = low ? U.everyLow : U.every, cross = low ? U.crossLow : U.cross, gh = low ? U.gapLow : U.gap, waves = [];
+  let dir = r() < .5 ? 1 : -1, g0 = BY + BH / 2 - gh / 2;
+  const newGap = () => { let y, k = 0; do y = BY + 10 + r() * (BH - 20 - gh); while (Math.abs(y - g0) < U.move && ++k < 40); return y; };   /* always somewhere new (at least 50 px away) */
+  for (let j = 0; j < n; j++) { g0 = newGap(); waves.push({ s: U.first + j * ev, dir, cross, g0, gh }); dir = -dir; }
+  const fs = U.first + n * ev; g0 = newGap(); waves.push({ s: fs, dir, cross, g0, gh, fin: 1 });   /* finale */
+  waves.forEach(w => { e.push({ b: w.s, t: 'wwv', dir: w.dir, cross: w.cross, g0: w.g0, gh: w.gh }); if (w.fin) e.push({ b: w.s, t: 'wwv', dir: -w.dir, cross: w.cross, g0: w.g0, gh: w.gh }); });
+  const dur = fs + U.warn + cross + 2.2;
+  e.push({ b: 0, t: 'wws', waves, dur });
+  return dur;
+}
+
 /* ---------- picking this turn's attack ---------- */
 let wwLast = -1, wwForce = null;
 function wwGen(e, r) {
-  let k = 0;   /* only Blowhole Geysers so far (Surf's Up and Horn Drill come next) */
-  if (wwForce != null) { k = wwForce; wwForce = null; }
+  let k;   /* Geysers and Surf's Up so far (Horn Drill comes next); never the same twice in a row */
+  if (wwForce != null) { k = wwForce; wwForce = null; } else { const opts = [0, 1].filter(x => x !== wwLast); k = opts[Math.floor(r() * opts.length)]; }
   wwLast = k; const low = lowHp();
   if (k == 0) wwgGen(e, r, low);
+  else if (k == 1) wwsGen(e, r, low);
   BOSSES[WW_BI].tl = WW_TL;
 }
 
