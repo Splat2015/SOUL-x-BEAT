@@ -130,7 +130,7 @@ function wwFull(c, st, still) {
   g.restore();
 }
 /* this turn's marker while he has left his spot (Surf's Up, Horn Drill) */
-const wwMark = () => S == 'dodge' && bi == WW_BI ? hz.find(h => h.t == 'wws') : null;
+const wwMark = () => S == 'dodge' && bi == WW_BI ? hz.find(h => h.t == 'wws' || h.t == 'wwd') : null;
 function drawWonderWhale(pure, hurt, low, card) {
   const RF = SET.reduceFlash, still = card || RF, c = pure ? WW_PURE : WW_PK;
   const st = pure ? null : hurt ? 'hurt' : low ? 'low' : null;
@@ -305,14 +305,96 @@ function wwsGen(e, r, low) {
   return dur;
 }
 
+/* ---------- 2 Horn Drill ----------
+   (user's pick 2026-12-21 from Claude's drafts) He flies down into the board (small, like when he surfs) and charges at
+   you, a few times in a row. Each charge: he turns to face you and a dotted aim line follows you (aim beats); just before
+   it locks his shades glint and the line goes bright (lock beats before the charge). Then he spins his horn and charges
+   in a straight line along it, faster and faster, until he hits a wall (a bump, a short rest). His body and horn hurt the
+   whole time he's in the board. Then he aims again from where he stopped. After the last charge he flies home.
+   Low HP: more charges, less time to aim, faster charges. */
+const WW_HD = { n: 6, nLow: 8, enter: 2, aim: 2, aimLow: 1.5, lock: .4, ch: 1.5, chLow: 1.25, rest: .5, sc: .42, back: 2.2 };
+const wwNear = (x, y) => { const al = players.filter(p => !p.down && !p.gone); return al.length ? al.reduce((a, p) => Math.hypot(p.x - x, p.y - y) < Math.hypot(a.x - x, a.y - y) ? p : a) : null; };
+/* the inner area his centre stays in */
+const wwdBox = () => ({ x0: BX + 36, x1: BX + BW - 36, y0: BY + 26, y1: BY + BH - 22 });
+/* from (x, y) along angle an: where he hits the wall */
+function wwdWall(x, y, an) {
+  const B = wwdBox(), dx = Math.cos(an), dy = Math.sin(an); let t = 1e9;
+  if (dx > 1e-6) t = Math.min(t, (B.x1 - x) / dx); if (dx < -1e-6) t = Math.min(t, (B.x0 - x) / dx);
+  if (dy > 1e-6) t = Math.min(t, (B.y1 - y) / dy); if (dy < -1e-6) t = Math.min(t, (B.y0 - y) / dy);
+  t = Math.max(0, t); return [x + dx * t, y + dy * t];
+}
+/* his facing for an angle: flip (facing left) and the tilt (degrees, at most 40) */
+function wwdFace(an) { const fl = Math.cos(an) < 0; let r = (fl ? an - Math.PI : an) * 180 / Math.PI; while (r > 180) r -= 360; while (r < -180) r += 360; return { fl, rot: Math.max(-40, Math.min(40, r)) }; }
+/* a design point (unsquashed whale coords) to the screen, for him at (x, y) facing f */
+function wwdPt(x, y, f, dx, dy) { const lx = (dx - 88) * WW_HD.sc * (f.fl ? -1 : 1), ly = ((88 + (dy - 88) * .84 - 4) - 88) * WW_HD.sc, r = tupR(f.rot); return [x + lx * Math.cos(r) - ly * Math.sin(r), y + lx * Math.sin(r) + ly * Math.cos(r)]; }
+/* where he is at age a: { x, y, an, k: 'in' | 'aim' | 'ch' | 'rest' | 'back', i, sc } */
+function wwdPos(h, a) {
+  const D = WW_HD, home = WW_HOME(), slot = h.aim + h.ch + D.rest;
+  if (a < D.enter) { const f = a / D.enter, e = tupEase(f), [x0, y0] = h.p0; return { x: home[0] + (x0 - home[0]) * e, y: home[1] + (y0 - home[1]) * e - Math.sin(f * Math.PI) * 60, an: h.an0, k: 'in', sc: WW_SC + (D.sc - WW_SC) * e }; }
+  const i = Math.floor((a - D.enter) / slot);
+  if (i >= h.n) { const L = h.c[h.n - 1] || {}, [x0, y0] = L.e || h.p0, f = Math.min(1, (a - D.enter - h.n * slot) / D.back), e = tupEase(f);
+    return { x: x0 + (home[0] - x0) * e, y: y0 + (home[1] - y0) * e - Math.sin(f * Math.PI) * 60, an: L.an != null ? L.an : h.an0, k: 'back', sc: D.sc + (WW_SC - D.sc) * e }; }
+  const c = h.c[i] || {}, s = c.s || (i ? (h.c[i - 1] || {}).e : null) || h.p0, b = a - D.enter - i * slot;
+  if (b < h.aim) return { x: s[0], y: s[1], an: c.live != null ? c.live : h.an0, k: 'aim', i, sc: D.sc, b };
+  if (b < h.aim + h.ch) { const u = (b - h.aim) / h.ch, e = u * u * (1.6 - .6 * u), E = c.e || s; return { x: s[0] + (E[0] - s[0]) * e, y: s[1] + (E[1] - s[1]) * e, an: c.an, k: 'ch', i, sc: D.sc, b }; }
+  const E = c.e || s, f = (b - h.aim - h.ch) / D.rest, bk = Math.sin(Math.min(1, f) * Math.PI) * 8;   /* bump back off the wall */
+  return { x: E[0] - Math.cos(c.an || 0) * bk, y: E[1] - Math.sin(c.an || 0) * bk, an: c.an, k: 'rest', i, sc: D.sc, b };
+}
+HZX.wwd = {
+  u(h, age) { const a = age * (h.sp || 1), D = WW_HD, slot = h.aim + h.ch + D.rest;
+    if (!h.s0) { h.s0 = 1; noise(T0(), .3, .1, 1800); tone(400, T0(), .25, 'triangle', .05, 200); }   /* swoop in */
+    const i = Math.floor((a - D.enter) / slot);
+    if (a >= D.enter && i < h.n) {
+      const c = h.c[i] = h.c[i] || {}, b = a - D.enter - i * slot;
+      if (!c.s) c.s = i ? h.c[i - 1].e : h.p0;
+      if (b < h.aim - D.lock) { const p = wwNear(c.s[0], c.s[1]); if (p) c.live = Math.atan2(p.y - c.s[1], p.x - c.s[0]); else if (c.live == null) c.live = h.an0; }   /* follows you */
+      else if (c.an == null) { c.an = c.live != null ? c.live : h.an0; c.e = wwdWall(c.s[0], c.s[1], c.an); tone(1400, T0(), .12, 'sine', .05, 2200); }   /* lock: shing */
+      if (b >= h.aim && !c.s1) { c.s1 = 1; noise(T0(), h.ch * 60 / BO.bpm, .1, 500); tone(90, T0(), h.ch * 60 / BO.bpm, 'sawtooth', .05, 160); }   /* the drill */
+      if (b >= h.aim + h.ch && !c.s2) { c.s2 = 1; noise(T0(), .15, .16, 300); tone(70, T0(), .2, 'square', .08, 40); }   /* thud */
+    }
+    if (a >= h.dur) h.dead = 1; },
+  h(h, p) { const q = wwdPos(h, tA(h)); if (q.k == 'in' && tA(h) < WW_HD.enter * .6) return; if (q.k == 'back' && q.y < BY - 10) return;
+    const f = wwdFace(q.an), r = tupR(f.rot), dx = p.x - q.x, dy = p.y - q.y, lx = (dx * Math.cos(r) + dy * Math.sin(r)) / q.sc * (f.fl ? -1 : 1), ly = (-dx * Math.sin(r) + dy * Math.cos(r)) / q.sc, m = 6 / q.sc;
+    const X = 88 + lx, Y = 88 + ly;   /* the player in his (squashed) design coords */
+    if (((X - 88) / (60 + m)) ** 2 + ((Y - 84) / (30 + m)) ** 2 < 1 || Math.hypot(X - 133, Y - 41) < 9 + m || Math.hypot(X - 140, Y - 27) < 5 + m) hurt(p); },   /* body, horn */
+  d(h) { const a = tA(h), D = WW_HD, q = wwdPos(h, a), f = wwdFace(q.an), C = wwAC(), RF = SET.reduceFlash, t = performance.now() / 1000, c = q.i != null ? h.c[q.i] || {} : {};
+    if (q.k == 'aim') {   /* the aim line */
+      const locked = q.b >= h.aim - D.lock, an = locked && c.an != null ? c.an : q.an, E = wwdWall(q.x, q.y, an);
+      g.save(); wwClip(); g.globalAlpha = locked ? .95 : .4 + .3 * (q.b / h.aim); g.strokeStyle = '#fff3a0'; g.lineWidth = locked ? 2.5 : 1.5; g.setLineDash(locked ? [12, 5] : [6, 8]);
+      g.beginPath(); g.moveTo(q.x + Math.cos(an) * 30, q.y + Math.sin(an) * 30); g.lineTo(E[0], E[1]); g.stroke(); g.setLineDash([]); g.restore();
+    }
+    if (q.k == 'ch' && !RF) {   /* streaks behind him */
+      g.save(); g.globalAlpha = .55; g.strokeStyle = C.w; g.lineWidth = 2; g.lineCap = 'round'; const bx = -Math.cos(q.an), by = -Math.sin(q.an), nx = -by, ny = bx;
+      for (let k = -2; k <= 2; k++) { const o = k * 9, l = 30 + (2 - Math.abs(k)) * 14; g.beginPath(); g.moveTo(q.x + bx * 34 + nx * o, q.y + by * 34 + ny * o); g.lineTo(q.x + bx * (34 + l) + nx * o, q.y + by * (34 + l) + ny * o); g.stroke(); }
+      g.restore();
+    }
+    wwAt(q.x, q.y, q.sc, f.fl, f.rot, lowHp() ? 'low' : null);
+    if (q.k == 'aim' && q.b >= h.aim - D.lock - .25 && q.b < h.aim - D.lock + .35) {   /* the shades glint */
+      const [gx, gy] = wwdPt(q.x, q.y, f, 128, 70), u = (q.b - (h.aim - D.lock - .25)) / .6, s = 3 + 7 * Math.sin(u * Math.PI);
+      g.save(); g.translate(gx, gy); g.rotate(RF ? 0 : u * 2); wwStar(0, 0, s, '#fff'); g.restore();
+    }
+    if (q.k == 'ch') {   /* the horn spins */
+      const [hx, hy] = wwdPt(q.x, q.y, f, 136, 32); g.save(); g.strokeStyle = '#fff3a0'; g.lineWidth = 2; g.lineCap = 'round';
+      for (let k = 0; k < 3; k++) { const a0 = (RF ? 0 : t * 25) + k * 2.1; g.beginPath(); g.arc(hx, hy, 9, a0, a0 + 1.2); g.stroke(); }
+      g.restore();
+    }
+  },
+};
+function wwdGen(e, r, low) {
+  const D = WW_HD, n = low ? D.nLow : D.n, aim = low ? D.aimLow : D.aim, ch = low ? D.chLow : D.ch, side = r() < .5 ? -1 : 1, B = wwdBox();
+  const p0 = [side < 0 ? B.x0 + 20 : B.x1 - 20, BY + 70 + r() * (BH - 140)], dur = D.enter + n * (aim + ch + D.rest) + D.back;
+  e.push({ b: 0, t: 'wwd', n, aim, ch, p0, an0: side < 0 ? 0 : Math.PI, c: [], dur });
+}
+
 /* ---------- picking this turn's attack ---------- */
 let wwLast = -1, wwForce = null;
 function wwGen(e, r) {
-  let k;   /* Geysers and Surf's Up so far (Horn Drill comes next); never the same twice in a row */
-  if (wwForce != null) { k = wwForce; wwForce = null; } else { const opts = [0, 1].filter(x => x !== wwLast); k = opts[Math.floor(r() * opts.length)]; }
+  let k;   /* 0 Geysers, 1 Surf's Up, 2 Horn Drill; never the same twice in a row */
+  if (wwForce != null) { k = wwForce; wwForce = null; } else { const opts = [0, 1, 2].filter(x => x !== wwLast); k = opts[Math.floor(r() * opts.length)]; }
   wwLast = k; const low = lowHp();
   if (k == 0) wwgGen(e, r, low);
   else if (k == 1) wwsGen(e, r, low);
+  else wwdGen(e, r, low);
   BOSSES[WW_BI].tl = WW_TL;
 }
 
