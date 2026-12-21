@@ -135,6 +135,94 @@ function drawWonderWhale(pure, hurt, low, card) {
   g.restore();
 }
 
+/* ---------- the attacks ---------- */
+/* attack colors: pink, purple when the fight is poisoned */
+const wwAC = () => PKA ? { w: '#d8a8ff', w2: PKC, st: '#f0e0ff' } : { w: WW_PK.w, w2: WW_PK.w2, st: WW_PK.st };
+const wwClip = () => { g.beginPath(); g.rect(BX + 2, BY + 2, BW - 4, BH - 4); g.clip(); };
+const WW_TL = 32;   /* turns are 32 beats (8 bars, 16 s) */
+/* his blowhole on screen (battle), for the spout */
+const wwHole = () => [W / 2 + (76 - 80) * WW_SC, 95 + WW_DY + (88 + (56 - 88) * .84 - 4 - 154) * WW_SC];
+
+/* ---------- 0 Blowhole Geysers ----------
+   (user's pick 2026-12-21 from Claude's drafts) Waves of geysers burst up from the floor of the board. Each one shows first as
+   ripples on the floor and a faint dashed outline (warn beats), then shoots up on the beat, holds, and sinks back down.
+   The next wave's ripples already show while a wave is up. Every geyser reaches the top of the board, so you dodge between
+   them. As each wave bursts, he spouts from his blowhole. Low HP: more geysers per wave, waves come quicker, and every
+   other geyser is a short one (you can stand over it). */
+const WW_GY = { slots: 11, n: 4, nLow: 6, first: 1, every: 4, everyLow: 3, warn: 2, rise: .25, hold: 2, holdLow: 1.5, fall: .5, hw: 20, short: 95 };
+/* a geyser's current top (y) at age a, or null when it's not up */
+function wwgTop(h, a) {
+  const G = WW_GY, b = a - G.warn; if (b < 0) return null;
+  const full = WW_FLOOR() - h.top;
+  if (b < G.rise) return WW_FLOOR() - full * tupEase(b / G.rise);
+  if (b < G.rise + h.hold) return h.top;
+  const f = (b - G.rise - h.hold) / G.fall; return f >= 1 ? null : h.top + full * tupEase(f);
+}
+const WW_FLOOR = () => BY + BH;
+/* a column of water from the floor up to y top */
+function wwgCol(x, top, C, t) {
+  const fl = WW_FLOOR(), hw = WW_GY.hw + 2, wob = y => SET.reduceFlash ? 0 : Math.sin(y * .15 + t * 8) * 2.5;
+  g.beginPath(); g.moveTo(x - hw + wob(fl), fl);
+  for (let y = fl; y > top + 8; y -= 8) g.lineTo(x - hw + wob(y), y);
+  g.quadraticCurveTo(x - hw, top - 10, x, top - 10); g.quadraticCurveTo(x + hw, top - 10, x + hw + wob(top), top + 8);
+  for (let y = top + 8; y < fl; y += 8) g.lineTo(x + hw - wob(y + 4), y);
+  g.lineTo(x + hw, fl); g.closePath();
+  g.save(); g.globalAlpha *= .8; g.fillStyle = C.w; g.fill(); g.restore();
+  g.save(); g.globalAlpha *= .7; g.lineCap = 'round'; g.lineWidth = 3; g.strokeStyle = C.w2; g.beginPath(); g.moveTo(x - 6, fl); g.lineTo(x - 6, top + 4); g.stroke();
+  g.lineWidth = 2; g.strokeStyle = C.st; g.setLineDash([14, 10]); g.lineDashOffset = SET.reduceFlash ? 0 : t * 120; g.beginPath(); g.moveTo(x + 8, fl); g.lineTo(x + 8, top + 10); g.stroke(); g.restore();   /* rushing up */
+  [[-18, -14, 4], [0, -20, 5], [18, -12, 4], [-28, -2, 2.5], [28, 2, 2.5]].forEach(([dx, dy, r], i) => {   /* foam */
+    const k = SET.reduceFlash ? 0 : Math.sin(t * 10 + i * 1.7) * 2; tupEll(x + dx, top + dy + k, r, r, C.w); });
+}
+HZX.wwg = {
+  u(h, age) { const a = age * (h.sp || 1), G = WW_GY;
+    if (!h.s0) { h.s0 = 1; if (h.lead) tone(300, T0(), .18, 'sine', .04, 520); }   /* bloop: the ripples */
+    if (a >= G.warn && !h.s1) { h.s1 = 1; if (h.lead) { noise(T0(), .35, .12, 1400); tone(110, T0(), .3, 'triangle', .08, 220); } }   /* fwoosh */
+    if (a >= G.warn + G.rise + h.hold + G.fall) h.dead = 1; },
+  h(h, p) { const top = wwgTop(h, tA(h)); if (top == null) return;
+    if (Math.abs(p.x - h.x) < WW_GY.hw + 4 && p.y > top - 6) hurt(p); },
+  d(h) { const a = tA(h), G = WW_GY, C = wwAC(), RF = SET.reduceFlash, t = performance.now() / 1000, fl = WW_FLOOR(), top = wwgTop(h, a);
+    g.save(); wwClip();
+    if (a < G.warn + G.rise) {   /* the warning: ripples on the floor + a faint outline of the column */
+      const u = Math.min(1, a / G.warn), bl = RF ? .6 : .45 + .35 * Math.abs(Math.sin(a * Math.PI * 2));
+      g.globalAlpha = .6 * bl; g.strokeStyle = C.w; g.lineWidth = 1.5; g.setLineDash([4, 7]); g.strokeRect(h.x - WW_GY.hw, h.top, WW_GY.hw * 2, fl - h.top - 4); g.setLineDash([]);
+      g.globalAlpha = 1;
+      for (let i = 0; i < 2; i++) { const r = ((RF ? .5 : (t * 1.6 + i / 2) % 1)) ; g.globalAlpha = (1 - r) * .9; g.strokeStyle = i ? C.w2 : C.w; g.lineWidth = 2.5;
+        g.beginPath(); g.ellipse(h.x, fl - 6, 10 + 22 * r * (.6 + .4 * u), 2 + 4 * r, 0, 0, 7); g.stroke(); }
+      g.globalAlpha = 1; [[-8, 14, 2.5], [10, 22, 2]].forEach(([dx, dy, rr], i) => tupEll(h.x + dx, fl - 6 - (RF ? dy * .5 : ((t * 30 + i * 9) % dy)), rr, rr, C.w));   /* bubbles */
+    }
+    if (top != null) wwgCol(h.x, top, C, t);
+    g.restore();
+    if (h.lead && a >= G.warn && a < G.warn + .8) {   /* he spouts from his blowhole as the wave bursts */
+      const [sx, sy] = wwHole(), f = (a - G.warn) / .8, ht = 26 * Math.sin(f * Math.PI);
+      g.save(); g.globalAlpha = 1 - f * .5; g.strokeStyle = C.w; g.lineWidth = 4; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(sx, sy); g.lineTo(sx, sy - ht); g.stroke();
+      [[-8, -2], [8, -2], [-12, 6], [12, 6]].forEach(([dx, dy]) => tupEll(sx + dx * f * 1.4, sy - ht + dy * f + 2, 2.5, 2.5, C.w)); g.restore();
+    }
+  },
+};
+function wwgGen(e, r, low) {
+  const G = WW_GY, n = low ? G.nLow : G.n, ev = low ? G.everyLow : G.every, hold = low ? G.holdLow : G.hold, sw = BW / G.slots;
+  let last = [];
+  for (let b = G.first, w = 0; b + G.warn + G.rise + hold + G.fall <= WW_TL - 1; b += ev, w++) {
+    /* pick n of the 11 slots; not all of the last wave's free slots, so you have to move */
+    let pick; for (let tries = 0; tries < 20; tries++) {
+      const s = [...Array(G.slots).keys()].sort(() => r() - .5).slice(0, n).sort((a, c) => a - c);
+      pick = s; if (!last.length || s.some(k => !last.includes(k))) break; }
+    last = pick;
+    pick.forEach((k, j) => e.push({ b, t: 'wwg', x: BX + sw * (k + .5), top: low && j % 2 ? BY + G.short : BY + 6, hold, lead: j == 0 }));
+  }
+}
+
+/* ---------- picking this turn's attack ---------- */
+let wwLast = -1, wwForce = null;
+function wwGen(e, r) {
+  let k = 0;   /* only Blowhole Geysers so far (Surf's Up and Horn Drill come next) */
+  if (wwForce != null) { k = wwForce; wwForce = null; }
+  wwLast = k; const low = lowHp();
+  if (k == 0) wwgGen(e, r, low);
+  BOSSES[WW_BI].tl = WW_TL;
+}
+
 /* ---------- the boss ---------- */
 /* Part 1-2 only: art and song. hp / dmg / text are placeholders (drafted by Claude, not approved) until Part 4; no ACTs or village card yet. */
 BOSSES.push({ n: 'WONDER WHALE', d: 'NORMAL', dc: '#ff0', hp: 190, bpm: 120, mp3: 'wonderwhale', off: .0201, introBeats: 0, loopBeats: 224, song: 'Move Your Body', artist: 'Sabrepulse',   /* Part 2 (user's pick 2026-12-21): song-wonderwhale.js, music.js 'wonderwhale' */
@@ -142,13 +230,17 @@ BOSSES.push({ n: 'WONDER WHALE', d: 'NORMAL', dc: '#ff0', hp: 190, bpm: 120, mp3
   intro: '* Wonder Whale floats in on a swoosh of water.',
   fl: ['* Wonder Whale flips his hair back.'],
   chk: '* WONDER WHALE - 11 ATK 9 DEF\n* DIFFICULTY: NORMAL',
-  draw: drawWonderWhale });
+  tl: WW_TL, atkGen: wwGen, draw: drawWonderWhale, onStart() { wwLast = -1; this.tl = WW_TL; } });
 const WW_BI = BOSSES.length - 1;
 PUREC[WW_BI] = '#2aa79b';
+/* placeholders (drafted by Claude) until Part 4 */
+LOWFL[WW_BI] = ["* Wonder Whale's shades are cracked.", "* Wonder Whale's swoosh is starting to drip."];
+MERCYFL[WW_BI] = '* Wonder Whale looks chill now.';
 
 /* console test (any screen): wwTest() starts a plain (non-story) fight with 1 player */
-function wwTest() {
+function wwTest(k) {
   if (!AC) initAudio();
   bi = WW_BI; mode = 1; startBattle();
+  wwForce = k != null ? k : null;
   return 'ok';
 }
