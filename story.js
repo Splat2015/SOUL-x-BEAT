@@ -576,7 +576,7 @@ function storySetup(ps) {
     s.players.forEach(p => { p.next = null; });   // potions drunk in the village: used by this fight (and its RETRYs)
   }
   ST.pot = ps.map((_, k) => ({ regen: 0, atk: 0, def: 0, ...(ST.fightItems.pot[k] || {}) }));   // potion effects this fight, per player
-  ps.forEach((p, k) => { const sp0 = s.players[k] || {}; p.pois = sp0.pois || 0; p.muck = sp0.muck || 0; p.muckNew = 0; });   // bad effects carried in from the last battle
+  ps.forEach((p, k) => { const sp0 = s.players[k] || {}; p.pois = sp0.pois || 0; p.muck = sp0.muck || 0; p.muckNew = 0; p.poisNew = 0; });   // bad effects carried in from the last battle
   ps.forEach((p, k) => { p.max = max; p.hp = Math.max(1, Math.min(max, s.players[k].hp)); p.spMax = maxSp(s.lv); p.sp = Math.max(0, Math.min(p.spMax, s.players[k].sp)); });
 }
 /* Your hit: timing damage + ATK (LV + weapon) - boss DEF, never below 1. */
@@ -597,7 +597,7 @@ function storyHit(k, d) {
 const FOE_POISON_DMG = 3, FOE_DODGE = .15;
 const FOE_NAMES = { dummy: 'The Training Dummy', prism: 'Prism', pulsar: 'Pulsar', maw: 'Maw', star: 'The Star Soulcerer', racer: 'Racer', tanga: 'Tanga', slug: '$lug Thug', neutlin: 'Neutlin', pancy: 'Pancy', darius: 'Darius & Kipto', turret: 'Tourette Turret', pretender: 'The Pretender', square: 'The Square Soulcerer', tricepod: 'Tricepod', tupperscare: 'Tupperscare', beaniebae: 'Beanie Bae', wonderwhale: 'Wonder Whale' };
 const storyDodgeMsg = () => ST.fight && ST.fight.id == 'dummy' ? '* The Training Dummy can\'t take any more!\n* "Easy there! I\'m for practice, not for keeps!"' : '* ' + (ST.fight && FOE_NAMES[ST.fight.id] || 'It') + ' dodged!';
-function storyFoePoison(p) { if (ST.fight && ST.fight.tr == 'poison') p.pois = POISON_TURNS; }   // called when a hit lands on player p
+function storyFoePoison(p) { if (ST.fight && ST.fight.tr == 'poison') { p.pois = POISON_TURNS; p.poisNew = 1; } }   // called when a hit lands on player p
 /* Thorns Trinket: when a hit lands on a wearer, the enemy takes 2 damage right away (the text comes at the end of the turn) */
 function storyThorns(p) {
   const pl = cur().players[p.i] || cur().players[0];
@@ -631,15 +631,16 @@ function storyTurnEnd() {
     out.push('* The poison deals ' + POISON_DMG + ' damage' + (GRP ? ' to ' + (FOE_NAMES[ST.fight.id] || 'it') : '') + '.');
   });
   players.forEach((p, i) => {   // players poisoned by a Poison enemy
+    const fresh = p.poisNew; p.poisNew = 0;   // the hit's own turn doesn't count down (it still hurts)
     if (!(p.pois > 0) || p.down || p.gone) return;
-    p.pois--;
+    if (!fresh) p.pois--;
     const dmg = Math.min(FOE_POISON_DMG, p.hp - 1);   // never knocks anyone out
     if (dmg > 0) { p.hp -= dmg; out.push('* ' + (players.length > 1 ? 'P' + (i + 1) + ' took' : 'You took') + ' ' + dmg + ' poison damage.'); }
   });
-  players.forEach((p, i) => {   // Mucky (a Smiley's Muck Tide, smiley.js): counts down like Poison, the hit's own turn included (user 2026-12-17)
+  players.forEach((p, i) => {   // Mucky (a Smiley's Muck Tide, smiley.js): counts down like Poison, not on the hit's own turn
+    const fresh = p.muckNew; p.muckNew = 0;
     if (!(p.muck > 0) || p.gone) return;
-    p.muckNew = 0;
-    if (--p.muck <= 0) out.push(players.length > 1 ? '* The muck on P' + (i + 1) + ' dries and flakes off.' : '* The muck dries and flakes off.');
+    if (!fresh && --p.muck <= 0) out.push(players.length > 1 ? '* The muck on P' + (i + 1) + ' dries and flakes off.' : '* The muck dries and flakes off.');
   });
   /* Regen: wearers heal 2 HP; a Regen enemy heals 3 HP (never past max, and not if it is already beaten) */
   const s = cur();
@@ -956,7 +957,13 @@ const TUT_DUMMY = { id: 'dummy', bi: 13 };
 function startTutorial() {
   ST.tut = { did: {}, last: -1 };
   startStoryFight(TUT_DUMMY);
-  const s = cur(); if (!itemsFull(s)) s.items.push('pcandy');   // a free Pure Candy for the ITEM lesson: added after the fight's item snapshot, so it's gone again afterwards
+  /* a free Pure Candy per player for the ITEM lesson: added after the fight's item snapshot, so they're gone again afterwards.
+     Items full and not enough to go round: a candy takes the place of something unusable in battle (also only until afterwards). */
+  const s = cur();
+  for (let k = 0; k < s.np; k++) {
+    if (!itemsFull(s)) s.items.push('pcandy');
+    else if (battleIdx().length < s.np) { const j = s.items.findIndex(id => !battleUsable(id)); if (j >= 0) s.items[j] = 'pcandy'; }
+  }
 }
 /* the lesson being taught (0 FIGHT, 1 ACT, 2 ITEM, 3 MERCY): only that menu button can be picked; -1 = not the tutorial */
 function storyTutLesson() { if (!ST.fight || ST.fight.id != 'dummy' || !ST.tut) return -1; const d = ST.tut.did; return !d[0] ? 0 : !d[1] ? 1 : !d[2] ? 2 : 3; }
@@ -967,7 +974,8 @@ function storyTutFl() {
   if (!d[2] && d[0] && d[1] && !battleIdx().length) d[2] = 1;   // no items to try (items were full, so no candy): skip that lesson
   if (!d[0]) return '* "Let\'s start with FIGHT! Pick it, then press Confirm when the moving bar is near the middle."';
   if (!d[1]) return '* "Your turn again! Now try ACT. Pick CHECK first, or one of my other ACTs."';
-  if (!d[2]) return '* "Next up: ITEM! I slipped a Pure Candy into your items. Go ahead, eat it!"';
+  if (!d[2]) return players.length > 1 ? '* "Next up: ITEM! I slipped some Pure Candy into your items, one each. Go ahead, eat up!"'
+    : '* "Next up: ITEM! I slipped a Pure Candy into your items. Go ahead, eat it!"';
   spare = 100;   // the last lesson: ready to be spared
   return '* "Last one: MERCY! My MERCY bar is full, so pick MERCY, then SPARE."';
 }
@@ -1622,7 +1630,7 @@ function storyFeed(i, t, it) {
   return l1 + '\n' + it.eat + '\n* ' + l3 + cured;
 }
 /* Milk: clears every bad effect on battle player T (poison, Mucky; add new ones here). true if anything was cured. */
-function cureBad(T) { const had = T.pois > 0 || T.muck > 0; T.pois = 0; T.muck = 0; T.muckNew = 0; return had; }
+function cureBad(T) { const had = T.pois > 0 || T.muck > 0; T.pois = 0; T.muck = 0; T.muckNew = 0; T.poisNew = 0; return had; }
 function storyUseSolo(idx) { const it = storyTake(idx); return storyUsePicked(0, 0, it); }
 /* ITEM panel tabs: ST.itab 0 = your items, then KEY (once you own a key item), then BOX I, BOX II (only the boxes you own) */
 const hasKeyTab = () => (cur().keys || []).length > 0;   // the KEY tab shows once you own a key item (right after ITEM)
@@ -1852,6 +1860,8 @@ function storyBack() {
 }
 
 /* ---------- input ---------- */
+/* a multiplayer file outside battle (village, shops, sewers, travel): only P1's controls work (script.js press) */
+const storyP1Only = () => !['slots', 'players', 'custom'].includes(ST.scr) && !!cur() && cur().np > 1;
 function storyPress(c, is) {
   if (ST.lock) return;   // a short scene is playing (the well's splat)
   if (ST.ask) {

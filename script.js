@@ -1235,7 +1235,7 @@ if(s[0]=='k'){const b=BIND[+s[1]],dn=a=>a.some(k=>k&&keys[k]);if(dn(b.L))o.x--;i
 else if(s=='v'){if(SET.vjoy){if(VC.sx||VC.sy){o.x=VC.sx;o.y=VC.sy}if(VC.a)o.d=1}}
 else{const gp=padById(+s.slice(2));if(!gp)return;const bo=padBind(gp),ax=gp.axes[0]||0,ay=gp.axes[1]||0,b=i=>gp.buttons[i]&&gp.buttons[i].pressed;
 if(Math.abs(ax)>.3)o.x=ax;if(Math.abs(ay)>.3)o.y=ay;if(b(14))o.x=-1;if(b(15))o.x=1;if(b(12))o.y=-1;if(b(13))o.y=1;if(b(bo.ok))o.d=1}}
-function input(p){const o={x:0,y:0,d:0},solo=!!net.role||mode==1;
+function input(p){const o={x:0,y:0,d:0},solo=!!net.role||(S=='story'?!(cur()&&cur().np>1):mode==1);
 let src=solo?SLOTSRC.slice(0,2):[SLOTSRC[p.i]];
 if(solo||p.i==(SLOTSRC.includes('v')?SLOTSRC.indexOf('v'):0))src=[...src,'v'];
 new Set(src).forEach(s=>srcInput(s,o));
@@ -1265,13 +1265,16 @@ function showMsg(t,fn){S='msg';TXT=t;tc=0;nextFn=fn;msgWho=-1}
 /* ---------- co-op turns: everyone picks, then it all plays out ---------- */
 const KOWN=[['KeyA','KeyD','KeyW','KeyS','KeyZ','KeyX','Space','ShiftLeft'],['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter','ShiftRight','Slash','Backspace','Escape'],['KeyF','KeyH','KeyT','KeyG','KeyR','KeyY'],['KeyJ','KeyL','KeyI','KeyK','KeyU','KeyO']];
 function pressOwner(c){if(net.role)return fromG||0;if(pw>=0)return pw;return KOWN.findIndex(a=>a.includes(c))}
+/* is this press from someone other than P1? (pw = a controller's slot; 'Pad' with no slot = the touch buttons) */
+function notP1(c){const s=SLOTSRC[0];if(!s)return false;if(pw>=0)return pw!=0;if(/^Pad/.test(c))return SLOTSRC.includes('v')&&s!='v';const k=KOWN.findIndex(a=>a.includes(c));return k>=0&&(k!=0||s!='k0')}
 const shareOf=(t,k,N)=>{t=Math.round(t);return Math.floor(t/N)+(k==0?t%N:0)};
 function mSoul(x,y){const k=players.length>1?pk:0;soul(x,y,PCOL[k],k)}
 function showMsgP(i,t,fn){showMsg(t,fn);msgWho=i}
 function menuAgain(){S='menu';TXT=curFl;tc=TXT.length}
-function advance(){let n=pk+1;while(n<players.length&&players[n].down)n++;if(n<players.length){pk=n;S='menu';mi=0;tc=TXT.length}else resolve()}
+const tutMi=()=>Math.max(0,typeof storyTutLesson=='function'?storyTutLesson():-1);
+function advance(){let n=pk+1;while(n<players.length&&players[n].down)n++;if(n<players.length){pk=n;S='menu';mi=tutMi();tc=TXT.length}else resolve()}
 function rec(o){picks[pk]=o;if(o.k=='i'){if(storyFighting())o.it=storyTake(subI);else items--}advance()}
-function backPick(){let j=pk-1;while(j>=0&&players[j].down)j--;if(j<0)return;const o=picks[j];if(o&&o.k=='i'){if(o.it)storyGiveBack(o.it);else items++}picks[j]=null;pk=j;S='menu';mi=0;tc=TXT.length}
+function backPick(){let j=pk-1;while(j>=0&&players[j].down)j--;if(j<0)return;const o=picks[j];if(o&&o.k=='i'){if(o.it)storyGiveBack(o.it);else items++}picks[j]=null;pk=j;S='menu';mi=tutMi();tc=TXT.length}
 function coSub(){if(mi==1)rec({k:'a',s:subI,e:grpT()});else if(mi==2){const dead=storyFighting()&&typeof storyItemDead=='function'&&storyItemDead(subI);if(dead)showMsg(dead,menuAgain);/* an empty gadget */else if(storyFighting()&&storyIsGear(subI))rec({k:'i',t:pk});/* gear: equipped by whoever picks it */else{ptI=pk;S='ptg'}}else rec({k:'m',s:subI})}
 function ptStep(d){let j=ptI,n=0;do{j=(j+d+players.length)%players.length;n++}while(players[j].gone&&n<9);return j}
 function resolve(){fleeMsg=0;const q=[],f=[];players.forEach((p,i)=>{const k=picks[i];if(!k||p.gone)return;if(k.k=='f')f.push(i);else q.push(i)});runQ(q,0,f)}
@@ -1630,7 +1633,7 @@ if(S=='keys'){keysPress(c,is);return}
 if(players.length>1&&(S=='menu'||S=='tgt'||S=='sub'||S=='ptg')){const w=pressOwner(c);if(w>=0&&w!==pk)return}
 if((S=='mode'||S=='boss')&&!net.role&&(gOn||is(U))){gearPress(c,is);return}
 if(S=='mode'&&npOn){if(is(L)){npI=(npI+2)%3;AC&&sfxSel()}else if(is(R)){npI=(npI+1)%3;AC&&sfxSel()}else if(/^(Digit|Numpad)[2-4]$/.test(c)){mode=+c.slice(-1);npOn=0;S='boss'}else if(is(OK)){mode=npI+2;npOn=0;S='boss'}else if(is(NO))npOn=0;return}
-if(S=='story'){storyPress(c,is);return}
+if(S=='story'){if(typeof storyP1Only=='function'&&storyP1Only()&&notP1(c))return;storyPress(c,is);return}
 if(S=='mode'){const dn=/^(Digit|Numpad)[1-4]$/.test(c)?+c.slice(-1)-1:-1;
 if(dn>=0||is(OK)){if(dn>=0)ms=dn;if(ms==0)openStory();else if(ms==3)openLobby();else if(ms==2){npOn=1;npI=0}else{mode=1;S='boss'}}
 else if(is(L)||is(R)){ms=(ms+(is(L)?3:1))%4;AC&&sfxSel()}}
