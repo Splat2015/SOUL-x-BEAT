@@ -591,11 +591,13 @@ addTR({
 "KEYBOARD ({0})":["TECLADO ({0})","CLAVIER ({0})","キーボード（{0}）","鍵盤（{0}）","键盘（{0}）","TASTIERA ({0})","TASTATUR ({0})","КЛАВИАТУРА ({0})","KLAVYE ({0})"],
 "EMPTY SLOT":["RANURA VACÍA","EMPLACEMENT VIDE","空きスロット","空欄位","空栏位","SLOT VUOTO","LEERER SLOT","ПУСТОЙ СЛОТ","BOŞ YUVA"],
 "KEY":["TECLA","TOUCHE","キー","按鍵","按键","TASTO","TASTE","КЛАВИША","TUŞ"],
+"MOVE STICK":["STICK DE MOVIMIENTO","STICK DE DÉPLACEMENT","移動スティック","移動搖桿","移动摇杆","LEVETTA MOVIMENTO","BEWEGUNGSSTICK","СТИК ДВИЖЕНИЯ","HAREKET ÇUBUĞU"],
+"LEFT STICK":["STICK IZQUIERDO","STICK GAUCHE","左スティック","左搖桿","左摇杆","LEVETTA SINISTRA","LINKER STICK","ЛЕВЫЙ СТИК","SOL ÇUBUK"],
+"RIGHT STICK":["STICK DERECHO","STICK DROIT","右スティック","右搖桿","右摇杆","LEVETTA DESTRA","RECHTER STICK","ПРАВЫЙ СТИК","SAĞ ÇUBUK"],
 "ALTERNATE":["ALTERNATIVA","ALTERNATIVE","サブ","備用","备用","ALTERNATIVO","ALTERNATIV","ДОПОЛНИТЕЛЬНАЯ","ALTERNATİF"],
 "PRESS A KEY":["PULSA UNA TECLA","APPUYEZ SUR UNE TOUCHE","キーを押して","請按下按鍵","请按下按键","PREMI UN TASTO","TASTE DRÜCKEN","НАЖМИТЕ КЛАВИШУ","BİR TUŞA BAS"],
 "PRESS A BUTTON":["PULSA UN BOTÓN","APPUYEZ SUR UN BOUTON","ボタンを押して","請按下按鈕","请按下按钮","PREMI UN PULSANTE","KNOPF DRÜCKEN","НАЖМИТЕ КНОПКУ","BİR DÜĞMEYE BAS"],
 "BUTTON {0}":["BOTÓN {0}","BOUTON {0}","ボタン{0}","按鈕 {0}","按钮 {0}","PULSANTE {0}","KNOPF {0}","КНОПКА {0}","DÜĞME {0}"],
-"DASH / CONFIRM":["DASH / CONFIRMAR","DASH / VALIDER","ダッシュ / 決定","衝刺 / 確認","冲刺 / 确认","SCATTO / CONFERMA","DASH / BESTÄTIGEN","РЫВОК / ПОДТВЕРДИТЬ","ATILMA / ONAY"],
 "DASH":["DASH","DASH","ダッシュ","衝刺","冲刺","SCATTO","DASH","РЫВОК","ATILMA"],
 "CONFIRM":["CONFIRMAR","VALIDER","決定","確認","确认","CONFERMA","BESTÄTIGEN","ПОДТВЕРДИТЬ","ONAY"],
 "UP":["ARRIBA","HAUT","上","上","上","SU","HOCH","ВВЕРХ","YUKARI"],
@@ -645,9 +647,9 @@ const BOSSES=[
    (introBeats 32), then loops 16.1 s to 112.1 s (192 beats). HP 120 / 8 ATK / 7 DEF (the DEF lives in story.js). */
 {n:'PANCY',d:'EASY',dc:'#7dff3d',hp:120,bpm:120,mp3:'pancy',off:.087,introBeats:32,loopBeats:192,song:'Drifting Deeper',artist:'Zef (feat. Stemage)',dmg:8,warn:2,bn:10,rs:200,rn:8,act:35,story:1,intro:'* Pancy descends, bow already drawn.',fl:['* Pancy polishes her golden bowtie.','* Pancy checks her aim. Twice.','* Pancy hums a hymn, slightly off-key.'],chk:'* PANCY - 8 ATK 7 DEF\n* DIFFICULTY: EASY\n* An angel archer. She blames every miss on the wind.'},
 /* story-only (Square Village mini boss 6): DARIUS & KIPTO, a kid riding his Chinese dragon. Darius's attacks are YELLOW and drain SP;
-   Kipto's are PINK and hurt HP. Song: an mp3 (music.js 'darius'): 160 BPM, first beat 0.93 s; plays 0-36.93 s once (introBeats 96), then loops
+   Kipto's are PINK and hurt HP. Song: an mp3 (music.js 'darius'): 131.08 BPM, beat 0 at .16 s; plays 0-21.22 s once (introBeats 46), then loops
    36.93 s to 96.93 s (160 beats). HP 135 / 9 ATK / 8 DEF (the DEF lives in story.js). */
-{n:'DARIUS & KIPTO',d:'EASY',dc:'#7dff3d',hp:135,bpm:160,mp3:'darius',off:.93,introBeats:96,loopBeats:160,song:'Counter Format',artist:'Shirobon',dmg:9,warn:2,bn:10,rs:200,rn:8,act:35,story:1,intro:'* The troublemaker and the firemaker\n  swoop into your sight!',fl:['* Darius and Kipto flash the same sharp grin.','* Darius pumps his fist to the beat.','* Kipto curls lazily through the air.'],chk:"* DARIUS & KIPTO - 9 ATK 8 DEF\n* DIFFICULTY: EASY\n* A brat and his lovable dragon.\n* Watch out: the yellow blobs drain SP."},
+{n:'DARIUS & KIPTO',d:'EASY',dc:'#7dff3d',hp:135,bpm:131.08,mp3:'darius',off:.16,introBeats:46,loopBeats:184,song:'Overture: Codex Hyeme (The Book of Winter)',artist:'Frostbyte',dmg:9,warn:2,bn:10,rs:200,rn:8,act:35,story:1,intro:'* The troublemaker and the firemaker\n  swoop into your sight!',fl:['* Darius and Kipto flash the same sharp grin.','* Darius pumps his fist to the beat.','* Kipto curls lazily through the air.'],chk:"* DARIUS & KIPTO - 9 ATK 8 DEF\n* DIFFICULTY: EASY\n* A brat and his lovable dragon.\n* Watch out: the yellow blobs drain SP."},
 /* story-only (Square Village mini boss 7): TOURETTE TURRET, a round speaker-bot on treads (it). Song: an mp3 (music.js 'turret'): 132 BPM (the user's
    correction; it was wrongly set to 176 = 4/3 of it); the file is the user's own cut of the song's 2:10 breakdown, after the "hey" (beat 0 at .016 s), plays it once
    (introBeats 32 = 8 bars), then loops the drop 14.56 s to 72.74 s, the end of the file (loopBeats 128 = 32 bars).
@@ -754,12 +756,12 @@ addEventListener('gamepaddisconnected',e=>{const i=e.gamepad.index;delete padSee
 for(let k=popQ.length-1;k>=0;k--)if(popQ[k].pad==i)popQ.splice(k,1);if(ctlPop&&ctlPop.pad==i)ctlPop=null;if(kcap&&kcap.pad==i)kcap=null});
 function pollPads(){if(!keysBuilt){keysBuilt=1;rebuildKeys()}
 if(!ctlPop&&popQ.length&&POPST.includes(S)&&!warnOpen)ctlPop=popQ.shift();
-pads().forEach(gp=>{const bo=padBind(gp),b=n=>gp.buttons[n]&&gp.buttons[n].pressed,ax=gp.axes[0]||0,ay=gp.axes[1]||0,
-m={PadA:b(bo.ok),PadB:b(bo.no),PadL:b(14)||ax<-.5,PadR:b(15)||ax>.5,PadU:b(12)||ay<-.5,PadD:b(13)||ay>.5},sl=SLOTSRC.indexOf('g:'+gp.index),bt=[];
-for(let n=0;n<12;n++)bt.push(!!b(n));
+pads().forEach(gp=>{const b=n=>gp.buttons[n]&&gp.buttons[n].pressed,read=()=>{const bo=padBind(gp),[ax,ay]=padStick(gp,bo);return{PadA:b(bo.ok),PadB:b(bo.no),PadL:b(bo.L)||ax<-.5,PadR:b(bo.R)||ax>.5,PadU:b(bo.U)||ay<-.5,PadD:b(bo.D)||ay>.5}},
+m=read(),sl=SLOTSRC.indexOf('g:'+gp.index),bt=[];
+for(let n=0;n<16;n++)bt.push(!!b(n));
 if(!padSeen[gp.index]){padSeen[gp.index]=1;padFound(gp);for(const k in m)pst[gp.index+k]=m[k];bt.forEach((v,n)=>pst[gp.index+'b'+n]=v);return}
 if(kcap&&kcap.pad==gp.index){bt.forEach((v,n)=>{const id=gp.index+'b'+n;if(v&&!pst[id]&&kcap){padSetBtn(gp,kcap.act,n);kcap=null;AC&&sfxSel()}pst[id]=v});
-const o2=padBind(gp);for(const k in m)pst[gp.index+k]=m[k];pst[gp.index+'PadA']=!!b(o2.ok);pst[gp.index+'PadB']=!!b(o2.no);return}
+const m2=read();for(const k in m2)pst[gp.index+k]=m2[k];return}   /* the button just assigned must be let go before it does anything */
 bt.forEach((v,n)=>pst[gp.index+'b'+n]=v);
 for(const k in m){const id=gp.index+k;if(m[k]&&!pst[id]){initAudio();if(ctlPop||sl>=0||!coopTurn()){pw=sl;try{press(k)}finally{pw=-1}}}pst[id]=m[k]}})}
 /* ---------- controllers: popup, CONTROLLERS screen, SOURCES screen ---------- */
@@ -813,11 +815,14 @@ const BDEF=[
 {U:['KeyT',''],D:['KeyG',''],L:['KeyF',''],R:['KeyH',''],DASH:['KeyR',''],OK:['KeyR',''],NO:['KeyY','']},
 {U:['KeyI',''],D:['KeyK',''],L:['KeyJ',''],R:['KeyL',''],DASH:['KeyU',''],OK:['KeyU',''],NO:['KeyO','']}];
 const BIND=BDEF.map(b=>{const o={};for(const a in b)o[a]=[...b[a]];return o}),PADBIND={};
-const padBind=gp=>PADBIND[gp.id]||(PADBIND[gp.id]={ok:0,no:1});
+const PDEF={U:12,D:13,L:14,R:15,dash:0,ok:0,no:1,stick:'L'},PSTICKS=['L','R','OFF'],PSTICKN={L:'LEFT STICK',R:'RIGHT STICK',OFF:'OFF'};   /* a controller's buttons, and which stick also moves */
+const padBind=gp=>PADBIND[gp.id]||(PADBIND[gp.id]={...PDEF});
+const padStick=(gp,bo)=>bo.stick=='OFF'?[0,0]:bo.stick=='R'?[gp.axes[2]||0,gp.axes[3]||0]:[gp.axes[0]||0,gp.axes[1]||0];
 function saveBind(){try{localStorage.setItem('soulxbeat-keys',JSON.stringify({k:BIND,p:PADBIND}))}catch(e){}}
 function loadBind(){try{const s=JSON.parse(localStorage.getItem('soulxbeat-keys'));if(!s)return;
 if(Array.isArray(s.k))s.k.forEach((b,i)=>{if(!BIND[i]||!b)return;for(const a in BIND[i]){const v=b[a];if(Array.isArray(v)&&v.length==2&&v.every(q=>typeof q=='string'&&/^[A-Za-z0-9]{0,20}$/.test(q))&&v[0])BIND[i][a]=[v[0],v[1]]}});
-if(s.p)for(const id in s.p){const v=s.p[id];if(v&&Number.isInteger(v.ok)&&Number.isInteger(v.no)&&v.ok!=v.no&&v.ok>=0&&v.ok<12&&v.no>=0&&v.no<12)PADBIND[id]={ok:v.ok,no:v.no}}}catch(e){}}
+if(s.p)for(const id in s.p){const v=s.p[id];if(!v)continue;const o={...PDEF,...(v.dash==null?{dash:v.ok}:{})}/* older saves: Dash was Confirm's button */;
+for(const a in PDEF)if(a!='stick'&&Number.isInteger(v[a])&&v[a]>=0&&v[a]<16)o[a]=v[a];if(PSTICKS.includes(v.stick))o.stick=v.stick;if(o.ok!=o.no)PADBIND[id]=o}}catch(e){}}
 loadBind();
 /* the menu key lists and the key owners are rebuilt from the bindings; the Tap codes are used by the touch code (L[0], R[0], OK[1] ...) and by online play */
 function rebuildKeys(){const all=a=>[...new Set(BIND.flatMap(b=>b[a]).filter(Boolean))],set=(arr,...x)=>{arr.length=0;arr.push(...x)};
@@ -831,13 +836,18 @@ const KEYN={ArrowLeft:'LEFT',ArrowRight:'RIGHT',ArrowUp:'UP',ArrowDown:'DOWN',Sp
 const keyName=c=>!c?'--':KEYN[c]||c.replace(/^(Key|Digit)/,'').replace(/^Numpad/,'NUM ').toUpperCase();
 function mvLabel(i){const b=BIND[i],k=[b.U[0],b.L[0],b.D[0],b.R[0]];if(k.every(c=>/^Arrow/.test(c)))return'ARROWS';if(k.join()=='KeyW,KeyA,KeyS,KeyD')return'WASD';return k.map(keyName).join('/')}
 const keyHint=i=>'P'+(i+1)+': '+mvLabel(i)+' + '+BIND[i].DASH.filter(Boolean).map(keyName).join(' or ');
-const padBtnName=(gp,n)=>gp.mapping!='standard'?'BUTTON '+n:(/054c|dualsense|dualshock|playstation/i.test(gp.id)?['CROSS','CIRCLE','SQUARE','TRIANGLE','L1','R1','L2','R2','SHARE','OPTIONS','L3','R3']:['A','B','X','Y','LB','RB','LT','RT','VIEW','MENU','L3','R3'])[n]||'BUTTON '+n;
-function padSetBtn(gp,act,n){const bo=padBind(gp),o=act=='ok'?'no':'ok';if(bo[o]==n)bo[o]=bo[act];bo[act]=n;saveBind()}
+const padBtnName=(gp,n)=>gp.mapping!='standard'?'BUTTON '+n:(/054c|dualsense|dualshock|playstation/i.test(gp.id)?['CROSS','CIRCLE','SQUARE','TRIANGLE','L1','R1','L2','R2','SHARE','OPTIONS','L3','R3']:['A','B','X','Y','LB','RB','LT','RT','VIEW','MENU','L3','R3'])[n]||['D-PAD ↑','D-PAD ↓','D-PAD ←','D-PAD →'][n-12]||'BUTTON '+n;
+/* a button can't do two things (except Dash and Confirm): whatever had it gets this action's old button, or a free one if that's still taken */
+function padSetBtn(gp,act,n){const bo=padBind(gp),old=bo[act],pair=(a,b)=>(a=='dash'&&b=='ok')||(a=='ok'&&b=='dash'),acts=Object.keys(PDEF).filter(a=>a!='stick'),hit=acts.filter(a=>a!=act&&!pair(a,act)&&bo[a]==n);
+bo[act]=n;if(hit.length){const clash=acts.some(a=>!hit.includes(a)&&bo[a]==old&&!hit.every(h=>pair(a,h))),to=clash?[...Array(16).keys()].find(k=>acts.every(a=>bo[a]!=k)):old;hit.forEach(a=>bo[a]=to)}saveBind()}
+function padStickStep(gp,d){const bo=padBind(gp);bo.stick=PSTICKS[(PSTICKS.indexOf(bo.stick)+d+3)%3];saveBind()}
 /* ---------- CONTROLS screen: one tab per player ---------- */
 const KROWS=[['UP','U'],['DOWN','D'],['LEFT','L'],['RIGHT','R'],['DASH','DASH'],['CONFIRM','OK'],['CANCEL','NO']],ACTN={U:'UP',D:'DOWN',L:'LEFT',R:'RIGHT',DASH:'DASH',OK:'CONFIRM',NO:'CANCEL'};
 let kt=0,kr=-1,kc=0,kb=1,kcap=null,kconf=null;
 const kView=()=>{const s=SLOTSRC[kt];return s&&s[0]=='k'?'k':s&&s[0]=='g'?'g':s=='v'?'v':'e'};
-const kRows=()=>({k:7,g:2,v:0,e:0})[kView()];
+const kRows=()=>({k:7,g:8,v:0,e:0})[kView()];
+const PROWS=[...KROWS.map(([n,a])=>[n,{DASH:'dash',OK:'ok',NO:'no'}[a]||a]),['MOVE STICK','stick']];   /* the controller's rows */
+const padRowY=i=>228+i*27;
 function openKeys(){S='keys';kt=0;kr=-1;kc=0;kb=1;kcap=null;kconf=null;AC&&sfxSel()}
 /* a key can't be shared between players or between different actions (Dash and Confirm may share one) */
 function keyUse(code,p,act,slot){for(let q=0;q<4;q++)for(const a in BIND[q])for(let s=0;s<2;s++){if(BIND[q][a][s]!=code)continue;if(q==p&&a==act&&s==slot)continue;if(q==p&&((a=='DASH'&&act=='OK')||(a=='OK'&&act=='DASH')))continue;return{p:q,act:a,slot:s}}return null}
@@ -858,11 +868,11 @@ const k=kcap;kcap=null;keyBind(k.p,k.act,k.slot,c);return}
 const n=kRows(),v=kView();
 if(is(U)){kr=kr<0?n:kr-1;AC&&sfxSel()}
 else if(is(Dn)){kr=kr>=n?-1:kr+1;AC&&sfxSel()}
-else if(is(L)||is(R)){const d=is(L)?-1:1;if(kr<0){kt=(kt+d+4)%4;kc=0}else if(kr==n)kb^=1;else if(v=='k')kc^=1;AC&&sfxSel()}
+else if(is(L)||is(R)){const d=is(L)?-1:1;if(kr<0){kt=(kt+d+4)%4;kc=0}else if(kr==n)kb^=1;else if(v=='k')kc^=1;else if(v=='g'&&PROWS[kr][1]=='stick'){const gp=padById(+SLOTSRC[kt].slice(2));if(gp)padStickStep(gp,d)}AC&&sfxSel()}
 else if(is(OK)){
 if(kr==n){if(kb==0)resetBind();else{S='set';AC&&sfxSel()}}
 else if(kr>=0&&v=='k'){kcap={p:kt,act:KROWS[kr][1],slot:kc};AC&&sfxSel()}
-else if(kr>=0&&v=='g'){const gi=+SLOTSRC[kt].slice(2);if(padById(gi)){kcap={pad:gi,act:kr?'no':'ok'};AC&&sfxSel()}}}
+else if(kr>=0&&v=='g'){const gi=+SLOTSRC[kt].slice(2),gp=padById(gi),a=PROWS[kr][1];if(gp){if(a=='stick')padStickStep(gp,1);else kcap={pad:gi,act:a};AC&&sfxSel()}}}
 else if(c=='Delete'&&v=='k'&&kr>=0&&kr<n&&kc==1){BIND[kt][KROWS[kr][1]][1]='';bindChanged();AC&&sfxSel()}
 else if(is(NO)){S='set';AC&&sfxSel()}}
 function keysTap(x,y){const inR=(a,b,w,h)=>x>=a&&x<=a+w&&y>=b&&y<=b+h;
@@ -871,7 +881,7 @@ if(kcap){kcap=null;return}
 if(!inR(PX,PY,PW,PH)){S='set';return}
 for(let i=0;i<4;i++)if(inR(125+i*140,134,130,38)){kt=i;kr=-1;kc=0;AC&&sfxSel();return}
 const n=kRows(),v=kView();
-for(let i=0;i<n;i++){const yy=v=='g'?244+i*40:234+i*30;if(inR(PX+20,yy-15,PW-40,v=='g'?36:30)){const col=v=='k'&&x>=470?1:0;if(kr==i&&kc==col)keysPress('',a=>a===OK);else{kr=i;kc=col;AC&&sfxSel()}return}}
+for(let i=0;i<n;i++){const yy=v=='g'?padRowY(i):234+i*30;if(inR(PX+20,v=='g'?yy-13:yy-15,PW-40,v=='g'?27:30)){const col=v=='k'&&x>=470?1:0;if(kr==i&&kc==col)keysPress('',a=>a===OK);else{kr=i;kc=col;AC&&sfxSel()}return}}
 for(let j=0;j<2;j++)if(inR(j?420:220,440,160,44)){if(kr==n&&kb==j)keysPress('',a=>a===OK);else{kr=n;kb=j;AC&&sfxSel()}return}}
 function drawKeys(){ctlPanel('CONTROLS');const v=kView(),n=kRows(),s=SLOTSRC[kt];
 for(let i=0;i<4;i++){const x=125+i*140,on=kt==i;
@@ -887,11 +897,11 @@ for(let c=0;c<2;c++){const bx=330+c*140,sel=on&&kc==c,cp=kcap&&kcap.p==kt&&kcap.
 g.strokeStyle=sel?'#ff0':'#555';g.lineWidth=sel?3:2;g.strokeRect(bx,yy-14,120,28);
 txt(cp?(Math.floor(performance.now()/400)%2?'PRESS A KEY':''):keyName(BIND[kt][r[1]][c]),bx+60,yy+6,15,cp?'#ff0':sel?'#fff':'#bbb','center',108,!cp)}})}
 else if(v=='g'){const gi=+s.slice(2),gp=padById(gi);
-[['DASH / CONFIRM','ok'],['CANCEL','no']].forEach((r,i)=>{const yy=244+i*40,on=kr==i,cp=kcap&&kcap.pad==gi&&kcap.act==r[1];if(on)soul(PX+36,yy,'#19e3ff');
-txt(r[0],PX+60,yy+6,18,on?'#ff0':'#888','left',230);
-g.strokeStyle=on?'#ff0':'#555';g.lineWidth=on?3:2;g.strokeRect(390,yy-14,200,28);
-txt(cp?(Math.floor(performance.now()/400)%2?'PRESS A BUTTON':''):gp?padBtnName(gp,padBind(gp)[r[1]]):'(DISCONNECTED)',490,yy+6,15,cp?'#ff0':on?'#fff':'#bbb','center',188)});
-txt('The D-pad and left stick move.',W/2,340,15,'#aaa','center',560)}
+PROWS.forEach((r,i)=>{const yy=padRowY(i),on=kr==i,cp=kcap&&kcap.pad==gi&&kcap.act==r[1];if(on)soul(PX+36,yy,'#19e3ff');
+txt(dl(r[0]),PX+60,yy+6,17,on?'#ff0':'#888','left',230,1);
+g.strokeStyle=on?'#ff0':'#555';g.lineWidth=on?3:2;g.strokeRect(390,yy-12,200,24);
+const val=!gp?'(DISCONNECTED)':r[1]=='stick'?PSTICKN[padBind(gp).stick]:padBtnName(gp,padBind(gp)[r[1]]);
+txt(cp?(Math.floor(performance.now()/400)%2?'PRESS A BUTTON':''):val,490,yy+5,15,cp?'#ff0':on?'#fff':'#bbb','center',188)})}
 else txt(v=='v'?"The virtual joystick and buttons can't be remapped.":'This slot is empty. Pick a source in CONTROLLERS.',W/2,270,16,'#aaa','center',560);
 [['RESET ALL',300],['BACK',500]].forEach((b,j)=>{const on=kr==n&&kb==j;if(on)soul(b[1]-70,462,'#19e3ff');txt(b[0],b[1],469,20,on?'#ff0':'#888','center',130)});
 txt(kcap?(kcap.pad!=null?'Press a button on the controller    Esc to cancel':'Press a key    Esc to cancel'+(kcap.slot==1?'    Delete to clear':'')):'Up / Down choose    Left / Right change    Confirm rebind    X / B back',W/2,PY+PH-16,13,'#777','center',560);
@@ -1233,8 +1243,8 @@ const KSET=[{m:['KeyA','KeyD','KeyW','KeyS'],d:['Space','ShiftLeft']},{m:['Arrow
 function srcInput(s,o){if(!s)return;
 if(s[0]=='k'){const b=BIND[+s[1]],dn=a=>a.some(k=>k&&keys[k]);if(dn(b.L))o.x--;if(dn(b.R))o.x++;if(dn(b.U))o.y--;if(dn(b.D))o.y++;if(dn(b.DASH))o.d=1}
 else if(s=='v'){if(SET.vjoy){if(VC.sx||VC.sy){o.x=VC.sx;o.y=VC.sy}if(VC.a)o.d=1}}
-else{const gp=padById(+s.slice(2));if(!gp)return;const bo=padBind(gp),ax=gp.axes[0]||0,ay=gp.axes[1]||0,b=i=>gp.buttons[i]&&gp.buttons[i].pressed;
-if(Math.abs(ax)>.3)o.x=ax;if(Math.abs(ay)>.3)o.y=ay;if(b(14))o.x=-1;if(b(15))o.x=1;if(b(12))o.y=-1;if(b(13))o.y=1;if(b(bo.ok))o.d=1}}
+else{const gp=padById(+s.slice(2));if(!gp)return;const bo=padBind(gp),[ax,ay]=padStick(gp,bo),b=i=>gp.buttons[i]&&gp.buttons[i].pressed;
+if(Math.abs(ax)>.3)o.x=ax;if(Math.abs(ay)>.3)o.y=ay;if(b(bo.L))o.x=-1;if(b(bo.R))o.x=1;if(b(bo.U))o.y=-1;if(b(bo.D))o.y=1;if(b(bo.dash))o.d=1}}
 function input(p){const o={x:0,y:0,d:0},solo=!!net.role||(S=='story'?!(cur()&&cur().np>1):mode==1);
 let src=solo?SLOTSRC.slice(0,2):[SLOTSRC[p.i]];
 if(solo||p.i==(SLOTSRC.includes('v')?SLOTSRC.indexOf('v'):0))src=[...src,'v'];

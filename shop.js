@@ -17,7 +17,7 @@ const LUCIA_MENU = ['POTIONS', 'TRINKETS', 'ITEMS', 'SELL', 'EXIT'];
 const SHOP2 = {
   POTIONS: [['spot', 3], ['hppot', 5], ['atkpot', 6], ['defpot', 4]],
   TRINKETS: [['speed', 8], ['thorns', 10], ['poison', 12], ['regen', 12], ['dash', 10], ['charm', 10], ['lucky', 12], ['focus', 10]],   // all she can stock (new four 2026-12-06, prices my draft); she shows LUCIA_TR_N of them at a time
-  ITEMS: [['milk', 2], ['cheese', 2], ['crowbar', 25, 1]],   // [id, SR, key item]: the Crowbar goes to the KEY tab, sold once; Cheese added 2026-12-05
+  ITEMS: [['milk', 2], ['cheese', 2], ['crowbar', 15, 1]],   // [id, SR, key item]: the Crowbar goes to the KEY tab, sold once; Cheese added 2026-12-05
 };
 const SR_PRICE = {};
 Object.values(SHOP2).forEach(L => L.forEach(([id, p]) => { SR_PRICE[id] = p; }));

@@ -283,7 +283,7 @@ const TRINKET_IDS = ['poison', 'speed', 'regen', 'thorns', 'dash', 'charm', 'luc
    Kept apart from ITEMS so no shop, battle or item list ever sees them. */
 const KEY_ITEMS = {
   smask: { name: 'Spare Smiley Mask', info: "Jack's spare mask, with a big painted smile.\n* It still smells a little like paint." },   // from Jack (Square Village), the very first key item
-  crowbar: { name: 'Crowbar', info: "A heavy iron crowbar. Good for prying open\n  things that don't want to be opened." },   // sold once by Lucia (25 SR); opens the sewers (not built yet)
+  crowbar: { name: 'Crowbar', info: "A heavy iron crowbar. Good for prying open\n  things that don't want to be opened." },   // sold once by Lucia (15 SR); opens the sewers (not built yet)
   photo: { name: 'Faded Photo', info: 'A water-stained photo of smiling yellow masks.\n* The smallest one, at the edge, looks oddly familiar.' },   // 2 lines: the KEY tab adds a name line on top, and the text box holds 3   // the Smiley hideout's chest (sewer.js, side branch B4)
 };
 const POT_HEAL = 10, POT_TURNS = 3, POT_BOOST = 3, POT_DEF = 1;   // HP Potion: +10 HP x 3 turns; ATK Potion: +3 ATK, DEF Potion: +1 DEF, for one battle
